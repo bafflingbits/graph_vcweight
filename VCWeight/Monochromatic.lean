@@ -30,6 +30,7 @@ noncomputable def disconnectedVertices (w : EdgeWeight V C) (s : V) : Finset V :
 noncomputable def connectedNeighbors (w : EdgeWeight V C) (s : V) : Finset V :=
   (Finset.univ.erase s) \ disconnectedVertices w s
 
+omit [DecidableEq C] in
 lemma mem_connectedNeighbors_iff (w : EdgeWeight V C) (s v : V) :
     v ∈ connectedNeighbors w s ↔
       v ≠ s ∧ ∃ a b : C, w s v a b ≠ 0 := by

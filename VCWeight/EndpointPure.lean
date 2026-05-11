@@ -7,6 +7,12 @@
 import VCWeight.Separation
 import VCWeight.CubicMatching
 
+-- quiet linter for now
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+set_option linter.unusedSectionVars false
+
+
 open scoped BigOperators
 open Classical
 

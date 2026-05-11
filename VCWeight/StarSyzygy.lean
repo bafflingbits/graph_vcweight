@@ -8,6 +8,10 @@
 import VCWeight.Monochromatic
 import VCWeight.EdgeSubgraph
 
+-- quiet linter for now
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+
 open scoped BigOperators
 open Classical
 
@@ -63,7 +67,8 @@ lemma antisymm_bilinear_vanish {α : Type*} [Fintype α]
   norm_num [ Finset.mul_sum _ _ _, mul_assoc, mul_left_comm ] at *;
   linear_combination' h_swap / 2 + h_subst / 2
 
-/-
+omit [Fintype V] [DecidableEq V] in
+/--
 The double sum `∑_i ∑_{y ≠ i} Λ(u,i,y) * w(s,u,d,y) * w(s,u,c,i)` is
     antisymmetric in `(c, d)`.
 -/
@@ -81,7 +86,8 @@ lemma R_w_column_antisymm
   · exact fun b hb => ⟨ b.2, b.1, Ne.symm hb, rfl ⟩;
   · exact fun a ha => by rw [ Λ.antisymm ] ; ring;
 
-/-
+omit [Fintype V] [DecidableEq V] in
+/--
 The column inner sum vanishes.
 -/
 lemma column_inner_sum_vanish
@@ -96,7 +102,8 @@ lemma column_inner_sum_vanish
   simp +decide only [mul_comm, Finset.mul_sum _ _ _, mul_left_comm];
   exact Finset.sum_congr rfl fun _ _ => Finset.sum_comm.trans ( Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring )
 
-/-
+omit [Fintype V] in
+/--
 R_edge does not depend on x(u) when the vertex argument is v ≠ u.
 -/
 lemma R_edge_update_ne (w : EdgeWeight V C) (s v u : V) (hvu : v ≠ u)
