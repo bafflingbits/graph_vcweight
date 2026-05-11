@@ -1,0 +1,265 @@
+\documentclass[11pt, letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath, amssymb, amsthm, mathtools}
+\usepackage{geometry}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+\geometry{margin=1in}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{Global Star Syzygies and Structural Rigidity in Monochromatic Graphs}
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We present a generalized algebraic framework for analyzing vertex coloring weight polynomials in multi-color graphs. By introducing formal undirected choice variables, we construct an extended local $R$-edge that selectively collapses subsets of the anchor expansion columns. By restricting this collapse to non-empty edges, we derive a conditional global syzygy. For monochromatic graphs with more than two colors ($|C| > 2$) and $|V| \ge 4$, we prove that this identity algebraically separates by color, forcing every vertex to possess distinct, non-empty, endpoint-pure edges for every color. We conclude by showing that any monochromatic graph with exactly $|C| = |V| - 1$ colors is isomorphic to a 1-factorization of a simple complete graph, and subsequently prove that for $|V| > 4$, the existence of such monochromatic graphs is forbidden.
+\end{abstract}
+
+\section{Introduction and Notation}
+
+Let $G = (V, C, w)$ be an undirected, loopless multigraph where $V$ is a finite even set of vertices and $C$ is a finite set of colors. In this framework, colors are associated specifically with the endpoints of each edge. Formally, an edge connecting distinct vertices $u, v \in V$ is parameterized by a pair of colors $a, b \in C$ assigned to the endpoints at $u$ and $v$, respectively. The graph is fully specified by its complex-valued weight function $w: V \times V \times C \times C \to \mathbb{C}$. Due to undirected symmetry, the weight function is invariant under simultaneous exchange of vertices and colors: $w(u, v, a, b) = w(v, u, b, a)$. Because the graph is loopless, $w(v, v, a, b) = 0$ for all $v \in V$.
+
+\begin{definition}[Vertex Coloring and Perfect Matching Amplitude]
+A vertex coloring is an assignment $x \in C^V$. For any coloring $x$, the perfect matching amplitude $W(x)$ is the sum over all perfect matchings of the product of their corresponding edge weights:
+\[
+W(x) = \sum_{M \in \mathrm{PM}(V)} \prod_{\{u,v\} \in M} w(u,v,x(u),x(v))
+\]
+\end{definition}
+
+Fix an anchor vertex $s \in V$. The amplitude $W(x)$ naturally admits an edge-subgraph expansion on $s$:
+\[
+W(x) = \sum_{u \neq s} w(s,u,x(s),x(u)) \, W(V \setminus \{s,u\}, x)
+\]
+We refer to the summand indexed by a target vertex $u$ as the \emph{$u$-column}.
+
+\section{The Generalized Extended $R$-Edge}
+
+To construct syzygies, we aim to collapse selected subsets of $u$-columns. We achieve this by defining an algebraically extended edge weight using two sets of formal commutative variables:
+
+\begin{enumerate}
+    \item \textbf{Global Anchor Variables:} $z_c$ for every color $c \in C$.
+    \item \textbf{Local Choice Variables:} For each non-anchor vertex $v \in V \setminus \{s\}$ and every unordered pair of distinct colors $\{a, b\} \subset C$, we introduce a formal commutative variable $\Lambda_{v, \{a,b\}}$. To handle directionality algebraically, we define an oriented evaluation $\lambda_{v, a \to b}$ such that:
+    \[
+    \lambda_{v, a \to b} = \begin{cases} 
+      \Lambda_{v, \{a,b\}} & \text{if } a \prec b \\
+     -\Lambda_{v, \{a,b\}} & \text{if } b \prec a 
+   \end{cases}
+    \]
+    under some arbitrary strict total order on $C$. This trivially enforces the anti-symmetry condition $\lambda_{v, a \to b} = -\lambda_{v, b \to a}$.
+\end{enumerate}
+
+\begin{definition}[Generalized Extended $R$-edge]
+For a non-anchor vertex $v$ and a coloring $x$, the extended local $R$-edge evaluates alternative color choices at $v$ against a superposition of anchor states:
+\[
+R_v(x) = \sum_{d \in C} z_d \sum_{y \neq x(v)} \lambda_{v, x(v) \to y} \, w(s, v, d, y)
+\]
+\end{definition}
+
+\section{Subset Column Collapse and Conditional Syzygies}
+
+Let $N = V \setminus \{s\}$ denote the complete set of neighbors of the anchor $s$.
+
+\begin{definition}[Subset Test Function]
+For any subset $U \subseteq N$, we define the subset test function:
+\[
+f_U(x) = z_{x(s)} \prod_{v \in U} R_v(x)
+\]
+\end{definition}
+
+\begin{theorem}[Subset Column Collapse]
+\label{thm:subset_collapse}
+For any subset $U \subseteq N$, expanding $W(x)$ on $s$ and summing over the unconstrained color space collapses all expansion columns terminating inside $U$:
+\[
+\sum_{x \in C^V} f_U(x) W(x) = \sum_{x \in C^V} f_U(x) \sum_{v \in N \setminus U} w(s,v,x(s),x(v)) W(V \setminus \{s,v\}, x)
+\]
+\end{theorem}
+
+\begin{proof}
+Focus on the sum over a specific column $u \in U$. Let $K$ encapsulate the product of $R_v(x)$ for fixed vertices $v \in U \setminus \{u\}$ and the sub-graph $W(V \setminus \{s,u\}, x)$. Summing over all possible anchor colors $c = x(s)$ and column colors $i = x(u)$, the contribution of column $u$ is:
+\[
+\text{Col}_u = K \sum_{c \in C} \sum_{i \in C} z_c \, R_u(c, i) \, w(s, u, c, i)
+\]
+Substituting the definition of $R_u$:
+\[
+\text{Col}_u = K \sum_{c \in C} \sum_{d \in C} z_c z_d \sum_{i \in C} \sum_{y \neq i} \lambda_{u, i \to y} \, w(s, u, d, y) \, w(s, u, c, i)
+\]
+We analyze the algebraic coefficients of the formal monomials $z_c z_d$:
+
+\medskip\noindent\textbf{Case 1: Pure Terms ($c = d$)} \\
+Grouping the inner sum by the undirected pairs $\{i, y\}$ yields:
+\[
+\lambda_{u, i \to y} \, w(s, u, c, y) \, w(s, u, c, i) + \lambda_{u, y \to i} \, w(s, u, c, i) \, w(s, u, c, y)
+\]
+Because the algebraic product $w(s, u, c, y) \, w(s, u, c, i)$ is symmetric, combined with the anti-symmetry of $\lambda_{u, i \to y} = -\lambda_{u, y \to i}$, this sum evaluates to zero.
+
+\medskip\noindent\textbf{Case 2: Cross Terms ($c \neq d$)} \\
+To extract the coefficient for the mixed monomial $z_c z_d$, we isolate the terms where the anchor colors are $c$ and $d$. By swapping the dummy indices $i$ and $y$ on the $d$-anchor sum to align with the $c$-anchor sum, the coefficient aggregates:
+\[
+\sum_{i \neq y} \Big( \lambda_{u, i \to y} + \lambda_{u, y \to i} \Big) w(s, u, d, y) \, w(s, u, c, i) = 0
+\]
+Because the $u$-column evaluates to zero for every $u \in U$, the total sum isolates the remaining un-collapsed columns $v \in N \setminus U$.
+\end{proof}
+
+\begin{corollary}[Global Star Syzygy]
+By choosing $U = N$, the set $N \setminus U$ is empty, collapsing all columns to yield $\sum_{x} f_N(x) W(x) = 0$.
+\end{corollary}
+
+To establish tighter constraints, we define a conditional relation that ignores fully zero-weight edges.
+
+\begin{definition}[Disconnected Vertices]
+For a given graph $G$ and anchor $s$, let $D = \{v \in N \mid w(s,v,a,b) = 0 \text{ for all } a,b \in C\}$ be the set of disconnected vertices.
+\end{definition}
+
+\begin{corollary}[Conditional Graph Syzygy]
+\label{cor:conditional_syzygy}
+Let $U = N \setminus D$ be the set of vertices connected to $s$ by at least one non-zero edge weight. Then:
+\[
+\sum_{x \in C^V} f_{N \setminus D}(x) W(x) = 0
+\]
+\end{corollary}
+\begin{proof}
+By Theorem \ref{thm:subset_collapse}, collapsing the columns in $U = N \setminus D$ yields the sum of columns for $v \in D$. However, for any $v \in D$, all edge weights connecting $s$ and $v$ are zero. Thus, the $v$-column of $W(x)$ is zero.
+\end{proof}
+
+\section{Monochromatic Graphs and Algebraic Separation}
+
+\begin{definition}
+A graph $(V,C,w)$ is \emph{monochromatic} if $W(x) = 1$ when $x$ is a monochrome coloring, and $W(x) = 0$ otherwise.
+\end{definition}
+
+\begin{lemma}[Non-Zero Incident Monochrome Edge]
+\label{lem:nonzero_incident}
+In a monochromatic graph, for all $u \in V$ and $c \in C$, there exists a $v \in V$ such that $w(u,v,c,c) \neq 0$.
+\end{lemma}
+\begin{proof}
+Because $W(c,c,\dots,c) = 1$, there must exist at least one perfect matching $M$ of entirely color $c$ edges whose product of weights is non-zero. Vertex $u$ must be incident to exactly one edge $(u,v) \in M$. Since the product of the matching is non-zero, $w(u,v,c,c)$ must be non-zero.
+\end{proof}
+
+\begin{lemma}[Impossibility of a Single Non-Empty Neighbor]
+\label{lem:no_degree_one}
+In a monochromatic graph with $|C| > 1$ and $|V| \ge 4$, no vertex can have exactly one non-empty neighbor (i.e., $|N \setminus D| \ge 2$).
+\end{lemma}
+\begin{proof}
+Assume for contradiction that an anchor vertex $s$ has exactly one non-empty neighbor, $v$. Because $(s,v)$ is the only available edge, every perfect matching on the graph must contain the edge $(s,v)$. Thus, for any coloring $x$, the perfect matching amplitude factors: $W(x) = w(s,v,x(s),x(v)) \, W(V \setminus \{s,v\}, x)$. For any monochrome color $c \in C$, we have $W(c,\dots,c) = w(s,v,c,c) W(V \setminus \{s,v\}, c,\dots,c) = 1$. This requires both components to be non-zero. For an alternate color $d$, $W(d,\dots,d) = 1$ forces the corresponding subgraph amplitude to be non-zero. Now, construct a bi-color state $x$ where $x(s) = x(v) = c$, and $x(u) = d$ for all $u \in V \setminus \{s,v\}$. The amplitude evaluates to $W(x) = w(s,v,c,c) W(V \setminus \{s,v\}, d,\dots,d) \neq 0$. Because the graph must have an even number of vertices and $|V| \ge 4$, the remaining subset contains at least two vertices. Generating a non-zero amplitude for this multi-color state violates the definition of a monochromatic graph. Thus, $|N \setminus D| \ge 2$.
+\end{proof}
+
+For a monochromatic graph, the conditional syzygy reduces to the sum of boundary monochrome states. Let $f_{N \setminus D}(\mathrm{all}, c)$ denote the evaluation of the subset test function on the uniform monochromatic coloring where $x(v) = c$ for all $v \in V$. Let $P_{v,y} = \sum_{m \in C} z_m w(s, v, m, y)$. The evaluation of a monochrome state $c$ expands to:
+\[
+f_{N \setminus D}(\mathrm{all}, c) = z_c \prod_{v \in N \setminus D} \left( \sum_{y \neq c} \lambda_{v, c \to y} P_{v,y} \right)
+\]
+
+\begin{theorem}[Algebraic Separation]
+\label{thm:separation}
+For a monochromatic graph where $|C| > 2$ and $|V| \ge 4$, the conditional syzygy separates by color:
+\[
+f_{N \setminus D}(\mathrm{all}, c) = 0 \quad \text{for every } c \in C.
+\]
+\end{theorem}
+\begin{proof}
+By expanding the identity $\sum_c f_{N \setminus D}(\mathrm{all}, c) = 0$, every algebraic monomial formed by the unordered choice variables $\Lambda$ must have a coefficient of zero. We evaluate the monomials based on the color pairs they select across the neighbors.
+
+\textbf{1. The Isolation of Mixed Monomials:} 
+By Lemma \ref{lem:no_degree_one}, $|N \setminus D| \ge 2$. We select two distinct vertices, $v_1$ and $v_2$. A \emph{mixed monomial} selects at least two distinct target colors across the neighborhood. Let the chosen unordered variables be $\Lambda_{v_1, \{a, b\}}$ and $\Lambda_{v_2, \{a, c\}}$ (with $b \neq c$). 
+
+To determine which polynomials $f(\mathrm{all}, d)$ in the sum could possibly produce this specific monomial, we observe the constraints of the $\lambda$ variables. A polynomial for color $d$ only generates variables of the form $\Lambda_{v, \{d, y\}}$. Therefore, to generate both $\Lambda_{v_1, \{a, b\}}$ and $\Lambda_{v_2, \{a, c\}}$, the anchor color $d$ must simultaneously exist in the set $\{a,b\}$ and the set $\{a,c\}$. Since $b \neq c$, their intersection is exactly $\{a\}$. 
+
+Thus, $d=a$ is the \emph{only} color capable of producing this mixed monomial. Because the monomial is unique to $f(\mathrm{all}, a)$, it cannot be cross-cancelled by any other color in the syzygy. Its isolated algebraic coefficient must therefore evaluate to zero: $P_{v_1, b} P_{v_2, c} \prod \dots = 0$.
+
+\textbf{2. The Cross-Contamination of Pure Monomials:} 
+A \emph{pure monomial} for anchor $a$ selects the exact same unordered pair, say $\{a, b\}$, for every vertex $v \in N \setminus D$. 
+Assume for contradiction that its coefficient is non-zero: $\prod P_{v,b} \neq 0$. Because we operate in an integral domain, this strictly requires $P_{v,b} \neq 0$ for all $v$.
+
+Now, consider a mixed monomial that differs from this pure monomial at exactly one vertex $v_1$, selecting $\{a, c\}$ instead of $\{a, b\}$. By our previous deduction, its coefficient must be zero:
+\[
+P_{v_1, c} \prod_{v \neq v_1} P_{v,b} = 0
+\]
+Because our assumption guarantees that the right-hand product $\prod_{v \neq v_1} P_{v,b}$ is non-zero, the zero-divisor property mathematically forces the left side to collapse: $P_{v_1, c} = 0$. 
+
+This deduction holds for any choice of $v_1 \in N \setminus D$ and any alternate color $c \notin \{a, b\}$. Thus, $P_{v,c} = 0$ globally. By definition, $P_{v,c} = 0$ implies $w(s,v,m,c) = 0$ for all possible matching colors $m$. This restricts the anchor $s$ from possessing any non-zero edges terminating in color $c$. 
+
+However, Lemma \ref{lem:nonzero_incident} dictates that for color $c$, the anchor $s$ \emph{must} be incident to at least one edge with a non-zero monochrome weight $w(s,v,c,c) \neq 0$. The forced collapse $w(s,v,m,c)=0$ mathematically forbids this edge from existing, destroying the graph's ability to support a perfect matching of color $c$ and violating the monochromatic definition. 
+
+Thus, our initial assumption is false. Pure monomials must also independently evaluate to zero. Since all component monomials (mixed and pure) vanish independently without cross-cancellation, the entire polynomial $f_{N \setminus D}(\mathrm{all}, c) = 0$.
+\end{proof}
+
+\begin{remark}[The Collapse at $|C|=2$]
+If $|C|=2$, every vertex has exactly one alternative choice. No mixed monomials can exist to force a contradiction, allowing the pure monomials to cross-cancel. Thus, the algebraic separation fails.
+\end{remark}
+
+\section{Endpoint-Pure Edges and Structural Rigidity}
+
+\begin{theorem}[Tighter Endpoint-Pure Edge Property]
+\label{thm:tighter_endpoint_pure}
+In a monochromatic graph with $|C| > 2$ and $|V| \ge 4$, for every $u \in V$ and $c \in C$, there exists a neighbor $v \in V$ such that:
+\begin{enumerate}
+    \item $w(u,v,a,b) = 0$ for all $a \in C$ and $b \neq c$ \quad (The edge is endpoint-pure at $v$ for $c$).
+    \item There exists $a \in C$ such that $w(u,v,a,c) \neq 0$ \quad (The edge is non-empty).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Let $s=u$. By Theorem \ref{thm:separation}, $f_{N \setminus D}(\mathrm{all}, c) = 0$. Assume for contradiction that for every neighbor $v \in N \setminus D$, there exists an alternate color $d_v \neq c$ such that $P_{v, d_v} \neq 0$. The formal monomial $\prod_{v \in N \setminus D} \lambda_{v, c \to d_v}$ has the coefficient $z_c \prod_{v} P_{v, d_v} \neq 0$, violating the syzygy. Thus, there must exist at least one neighbor $v \in N \setminus D$ where $P_{v, y} = 0$ for \emph{all} $y \neq c$. This implies $w(u,v,a,y)=0$ for all $a \in C$ and $y \neq c$, satisfying condition (1). Because $v \in N \setminus D$, the vertex $v$ is not fully disconnected; there must exist some $a, b \in C$ where $w(u,v,a,b) \neq 0$. Since $w=0$ for all $b \neq c$, the non-zero weight must correspond to $b=c$. Thus, $\exists a \in C$ such that $w(u,v,a,c) \neq 0$, satisfying condition (2).
+\end{proof}
+
+\begin{corollary}[Distinct Non-Empty Endpoint-Pure Neighbors]
+\label{cor:distinct_neighbors}
+For each vertex $u \in V$, there exists a set of distinct neighbor vertices $\{k_c\}_{c \in C} \subseteq V$ where the edge $(u, k_c)$ is non-empty and endpoint-pure for color $c$.
+\end{corollary}
+\begin{proof}
+Theorem \ref{thm:tighter_endpoint_pure} guarantees the existence of a non-empty, endpoint-pure neighbor $k_c$ for each color $c$. Assume $k_c = k_d = v$ for distinct colors $c \neq d$. Because $v$ is pure for $c$, $w(u,v,a,b)=0$ for all $b \neq c$. Because $v$ is pure for $d$, $w(u,v,a,b)=0$ for all $b \neq d$. Consequently, $w(u,v,a,b)=0$ for all $b \in C$. This means the edge is completely empty, contradicting the requirement that $k_c$ is non-empty. Thus, the vertices $k_c$ must be distinct.
+\end{proof}
+
+\begin{theorem}[Rigidity for $|C| = |V| - 1$]
+\label{thm:rigidity}
+Let $G$ be a monochromatic graph with $|V| \ge 4$ and $|C| = |V| - 1$. Then $G$ has no multi-edges and no multi-color edges. The non-zero edges form a simple coloring of the ordinary complete graph $K_{|V|}$, where each color class is an independent perfect matching. In graph-theoretic terms, the non-zero edges constitute a 1-factorization of $K_{|V|}$ into exactly $|V|-1$ monochromatic 1-factors.
+\end{theorem}
+\begin{proof}
+For any vertex $u \in V$, the maximum number of available distinct neighbors is $|N| = |V| - 1$. By Corollary \ref{cor:distinct_neighbors}, $u$ must possess exactly $|C|$ distinct neighbors $k_c$, each assigned as a non-empty, endpoint-pure edge for a unique color $c$. Because $|C| = |V| - 1 = |N|$, these distinct neighbors $k_c$ must consume the entire available neighborhood $N$. Therefore, \emph{every} incident edge $(u,v)$ is non-empty and endpoint-pure for exactly one color $c$. By viewing this specific edge $(u,v)$ from the opposite endpoint $v$, the same pigeonhole logic dictates that the edge must also be assigned as $v$'s pure edge for some color $d$ on the far side. To see why $d$ must equal $c$, we invoke Lemma \ref{lem:nonzero_incident}: the vertex $u$ must have at least one incident edge supporting a non-zero monochrome weight $w(u, k, c, c) \neq 0$. Because every other neighbor of $u$ is assigned to be pure for some color other than $c$ at their respective endpoints, they cannot support the $(c,c)$ endpoint pairing required for a monochrome edge. Thus, the edge $(u,v)$ is the \emph{only} candidate in the neighborhood capable of holding this required non-zero $(c,c)$ weight. Because $w(u,v,c,c)$ must be non-zero, and the cross-purity constraints limit any non-zero weight on this edge to the form $w(u,v,d,c)$, it forces $d=c$. Thus, every edge is bi-pure for a single color $c$. Only the single monochrome entry $w(u,v,c,c)$ can be non-zero on any given edge. Consequently, there are no multi-color edges and no multi-edges.
+\end{proof}
+
+\begin{lemma}[Un-cancelled Multi-Color States in $|V| > 4$]
+\label{lem:uncancelled_mix}
+Let $G$ be a graph satisfying the constraints of Theorem \ref{thm:rigidity} (a 1-factorization of $K_{|V|}$ with bi-pure edges). If $|V| > 4$, there exists a multi-color state $x$ with a non-zero amplitude, $W(x) \neq 0$.
+\end{lemma}
+\begin{proof}
+Since $|V| > 4$ and must be even, we strictly have $|V| \ge 6$. The 1-factorization partitions the edges of the complete graph into exactly $|V|-1 \ge 5$ independent perfect matchings, each corresponding to a distinct monochrome color class. 
+
+Select three of these disjoint monochromatic perfect matchings, $M_1, M_2, M_3$. A well-known theorem in graph theory states that any cubic graph formed by the union of 3 disjoint perfect matchings on $|V| \ge 6$ vertices contains at least a fourth perfect matching $M_{\text{mix}}$ formed strictly from a subset of their edges, such that $M_{\text{mix}}$ is distinct from $M_1, M_2,$ and $M_3$.
+
+Construct a vertex state $x$ by assigning colors according to the edges of $M_{\text{mix}}$: if an edge $(u,v) \in M_{\text{mix}}$ belongs to the color class $c$ in the 1-factorization, set $x(u) = x(v) = c$. Because $M_{\text{mix}}$ is a valid matching drawn from the edges of $M_1 \cup M_2 \cup M_3$, but does not entirely match any single one of them, the induced coloring $x$ necessarily uses edges from multiple distinct color classes. Thus, $x$ is a multi-color state.
+
+We evaluate the amplitude of this state:
+\[
+W(x) = \sum_{M \in \mathrm{PM}(V)} \prod_{\{u,v\} \in M} w(u,v,x(u),x(v))
+\]
+Consider the contribution of the specific matching $M_{\text{mix}}$. Every edge $(u,v) \in M_{\text{mix}}$ is evaluated at the colors $(c,c)$, where $c$ is its assigned pure color class. By Theorem \ref{thm:rigidity}, this specific monochrome weight is non-zero. Thus, the product of weights for $M_{\text{mix}}$ evaluates to a non-zero value.
+
+Now consider any other matching $M' \neq M_{\text{mix}}$. For $M'$ to contribute a non-zero product, every edge $e' \in M'$ must evaluate to a non-zero weight under the coloring $x$. Theorem \ref{thm:rigidity} establishes that every edge is bi-pure, meaning it evaluates to zero for any color assignment other than its own pure color. Therefore, for $e'$ to be non-zero, it must exactly align with the pure colors assigned by $x$. Since $x$ was constructed identically to the edges of $M_{\text{mix}}$, and the rigid graph supports exactly one non-zero edge of color $c$ per vertex, $M'$ must be identical to $M_{\text{mix}}$ to avoid traversing a zero-weight edge.
+
+Thus, any $M' \neq M_{\text{mix}}$ must contain at least one edge evaluating to zero. Since $M_{\text{mix}}$ provides a non-zero term and every other matching contributes exactly zero, no algebraic cancellation is possible. Therefore, $W(x) \neq 0$. Because $x$ is a multi-color state, this violates the monochromatic property.
+\end{proof}
+
+\begin{corollary}[Non-existence for $|C| \ge |V| - 1$ and $|V| > 4$]
+No monochromatic graph exists for $|V| > 4$ and $|C| \ge |V| - 1$.
+\end{corollary}
+\begin{proof}
+We divide this into two bounds:
+\begin{itemize}
+    \item \textbf{Case 1 ($|C| > |V| - 1$):} By Corollary \ref{cor:distinct_neighbors}, every vertex must possess a distinct, non-empty, endpoint-pure neighbor for every color $c \in C$. A vertex has exactly $|V| - 1$ available neighbors. If $|C| > |V| - 1$, this mathematically requires more distinct neighbors than exist in the graph, making the structure impossible by the pigeonhole principle.
+    \item \textbf{Case 2 ($|C| = |V| - 1$):} By Theorem \ref{thm:rigidity}, the graph must resolve into a 1-factorization of $K_{|V|}$ where each edge is bi-pure. However, by Lemma \ref{lem:uncancelled_mix}, for $|V| > 4$, the combinatorial existence of cross-color perfect matchings generates un-cancellable multi-color amplitudes. This violates the definition of a monochromatic graph.
+\end{itemize}
+Thus, the entire domain $|C| \ge |V| - 1$ is forbidden for monochromatic graphs larger than 4 vertices.
+\end{proof}
+
+\end{document}

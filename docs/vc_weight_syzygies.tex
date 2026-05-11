@@ -1,0 +1,585 @@
+\documentclass[11pt, letterpaper]{article}
+
+% Required mathematical and formatting packages
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{geometry}
+\usepackage{enumitem}
+
+% Page layout
+\geometry{margin=1in}
+
+% Setup theorem environments to share the section counter automatically
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+% Title and Author Information
+\title{Generalized Syzygies and $z$-Color Rotations in Vertex Coloring Weight Polynomials}
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction and Notation}
+
+Let $G = (V, C, w)$ be an undirected, loopless multigraph with bi-colored, weighted edges.
+Unlike conventional graph coloring, where colors are assigned globally to vertices or entire edges,
+in this framework colors are associated specifically with the \emph{endpoints} of each edge.
+Formally, an edge connecting distinct vertices $v_1, v_2 \in V$ is parameterized by
+a pair of colors $c_1, c_2 \in C$ assigned to the endpoints at $v_1$ and $v_2$, respectively.
+This structure naturally allows for multiple edges between the same pair of vertices,
+provided their endpoint colorings differ.
+
+The graph is fully specified by its complex-valued weight function
+$w: V \times V \times C \times C \to \mathbb{C}$, where $w(v_1, v_2, c_1, c_2)$ denotes the weight of the
+corresponding edge. Because the edges are undirected, the weight function is symmetric under the simultaneous
+exchange of vertices and their assigned colors: $ w(v_1, v_2, c_1, c_2) = w(v_2, v_1, c_2, c_1)$.
+Furthermore, because the graph is loopless, $w(v, v, c_1, c_2) = 0$ for all $v \in V$ and $c_1, c_2 \in C$.
+
+In standard graph theory, one would typically define an explicit edge set $E$ consisting only of edges with
+strictly non-zero weight. However, our primary mathematical objective is to construct universal algebraic
+relations (syzygies) that govern these structures globally. To achieve this, we adopt an algebraic perspective:
+we treat the weights of all symmetrically unique bi-colored edges as independent formal variables generating a
+polynomial ring $R$ over $\mathbb{C}$. By defining the graph entirely through the algebraic domain of $w$ rather
+than a discrete edge set $E$, we gracefully allow any `absent' edge to simply evaluate to zero.
+This ensures that our polynomial identities remain structurally invariant and valid across all graph topologies,
+without the need to conditionally restrict our analysis to an explicit set of edges.
+
+
+\begin{definition}[Vertex coloring]
+A \emph{vertex coloring} is an element of $C^V$, assigning a color to each vertex.
+\end{definition}
+
+\begin{definition}[Colored subgraph weight]
+For any vertex coloring $x \in C^V$ and any even-sized subset of vertices $U \subseteq V$,
+the \emph{colored subgraph weight} $W(U, x)$ is defined as the sum over all perfect matchings on $U$,
+of the product of the edge weights in the matching, evaluated at the colors assigned by $x$:
+\[
+W(U, x) = \sum_{M \in PM(U)} \prod_{\{u,v\} \in M} w(u,v,x(u),x(v))
+\]
+\end{definition}
+
+\begin{definition}[Vertex coloring weight]
+The weight of the vertex coloring $x$ is the colored subgraph weight on the full graph. For brevity
+we denote the weight on the full graph as $W(x) \equiv W(V, x)$.
+\end{definition}
+
+\begin{definition}[Edge-subgraph expansion]
+By selecting an anchor vertex $s \in V$, the weight polynomial admits an
+\emph{edge-subgraph expansion} on vertex $s$
+by grouping the weights of perfect matchings that share the same edges on vertex $s$:
+\[
+W(x) = \sum_{v \in V \setminus \{s\}} w(s, v, x(s), x(v)) \ W(V \setminus \{s, v\}, x)
+\]
+\end{definition}
+
+Treating the edge weights as variables, the vertex coloring weights can be viewed
+as polynomials in the polynomial ring $R$ of the the edge weights.
+A syzygy of vertex coloring weight polynomials is a linear relation in $R$ of the form
+\[
+\sum_{x \in \mathcal{X} \subseteq C^V} f(x) \ W(x) = 0,
+\]
+where $f(x) : x \to R$ specifies a polynomial in the edge weights for each vertex coloring $x$.
+
+These relations depend only on the structure of the weight polynomials themselves, and thus will hold for any graph.
+(\emph{Note for emphasis: we are not restricting to monochromatic graphs here.
+These relations will apply regardless of what quantum state the graph is representing.})
+
+
+\begin{definition}[column of edge-subgraph expansion terms]
+To prove the syzygies, we will need to consider rearranging sums over vertex colorings of sums of
+edge-subgraph expansions. In these manipulations it can be convenient to view the terms of the sum
+organized on a grid, where a row holds all the terms from $f(x) W(x)$ for an individual $x$, and a
+column holds all the terms with the same edge vertices in the edge-subgraph expansion.
+Specifically, in a sum over an edge-subgraph expansion on vertex $s$, the \emph{column}
+associated with a vertex $v$ is all the terms where the edge of the edge-subgraph expansion was an
+edge on vertices $(s,v)$.
+\end{definition}
+
+\begin{definition}[Binary Choice Space]
+Let $A, B \in C^V$ be two fixed reference colorings. We define the \emph{free set} $S \subseteq V$ as the subset of
+vertices where they differ: $S = \{ v \in V \mid A(v) \neq B(v) \}$. The \emph{binary choice space} is the subspace
+of $2^{|S|}$ colorings interpolating between $A$ and $B$:
+\[
+\mathcal{X}(A,B) = \{ x \in C^V \mid x(v) \in \{A(v), B(v)\} \text{ for all } v \in V \}
+\]
+By definition, for any $v \notin S$, all states $x \in \mathcal{X}(A,B)$ are strictly fixed to $x(v) = A(v) = B(v)$.
+\end{definition}
+
+\begin{definition}[Choice Indicators and Signs]
+For any $x \in \mathcal{X}(A,B)$ and $v \in V$, the local choice indicator
+$h_v(x) \in \{0,1\}$ evaluates to $0$ if $x(v) = A(v)$, and $1$ if $x(v) \neq A(v)$.
+The local sign is $\sigma_v(x) = (-1)^{h_v(x)}$.
+Note that $h_v(x)=0$ and $\sigma_v(x)=1$ deterministically for all $v \notin S$.
+\end{definition}
+
+\begin{definition}[Conjugate States and Local Flips]
+The global conjugate $\bar{x} \in \mathcal{X}(A,B)$ is the unique coloring taking the opposite choice
+on the free set: $h_v(\bar{x}) = 1 - h_v(x)$ for all $v \in S$.
+For any subset $U \subseteq S$, the \emph{local flip} $x^{(U)}$ denotes the state identical to $x$
+everywhere except that $h_u(x^{(U)}) = 1 - h_u(x)$ for all $u \in U$. \emph{(Note: evaluating the conjugate
+choice of a flipped vertex strictly returns its original choice: $\overline{x^{(U)}}(u) = x(u)$ for $u \in U$.)}
+\end{definition}
+
+
+
+\section{The Generalized Column Collapse}
+
+We construct a generating function using a formal variable $z$, for a family of relations
+which cancel terms column by column in sums over vertex colorings of edge-subgraph expansions.
+To isolate the free parameter from the combinatorial evaluation of the subgraph,
+we introduce the concept of an algebraically ``rotated'' edge factor.
+
+\begin{definition}[$z$-Color Rotated Edge]
+For an anchor vertex $s \in S$ and a target vertex $v \in S \setminus \{s\}$,
+we define the $z$-graded rotated edge factor as:
+\[
+\mathcal{R}_z(s, v, x) = z^{h_s(x)} w(s, v, x(s), \bar{x}(v)) + z^{h_s(\bar{x})} w(s, v, \bar{x}(s), \bar{x}(v))
+\]
+Crucially, because $x \in \mathcal{X}(A,B)$, the choices strictly alternate, meaning $h_s(x) + h_s(\bar{x}) = 1$.
+This functional form exposes a symmetry: the polynomial $\mathcal{R}_z(s, v, x)$
+is identically invariant under the local anchor flip $x \mapsto x^{(s)}$,
+as the involution perfectly commutes the two evaluated terms in the addition.
+Thus, while it dynamically evaluates using $x(s)$,
+its polynomial evaluation is strictly independent of the choice $x(s)$.
+\end{definition}
+
+
+\begin{theorem}[Free-Anchor Column Collapse]
+\label{thm:column_collapse}
+Let $s \in S$ be a free anchor vertex. Define the $z$-graded star polynomial:
+\[
+f_S(z, x) = z^{h_s(x)} \prod_{v \in S \setminus \{s\}} \sigma_v(x) \mathcal{R}_z(s, v, x)
+\]
+Then expanding the weight polynomial $W(x)$ on $s$ perfectly collapses all expansion columns
+terminating inside $S \setminus \{s\}$:
+\[
+    \sum_{x \in \mathcal{X}(A,B)} f_S(z, x) W(x)
+    = \sum_{x \in \mathcal{X}(A,B)} f_S(z, x)
+       \sum_{v \notin S} w(s,v,x(s),x(v)) W(V \setminus \{s,v\}, x)
+\]
+\end{theorem}
+
+\begin{proof}
+Expand $W(x)$ using the edge-subgraph expansion on $s$.
+We must show that for any fixed target column $u \in S \setminus \{s\}$,
+the sum of terms terminating at $u$ evaluates identically to zero.
+Because the subgraph weight $W(V \setminus \{s,u\}, x)$ does not query the choices $x(s)$ or $x(u)$,
+and the remaining rotated star factors $\mathcal{R}_z(s, v, x)$ for $v \notin \{s, u\}$ are strictly invariant
+under local flips on $s$ and $u$, they factor out as common invariants across the sum.
+
+To isolate the active variables for the $u$-column, we multiply the $u$-factor from $f_S$
+by the anchor edge $w(s,u,x(s),x(u))$ and the global prefactor $z^{h_s(x)}$.
+Distributing the prefactor into $\mathcal{R}_z(s,u,x)$,
+the dynamic algebraic weight $K(x)$ for the column cleanly splits into two terms.
+Using the identity $h_s(x) + h_s(\bar{x}) = 1$, we have $K(x) = T_1(x) + T_2(x)$, where:
+\begin{align*}
+    T_1(x) &= \sigma_u(x) z^{2h_s(x)} \big[ w(s,u,x(s), \bar{x}(u)) \ w(s,u,x(s), x(u)) \big] \\
+    T_2(x) &= \sigma_u(x) z^1 \big[ w(s,u,\bar{x}(s), \bar{x}(u)) \ w(s,u,x(s), x(u)) \big]
+\end{align*}
+
+This partitions the sum over $\mathcal{X}(A,B)$ into two independent, zero-sum bijections:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Annihilating $T_1(x)$ via $x \leftrightarrow x^{(u)}$:}
+    Flipping $x(u) \leftrightarrow \bar{x}(u)$ perfectly swaps the two evaluated weights
+    inside the brackets of $T_1$, strictly preserving the commutative product.
+    Because $x(s)$ is untouched, $z^{2h_s(x)}$ is unchanged,
+    while the local parity $\sigma_u(x)$ flips sign. Thus, $T_1(x) + T_1(x^{(u)}) = 0$.
+
+    \item \textbf{Annihilating $T_2(x)$ via $x \leftrightarrow x^{(s,u)}$:}
+    Flipping both vertices maps $x(s) \leftrightarrow \bar{x}(s)$ and $x(u) \leftrightarrow \bar{x}(u)$,
+    which again cleanly cross-commutes the two edge weights in $T_2$.
+    Crucially, the global parity prefactor $\prod_{v \neq s} \sigma_v(x)$ does not contain $\sigma_s$,
+    so flipping $s$ and $u$ perfectly negates the overall sign. Thus, $T_2(x) + T_2(x^{(s,u)}) = 0$.
+\end{itemize}
+
+Because both polynomial components strictly vanish via independent 2-state involutions,
+the entire $u$-column evaluates identically to $0$.
+Applying this to all $u \in S \setminus \{s\}$ isolates the sum to fixed color vertices $v \notin S$.
+\end{proof}
+
+
+\subsection{Fixed-Anchor Subspaces and simplified column collapse}
+
+Because Theorem~\ref{thm:column_collapse} is an exact polynomial identity in $z$, we can extract smaller
+column collapse identities from the generator by collecting polynomials with the same degree in $z$.
+Let $[z^k]$ denote the formal coefficient extraction operator.
+
+By applying $[z^0]$ or $[z^{|S|}]$ to the generating function, we recover column collapse identities
+restricted strictly to the subspaces where the anchor choice is fixed. So with the new boundary colorings $A'$, $B'$,
+the anchor vertex $s \notin S'$ the new set of free vertices.
+The result (after relabeling to remove the primes of the new space) is the following:
+
+\begin{corollary}[Fixed-Anchor Column Collapse]
+\label{col:simple_column_collapse}
+For a space $\mathcal{X}(A, B)$ with $S \neq V$, let $s \notin S$ be a fixed color anchor vertex,
+and let the color $a = A(s)=B(s)$ be the fixed color of the anchor.
+Define the star polynomial:
+\[
+f(x) = \prod_{v \in S} \sigma_v(x) \ w(s,v,a,\overline{x}(v))
+\]
+Then expanding the weight polynomial $W(x)$ on $s$ perfectly collapses all expansion columns terminating inside $S$:
+\[
+\sum_{x \in \mathcal{X}(A,B)} f(x) W(x) = \sum_{x \in \mathcal{X}(A,B)} f(x)
+  \sum_{v \notin S \cup s} w(s,v,x(s),x(v)) \ W(V \setminus \{s,v\}, x)
+\]
+\end{corollary}
+
+\begin{proof}
+The quick proof is to note that for $v \in S$, the sum is invariant to the involution $x \to x^{(v)}$,
+yet the column $v$ terms change sign with the involution. So the columns of free vertices sum to zero.
+
+To show that this also comes from a specialization of the general column collapse result,
+extract the constant term by applying $[z^0]$ to both sides of Theorem~\ref{thm:column_collapse}.
+To obtain $z^0$ from $f_S(z, x)$, two conditions must be met simultaneously:
+\begin{enumerate}
+    \item We must select $z^0$ from the leading term $z^{h_s(x)}$,
+        which strictly forces $h_s(x) = 0 \implies x(s) = A(s)$.
+    \item  We must select the $z^0$ term from every binomial edge factor.
+        Because $h_s(x) = 0$ forces $h_s(\bar{x}) = 1$, the rotated edge $\mathcal{R}_z(s,v,x)$
+        evaluates to $z^0 w(s,v,A(s),\bar{x}(v)) + z^1 w(s,v,B(s),\bar{x}(v))$.
+        We must therefore select the $w(s,v,A(s),\bar{x}(v))$ term from every rotated edge.
+\end{enumerate}
+Thus, the sum natively filters out all states where $x(s) \neq A(s)$
+because their leading coefficient evaluates to a minimum $z$-degree of $1$.
+The rotated edge $\mathcal{R}_z$ collapses to the star edge $w(s,v,A(s),\bar{x}(v))$,
+recovering the minimal fixed-anchor column collapse over the reduced free set $S \setminus \{s\}$.
+Symmetrically, extracting the leading coefficient $[z^{|S|}]$ recovers the $B(s)$ fixed-anchor syzygy.
+\end{proof}
+
+\begin{quote}
+\textbf{A speculative note regarding the ``$z$-color rotated'' edges:}
+Conceptually, the fixed-anchor identity was established prior to the generalized generating function.
+The factor $\mathcal{R}_z(s,v,x) = z^{h_s(x)} w(x,\bar{x}) + z^{h_s(\bar{x})} w(\bar{x},\bar{x})$
+algebraically generalizes the star edges by ``rotating'' the evaluated target colors against
+a superposition of the anchor's choices, parameterized by $z$. As these mathematical graph objects
+originated from quantum physics experiments, this opens the question if there is a nice interpretation
+of this ``$z$-rotation'' in the underlying quantum physics.
+
+Speculatively, since we already know that multiple graphs can correspond with the same quantum state,
+the fact that $z$ is a free variable almost begs for this to be some symmetry where an operation
+can be performed on the underlying graph to create a new graph, but the quantum state stays the same.
+
+Even more speculatively, if this symmetry does exist, there is a possibility this allows ``rotating''
+the edges on vertices $(u,v)$ such that a graph that has multiple non-zero weight edges on $(u,v)$
+will result in fewer edges with non-zero weight. If such operations exist, combined with the strong
+constraints on monochromatic graphs that can be derived from the syzygies of the following section,
+this may very well be the missing step to resolve the monochromatic graph conjecture.
+\end{quote}
+
+\subsection{Star syzygies}
+
+These syzygies are named for the fact that the edges used in
+the polynomial valued syzygy coefficients are star graphs on the anchor vertex.
+
+\begin{corollary}[General star syzygy]
+Chooing the boundary colors so $S = V$ for the general column collapse,
+all columns of the edge-subgraph expansion collapse, so the sum is identically zero,
+elevating $f_S(z, x)$ to a generator of syzygies in this case.
+\end{corollary}
+\begin{proof}
+Proof follows directly from the statement of Theorem~\ref{thm:column_collapse}.
+\end{proof}
+
+\begin{corollary}[Simplified star syzygy]
+Chooing the boundary colors so $S = V \setminus s$ for the simplified column collapse,
+all columns of the edge-subgraph expansion collapse, so the sum is identically zero,
+elevating $f(x)$ to a family of syzygies (parameterized by anchor vertex and color,
+and color choices on the free vertices).
+\end{corollary}
+\begin{proof}
+Proof follows directly from the statement of Corollary~\ref{col:simple_column_collapse}.
+\end{proof}
+
+
+\section{The Subgraph-Star Syzygy Generator}
+
+The general star syzygy is the minimal length-0 case of a larger family of syzygies whose
+terms use edges which form a perfect matching on a subset of vertices $U \subseteq V$,
+and then a star on the complement set of vertices $V \setminus U$.
+
+As with the general star syzygy, we assume all vertices are free $S=V$.
+Let the global relative parity be $\operatorname{sgn}(x) = \prod_{v \neq s} \sigma_v(x)$.
+
+\begin{theorem}[The Subgraph-Star Syzygy]
+For any arbitrary graph, choice space $\mathcal{X}(A,B)$, and even integer $2k \ge 0$:
+\[
+f_{2k}(z,x) = \operatorname{sgn}(x) z^{h_s(x)}
+    \sum_{\substack{U \subset V \setminus \{s\} \\ |U|=2k}} W(U, \bar{x})
+    \prod_{v \notin U \cup \{s\}} \mathcal{R}_z(s, v, x)
+\]
+Then the summation identically vanishes:
+\[
+\sum_{x \in \mathcal{X}(A,B)} f_{2k}(z, x) W(x) = 0
+\]
+\end{theorem}
+
+\begin{proof}
+Expand $W(x)$ using the edge-subgraph expansion on $s$. Let $\Omega$ be the universal set of all
+algebraic monomial terms generated by the expansion of the summation. Every term in $\Omega$ is
+uniquely identified by a configuration $\tau = (x, U, M_U, t, M_V)$, where:
+\begin{itemize}
+    \item $x \in \mathcal{X}(A,B)$ is the global vertex coloring.
+    \item $U \subset V \setminus \{s\}$ with $|U| = 2k$.
+    \item $M_U$ is a perfect matching on $U$ (supplied by $f_{2k}$).
+    \item $t \in V \setminus \{s\}$ is the target vertex of the anchor $s$ (supplied by $W(x)$).
+    \item $M_V$ is a perfect matching on $V \setminus \{s,t\}$ (supplied by the remaining subgraph of $W(x)$).
+\end{itemize}
+
+We define a sign-reversing involution on $\Omega$ to strictly partition the summation into
+annihilating orbits. To gracefully manipulate edge sets, we briefly introduce the
+\emph{symmetric difference} operator, denoted $\oplus$.
+For two sets, $A \oplus B = (A \setminus B) \cup (B \setminus A)$
+isolates the elements present in exactly one of the sets. When applied to graph edges,
+it effectively toggles edge affiliations. Crucially, applying it twice with the same set perfectly
+restores the original set ($(A \oplus B) \oplus B = A$, or simply $\oplus^2 = I$), making it a
+natural mathematical involution.
+
+Consider a configuration $\tau \in \Omega$. We dynamically partition the configurations
+based on the location of $t$:
+
+\medskip\noindent\textbf{Case 1: $t \notin U$ (Degree 0).} \\
+The target vertex $t$ is isolated from $M_U$, acting structurally as a star vertex. For any
+fixed evaluation of the matched vertices, summing over the colorings on the star cleanly collapses
+these terms to identically zero via the Free-Anchor Column Collapse established
+in Theorem~\ref{thm:column_collapse}.
+
+\medskip\noindent\textbf{Case 2: $t \in U$ (The Alternating Path).} \\
+Because $t \in U$, we form the superimposed multigraph
+$H_\tau = (V \setminus \{s\}, M_U \cup M_V)$
+on the non-anchor vertices. Because $M_U$ and $M_V$ are both matchings, no vertex can have
+a degree greater than $2$. Thus, $H_\tau$ strictly decomposes into disjoint paths and cycles.
+We simply observe the vertex degrees in $H_\tau$:
+\begin{itemize}
+    \item Vertices in $U \setminus \{t\}$ have one edge in $M_U$ and one in $M_V$ (degree $1+1=2$).
+    \item The anchor target $t$ has one edge in $M_U$ but is excluded from $M_V$ (degree $1+0=1$).
+    \item The star vertices $u \notin U \cup \{s, t\}$ are excluded from $M_U$ but matched in $M_V$ (degree $0+1=1$).
+\end{itemize}
+
+Because $t$ has exactly degree 1, fundamental graph theory dictates that the connected component
+containing $t$ must be a finite path, $P$. A finite path has exactly two endpoints of degree 1.
+Therefore, the opposite end of $P$ must be the only other type of degree-1 vertex: exactly one of
+the star vertices, which we will call $v$.
+
+We dynamically map $\tau$ to a new configuration $\Phi(\tau) = \tau' = (x', U', M_U', t', M_V')$ defined by:
+\begin{itemize}
+    \item $t' = v$
+    \item $U' = (U \setminus \{t\}) \cup \{v\}$ \quad \emph{(shifting the active $2k$ matching subset)}
+    \item $M_U' = M_U \oplus E(P)$ \quad \emph{(swapping the edge affiliations strictly on the path)}
+    \item $M_V' = M_V \oplus E(P)$
+    \item $x' = x^{(V(P))}$ \quad \emph{(conjugating the colors strictly on the vertices of the path)}
+\end{itemize}
+
+Applying the symmetric difference exactly transposes the alternating edge affiliations along $P$,
+meaning $M_U'$ and $M_V'$ immediately form valid matchings on $U'$ and $V \setminus \{s, t'\}$.
+Because $\oplus^2 = I$ and local color conjugation is its own inverse, applying $\Phi$ to $\tau'$
+reconstructs the exact same superimposed graph $H_\tau$, recovers the exact same path $P$
+(now traversed from $v$ to $t$), and flawlessly restores the configuration.
+Therefore, $\Phi(\Phi(\tau)) = \tau$, establishing an exact fixed-point-free bijection.
+
+\medskip\noindent\textbf{Sign and Weight Evaluation:} \\
+Because $P$ begins at a degree-1 vertex in $M_U$ and ends at a degree-1 vertex in $M_V$,
+it strictly alternates, containing an \emph{even} number of edges, and therefore covers an
+\emph{odd} number of vertices. Applying the color conjugation $x \mapsto x^{(V(P))}$ flips an odd
+number of local minus signs $\sigma_u(x)$, which rigorously negates the global parity:
+$\operatorname{sgn}(x') = -\operatorname{sgn}(x)$.
+
+Crucially, the algebraic edge weights remain mathematically invariant. An edge on $P$ transitioning
+from $M_U$ (evaluated at $\bar{x}$) to $M_V'$ (evaluated at $x'$) perfectly preserves its
+evaluation, because $x' = \bar{x}$ exactly along $P$. Symmetrically, edges moving from
+$M_V$ to $M_U'$ are preserved. The evaluated $\mathcal{R}_z$ rotated star edge at $v$ structurally
+transposes with the standard anchor edge at $t$. Because $s \notin V(P)$,
+the anchor state $x(s)$ is untouched, ensuring $h_s(x)$ remains invariant.
+
+\medskip\noindent\textbf{The 2-State Independent Orbits:} \\
+Finally, we elevate the sign-reversing involution into a multi-graded polynomial cancellation.
+Because the $f_{2k}$ syzygy incorporates the dynamically evaluated $z$-parameterized star edges,
+we distribute the global prefactor $z^{h_s(x)}$ into the active evaluated rotated edge at $v$
+(the structural counterpart to $t$).
+Just as in the Free-Anchor Column Collapse (Theorem~\ref{thm:column_collapse}),
+the configuration's algebraic weight naturally splits into two active components,
+$T_1(\tau)$ and $T_2(\tau)$:
+\begin{align*}
+    T_1(\tau) &\propto z^{2h_s(x)} \big[ w(s,v,x(s), \bar{x}(v)) \ w(s,t,x(s), x(t)) \big] \\
+    T_2(\tau) &\propto z^1 \big[ w(s,v,\bar{x}(s), \bar{x}(v)) \ w(s,t,x(s), x(t)) \big]
+\end{align*}
+
+The sum over these terms is zero due to two independent, fixed-point-free bijections:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Annihilating $T_1$ via $\Phi$:} We apply the alternating path mapping $\Phi$
+    defined above. Structurally transposing $v$ and $t$ while conjugating the path colors cleanly
+    commutes the weights in $T_1$, strictly preserving the product. Because $s \notin V(P)$,
+    the choice $x(s)$ and the power $z^{2h_s(x)}$ remain invariant, while the odd-length path
+    rigorously negates the global parity $\operatorname{sgn}(x)$.
+    Thus, $T_1(\tau) + T_1(\Phi(\tau)) = 0$.
+
+    \item \textbf{Annihilating $T_2$ via $\Psi$:} We define an augmented bijection
+    $\Psi(\tau) = \Phi(\tau^{(s)})$. By mapping the path \emph{while simultaneously} flipping
+    the anchor choice, $x(s)$ maps to $\bar{x}(s)$, perfectly mirroring and cross-commuting
+    the ``crossed'' weights in $T_2$. Because $\mathcal{R}_z$ is identically invariant to
+    flipping $s$, all other star edges factored out of the active component are strictly
+    undisturbed. The joint operation still rigorously negates the global parity
+    because $\operatorname{sgn}(x)$ excludes $s$. Thus, $T_2(\tau) + T_2(\Psi(\tau)) = 0$.
+\end{itemize}
+Since both components of every valid configuration rigidly vanish via independent
+2-state involutions, the overarching Subgraph-Star Syzygy comprehensively evaluates to identically zero.
+\end{proof}
+
+
+\section{One Generator To Rule Them All}
+
+The $f_{2k}$ family of generators naturally suggests the possibility of combining them into a
+single, unified generating function. By introducing a new formal variable $q$, we can construct
+a generator that natively produces the linear combination of all $2k$-syzygies simultaneously.
+
+This is achieved algebraically by introducing a set of formal,
+commuting variables $n_i$ for all $i \in V$.
+Consider the formal power series expansion of the exponential of a quadratic sum over graph edges:
+$\exp\big( \sum w(i,j) n_i n_j \big)$.
+By strictly extracting the multilinear coefficient where the degree of each $n_i$ is exactly 1,
+the algebra naturally annihilates any configuration where edges share a vertex (which would produce an $n_i^2$).
+Thus, it naturally generates exactly the set of all perfect matchings.
+
+Let $[\mathcal{N}]$ denote the multilinear coefficient extraction operator for the maximal monomial
+$\mathcal{N} = \prod_{v \in V} n_v$, which enforces that each vertex is covered exactly once.
+
+\begin{theorem}[Unified Syzygy Generator]
+For any arbitrary graph and choice space $\mathcal{X}(A,B)$ such that all vertices are free ($S = V$),
+ let $s \in V$ be the anchor vertex. Define the polynomial generator:
+\[
+f(q,z,x) = [\mathcal{N}] \Bigg( \operatorname{sgn}(x) \left(z^{h_s(x)} n_s\right)
+  \exp\left( q \sum_{\{i,j\} \subseteq V \setminus \{s\}} \hspace{-1em} w(i,j,\bar{x}(i),\bar{x}(j)) n_i n_j
+             + \sum_{v \in V \setminus \{s\}} \mathcal{R}_z(s,v,x) n_v \right)
+  \Bigg)
+\]
+Then the generator identically evaluates to the linear combination of all $2k$-syzygies:
+\[
+f(q,z,x) = \sum_{k \ge 0} q^k f_{2k}(z,x)
+\]
+Consequently, the summation over the choice space identically vanishes
+as a polynomial over formal variables $q$, $z$:
+\[
+\sum_{x \in \mathcal{X}(A,B)} f(q,z,x) W(x) = 0
+\]
+\end{theorem}
+\begin{proof}
+Because the formal variables $n_i$ commute, we can factor the exponential into the product of two
+independent exponentials:
+\begin{itemize}
+  \item the quadratic sum (generating the matchings),
+  \item and the linear sum (generating the star edges).
+\end{itemize}
+We evaluate the formal Taylor series expansion of both.
+
+The extraction operator $[\mathcal{N}]$ rigidly demands the coefficient of the multilinear term
+where every vertex variable $n_i$ appears with a degree of exactly 1.
+Because the anchor variable $n_s$ is cleanly isolated in the prefactor outside the exponential,
+the requirement for $s$ is strictly satisfied. Therefore, the expanded exponentials must natively
+supply exactly the product $\prod_{v \in V \setminus \{s\}} n_v$.
+
+First, consider the expansion of the quadratic exponential,
+$\exp\big( q \sum w(\dots) n_i n_j \big)$,
+which generates products of edges. The extraction operator strictly filters out
+any terms containing $n_v^d$ for $d \ge 2$, meaning no two edges can share a vertex.
+Thus, the surviving terms of this expansion correspond exactly to perfect matchings
+on valid subsets $U \subseteq V \setminus \{s\}$.
+A perfect matching on $2k$ vertices consists of exactly $k$ edges. The $k!$ ways to
+permute these distinct edges in the polynomial expansion perfectly cancels the $1/k!$
+coefficient from the Taylor series, naturally yielding the matching weight $W(U, \bar{x})$
+accompanied by the formal parameter $q^k$ and the variables $\prod_{u \in U} n_u$.
+
+Second, the expansion of the linear exponential simplifies natively because any terms
+with $n_v^2$ or higher are similarly annihilated by $[\mathcal{N}]$.
+The Taylor series safely truncates at the linear term for each vertex,
+natively generating a product over independent choices of star edges:
+\[
+\exp\left( \sum_{v \in V \setminus \{s\}} \mathcal{R}_z(s,v,x) n_v \right)
+  \xrightarrow{[\mathcal{N}]}
+\prod_{v \in V \setminus \{s\}} \big( 1 + \mathcal{R}_z(s,v,x) n_v \big)
+\]
+
+This combined constraint mathematically forces the non-anchor vertices to perfectly partition.
+For any matching on a $2k$-sized subset $U$ generated by the quadratic exponential,
+the exact complement $V \setminus U$ must be covered by the star edges generated by
+the linear exponential in order to construct the required multilinear monomial.
+
+Multiplying these compatible partitioned fragments together,
+the algebraic extraction perfectly reconstructs the definition of the Subgraph-Star Syzygy:
+\[
+f(q,z,x) = \sum_{k \ge 0} q^k \left(
+    \operatorname{sgn}(x) z^{h_s(x)}
+    \sum_{\substack{U \subset V \setminus \{s\} \\ |U|=2k}} W(U, \bar{x})
+    \prod_{v \notin U \cup \{s\}} \mathcal{R}_z(s, v, x) \right)
+= \sum_{k \ge 0} q^k f_{2k}(z,x)
+\]
+Because the linear relation $\sum_x f_{2k}(z,x) W(x) = 0$ holds rigorously for each independent
+integer $k$ (as established in Theorem 3.1), any linear combination of these syzygies must also
+identically evaluate to zero.
+\end{proof}
+
+
+\subsection{Relation to quantum optics experiments}
+
+These graph-theoretic structures were first introduced by Krenn, Gu, et al.
+to characterize quantum state spaces in quantum optics experiments.
+Here a photon mode is labelled by a vertex-color pair $(v,c) \in V \times C$,
+where $v$ corresponds to a spatial mode (e.g. which detector)
+and $c$ is an internal mode (e.g. horizontal or vertical polarization).
+
+The states described by a graph are those with exactly one photon
+in the set of modes associated with each $v \in V$,
+and the weights $W(x)$ are the probability amplitudes
+of the corresponding basis states labelled by the coloring $x$.
+
+For each photon mode $(v,c) \in V \times C$,
+define a creation operator $\hat{a}_{v,c}^\dagger$
+(and corresponding annihilation operators $\hat{a}_{v,c}$).
+Then we define the basis state
+\[
+| x \rangle = \prod_{v \in V} \hat{a}_{v,x(v)}^\dagger \ | 0 \rangle.
+\]
+
+and the state $|\Psi \rangle$ described by a graph can be written as
+\[
+| \Psi \rangle = \sum_{x \in C^V} W(x) \ | x \rangle.
+\]
+
+The syzygy with $n_i$ variables and $[\mathcal{N}]$ can be rephrased in
+terms of annihilation operators and taking the inner product with the vacuum state.
+For a binary choice space $\mathcal{X}(A,B)$, the syzygy translates to
+\[
+\left( \sum_{x \in \mathcal{X}(A,B)} f(q,z,x) W(x) = 0 \right)
+  \quad \rightarrow \quad
+\left( \langle 0 | \sum_{x \in \mathcal{X}(A,B)} \hat{f}(q,z,x) \ | \Psi \rangle = 0 \right),
+\]
+where
+\begin{equation*}
+\begin{split}
+\hat{f}(q,z,x)
+    &= \operatorname{sgn}(x) \left( z^{h_s(x)} \hat{a}_{s,x(s)} \right) \\
+    & \times \exp\left( q \sum_{\{i,j\} \subseteq V \setminus \{s\}}
+                    w(i,j,\bar{x}(i),\bar{x}(j)) \hat{a}_{i,x(i)} \hat{a}_{j,x(j)}
+               + \sum_{v \in V \setminus \{s\}} \mathcal{R}_z(s,v,x) \hat{a}_{v,x(v)}
+    \right).
+\end{split}
+\end{equation*}
+
+This framework natively holds for systems with higher-dimensional color spaces ($|C|>2$).
+For any basis state $|y\rangle$ where $y \neq x$, there exists some vertex $v$ where the
+colors differ ($y(v) \neq x(v)$).
+Because the operator $\hat{f}(q,z,x)$ exclusively contains annihilation operators for the
+colors specified by $x$, the photon in mode $(v, y(v))$ can never be annihilated.
+Consequently, when the expanded terms of $\hat{f}$ act on $|y\rangle$,
+they either attempt to annihilate a photon from the empty mode
+$(v, x(v))$---immediately yielding the zero vector---or they leave the mismatched photon untouched,
+resulting in a residual state orthogonal to the vacuum $\langle 0 |$.
+In both cases, the inner product vanishes, ensuring that amplitudes on basis states
+outside the target subspace are filtered out.
+
+
+
+\end{document}

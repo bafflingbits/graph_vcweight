@@ -1,0 +1,43 @@
+
+# install lean v4.28.0
+
+wget https://github.com/leanprover/lean4/releases/download/v4.28.0/lean-4.28.0-linux.zip
+unzip lean-4.28.0-linux.zip
+
+-- update PATH accordingly, binaries are in lean-4.28.0-linux/bin
+-- export PATH=$PATH:$PWD/lean-4.28.0-linux/bin
+
+# build / verify proof
+
+lake build
+
+---------------------------------------------------------------------------
+- The initial project files here were modified from some Aristotle output.
+- But the following is a way to start from scratch.
+
+# create project
+
+lake new ProjectName
+
+-- add mathlib requirement to lakefile.toml
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.28.0"
+
+-- add file in SomeDir/SomeFile.lean
+-- add directory in lakefile.toml
+[[lean_lib]]
+name = "SomeDir"
+
+-- add import to main file, ProjectName.lean
+import SomeDir.SomeFile
+
+-- ?? may not be needed
+-- edit lean-toolchain
+leanprover/lean4:v4.28.0
+
+# build main file
+
+lake build ProjectName.lean
+
