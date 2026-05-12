@@ -110,7 +110,7 @@ lemma sum_mono_eval_zero
   have h_conditional_graph_syzygy :
     ∑ x : Coloring V C,
       f_subset w s (connectedNeighbors w s) x z Λ * W w hw x = 0 := by
-        exact?;
+        exact conditional_graph_syzygy w hw s z Λ hloopless
   have h_split_sum : ∑ x : Coloring V C, f_subset w s (connectedNeighbors w s) x z Λ * W w hw x = ∑ x ∈ Finset.image (fun c => monoColoring c) Finset.univ, f_subset w s (connectedNeighbors w s) x z Λ * W w hw x := by
     rw [ ← Finset.sum_subset ( Finset.subset_univ _ ) ];
     intro x hx hx'; rw [ h_mono.2 x ] ; aesop;
