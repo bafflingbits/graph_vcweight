@@ -37,7 +37,33 @@ import SomeDir.SomeFile
 -- edit lean-toolchain
 leanprover/lean4:v4.28.0
 
+-- (optional) to skip building mathlib and use pre-compiled files
+lake exe cache get
+
 # build main file
 
 lake build ProjectName.lean
+
+---------------------------------------------------------------------------
+- formatting tools
+
+# reduce import scope
+write code with import Mathlib, build, then use tool to analyze dependencies
+
+-- setup (this is listing files to ignore)
+mkdir scripts
+echo "[]" > scripts/noshake.json
+
+-- analyze
+lake exe shake ModuleName.FileName
+
+-- analyze and update
+lake exe shake --fix ModuleName.FileName
+
+Annoyingly this does not always work. For example it made BigOperators fail,
+and I had to manually add "import Mathlib.Algebra.BigOperators.Basic".
+But it is still helpful.
+
+# remove trailing whitespace
+find . -name "*.lean" -type f -exec sed -i 's/[[:space:]]*$//' {} +
 

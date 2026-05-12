@@ -20,47 +20,47 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 # Proof Blueprint: The Fourth Perfect Matching Theorem (Version 2.1)
 
 ## 1. Informal Statement of the Theorem
-Theorem: Let G = (V, E) be a finite cubic (3-regular) graph on a set of vertices V with |V| ≥ 6. 
-If the edge set of G can be partitioned into three mutually disjoint perfect matchings M₁, M₂, and M₃, 
+Theorem: Let G = (V, E) be a finite cubic (3-regular) graph on a set of vertices V with |V| ≥ 6.
+If the edge set of G can be partitioned into three mutually disjoint perfect matchings M₁, M₂, and M₃,
 then G contains at least a fourth perfect matching M₄ ⊆ M₁ ∪ M₂ ∪ M₃ such that M₄ is distinct from M₁, M₂, and M₃.
 
 ## 2. Informal Proof (Bipartite Coloring Strategy)
-The core strategy relies on analyzing the 2-regular subgraph H = M₁ ∪ M₂. Because M₁ and M₂ are disjoint 
+The core strategy relies on analyzing the 2-regular subgraph H = M₁ ∪ M₂. Because M₁ and M₂ are disjoint
 perfect matchings, H naturally decomposes into a set of disjoint, alternating cycles of even length.
 The proof branches into two main cases based on the global topology of H:
 
-* Case 1 (Short Cycles): If H contains multiple cycles, there must be at least one short cycle C. 
-  We construct M₄ by taking M₁ and swapping its edges with M₂ *only* along C. Because C does not 
-  cover all vertices, this mixed matching differs from both M₁ and M₂, and since it only uses edges 
+* Case 1 (Short Cycles): If H contains multiple cycles, there must be at least one short cycle C.
+  We construct M₄ by taking M₁ and swapping its edges with M₂ *only* along C. Because C does not
+  cover all vertices, this mixed matching differs from both M₁ and M₂, and since it only uses edges
   from H, it is strictly disjoint from M₃.
 
 * Case 2 (A Single Hamiltonian Cycle): If no short cycle exists, H forms a single Hamiltonian cycle.
-  The cycle strictly alternates between M₁ and M₂ edges, naturally establishing a bipartite classification 
-  of the vertices. We assign them colors: Color 0 and Color 1. Because M₃ is disjoint from H, its edges 
+  The cycle strictly alternates between M₁ and M₂ edges, naturally establishing a bipartite classification
+  of the vertices. We assign them colors: Color 0 and Color 1. Because M₃ is disjoint from H, its edges
   form chords across this bipartite cycle.
   We further break this down by the types of chords M₃ forms:
-  
-  * Case 2a (A Cross-Color Chord Exists): A cross-color chord connects Color 0 to Color 1. 
-    This inherently splits the cycle into two arcs whose endpoints have opposite colors. Thus, the interior 
-    of each arc contains an even number of vertices. These interiors strictly alternate colors and can be 
-    perfectly matched by segments of M₁ ∪ M₂. M₄ is constructed from the cross-color chord and these two 
+
+  * Case 2a (A Cross-Color Chord Exists): A cross-color chord connects Color 0 to Color 1.
+    This inherently splits the cycle into two arcs whose endpoints have opposite colors. Thus, the interior
+    of each arc contains an even number of vertices. These interiors strictly alternate colors and can be
+    perfectly matched by segments of M₁ ∪ M₂. M₄ is constructed from the cross-color chord and these two
     internal matchings.
 
-  * Case 2b (Purely Monochromatic Chords): If M₃ contains NO cross-color chords, every chord must be 
+  * Case 2b (Purely Monochromatic Chords): If M₃ contains NO cross-color chords, every chord must be
     monochromatic (MonoColor 0 connects 0-to-0; MonoColor 1 connects 1-to-1).
-    We prove that a MonoColor 0 and a MonoColor 1 chord must cross by examining the globally shortest 
-    chord in the graph. Because it is monochromatic, it must trap at least one vertex of the opposite 
-    color strictly inside its arc. This trapped vertex must be matched by M₃. If it matched to another 
-    vertex inside the arc, that new chord would be strictly shorter than our global minimum—a contradiction. 
-    Therefore, it must match to a vertex outside the arc, mathematically forcing an intersection between 
+    We prove that a MonoColor 0 and a MonoColor 1 chord must cross by examining the globally shortest
+    chord in the graph. Because it is monochromatic, it must trap at least one vertex of the opposite
+    color strictly inside its arc. This trapped vertex must be matched by M₃. If it matched to another
+    vertex inside the arc, that new chord would be strictly shorter than our global minimum—a contradiction.
+    Therefore, it must match to a vertex outside the arc, mathematically forcing an intersection between
     a MonoColor 0 chord and a MonoColor 1 chord.
 
-    Two crossing chords of opposite colors split the cycle into exactly four boundary arcs. Because the chords 
+    Two crossing chords of opposite colors split the cycle into exactly four boundary arcs. Because the chords
     anchor on 0-to-0 and 1-to-1, the endpoints of all four arcs strictly alternate colors (0 to 1, or 1 to 0).
     Thus, all four interior arcs contain an even number of vertices and can be perfectly matched using M₁ ∪ M₂.
     We construct M₄ by uniting the two crossing chords with these four internal arc matchings.
-  
-  M₄ is distinct from M₁ and M₂ because it contains edges from M₃. Because |V| ≥ 6, two edges from M₃ are 
+
+  M₄ is distinct from M₁ and M₂ because it contains edges from M₃. Because |V| ≥ 6, two edges from M₃ are
   insufficient to form a perfect matching, ensuring M₄ is also distinct from M₃. This concludes the proof.
 -/
 
@@ -73,7 +73,7 @@ These are the pure set-theoretic definitions that a downstream user interacts wi
 
 /- using definitions from VCWeight.Matching
 def IsPerfectMatchingOn (U : Finset V) (M : Finset (Sym2 V)) : Prop :=
-  (∀ v ∈ U, ∃! e, e ∈ M ∧ v ∈ e) ∧ 
+  (∀ v ∈ U, ∃! e, e ∈ M ∧ v ∈ e) ∧
   (∀ e ∈ M, ∀ v, v ∈ e → v ∈ U) ∧
   (∀ v : V, Sym2.mk (v, v) ∉ M)
 
@@ -82,7 +82,7 @@ def IsPerfectMatching (M : Finset (Sym2 V)) : Prop :=
 -/
 
 abbrev HasFourthMatching (M1 M2 M3 : Finset (Sym2 V)) : Prop :=
-  ∃ M4 : Finset (Sym2 V), IsPerfectMatching M4 ∧ 
+  ∃ M4 : Finset (Sym2 V), IsPerfectMatching M4 ∧
     M4 ⊆ M1 ∪ M2 ∪ M3 ∧ M4 ≠ M1 ∧ M4 ≠ M2 ∧ M4 ≠ M3
 
 /-!
@@ -94,8 +94,8 @@ Isolate raw Sym2 properties into simple helpers to prevent `Quotient.out` leaks.
 
 omit [Fintype V] [DecidableEq V] in
 /-- Helper: extracts the other endpoint of an edge. -/
-lemma exists_endpoint_eq (e : Sym2 V) (v : V) (hv : v ∈ e) : 
-    ∃ w, e = Sym2.mk (v, w) := by 
+lemma exists_endpoint_eq (e : Sym2 V) (v : V) (hv : v ∈ e) :
+    ∃ w, e = Sym2.mk (v, w) := by
   revert hv
   refine Sym2.ind (fun x y => ?_) e
   intro hv
@@ -112,7 +112,7 @@ lemma exists_endpoint_eq (e : Sym2 V) (v : V) (hv : v ∈ e) :
 
 omit [Fintype V] [DecidableEq V] in
 /-- Flip the geometric representation of an edge to match inverted cyclic orders. -/
-lemma sym2_flip_eq {u v : V} (e : Sym2 V) (h : e = Sym2.mk (u, v)) : 
+lemma sym2_flip_eq {u v : V} (e : Sym2 V) (h : e = Sym2.mk (u, v)) :
     e = Sym2.mk (v, u) := by
   rw [h]
   -- Expose the underlying quotient structure so Quotient.sound can see the setoid
@@ -120,19 +120,19 @@ lemma sym2_flip_eq {u v : V} (e : Sym2 V) (h : e = Sym2.mk (u, v)) :
   exact Quotient.sound (Sym2.Rel.swap u v)
 
 omit [Fintype V] [DecidableEq V] in
-lemma mem_mk_left_sym2 (x y : V) : x ∈ Sym2.mk (x, y) := by 
+lemma mem_mk_left_sym2 (x y : V) : x ∈ Sym2.mk (x, y) := by
   rw [Sym2.mem_iff]
   exact Or.inl rfl
 
 omit [Fintype V] [DecidableEq V] in
-lemma mem_mk_right_sym2 (x y : V) : y ∈ Sym2.mk (x, y) := by 
+lemma mem_mk_right_sym2 (x y : V) : y ∈ Sym2.mk (x, y) := by
   rw [Sym2.mem_iff]
   exact Or.inr rfl
 
 omit [Fintype V] [DecidableEq V] in
 /-- Helper: equality of unordered edges means endpoints match or are exactly swapped. -/
-lemma mk_eq_mk_iff_sym2 (x y a b : V) : 
-    Sym2.mk (x, y) = Sym2.mk (a, b) ↔ (x = a ∧ y = b) ∨ (x = b ∧ y = a) := by 
+lemma mk_eq_mk_iff_sym2 (x y a b : V) :
+    Sym2.mk (x, y) = Sym2.mk (a, b) ↔ (x = a ∧ y = b) ∨ (x = b ∧ y = a) := by
   constructor
   · intro h
     have h_quot : Quotient.mk (Sym2.Rel.setoid V) (x, y) = Quotient.mk (Sym2.Rel.setoid V) (a, b) := h
@@ -142,7 +142,7 @@ lemma mk_eq_mk_iff_sym2 (x y a b : V) :
     | swap => exact Or.inr ⟨rfl, rfl⟩
   · intro h
     cases h with
-    | inl h1 => 
+    | inl h1 =>
       rcases h1 with ⟨rfl, rfl⟩
       rfl
     | inr h2 =>
@@ -162,17 +162,17 @@ noncomputable def edgeToFinset (e : Sym2 V) : Finset V :=
   {e.out.1, e.out.2}
 
 omit [Fintype V] in
-lemma mem_edgeToFinset_iff (e : Sym2 V) (v : V) : 
+lemma mem_edgeToFinset_iff (e : Sym2 V) (v : V) :
     v ∈ edgeToFinset e ↔ v ∈ e := by
   -- 1. Unfold edgeToFinset to expose the underlying {x, y} Finset
   unfold edgeToFinset
-  
-  -- 2. Extract the mathematical guarantee that rebuilding an edge from 
+
+  -- 2. Extract the mathematical guarantee that rebuilding an edge from
   --    its `.out` tuple gives you the exact same edge back.
   have h_out : e = Sym2.mk (e.out.1, e.out.2) := by
     let e_quot : Quotient (Sym2.Rel.setoid V) := e
     exact (Quotient.out_eq e_quot).symm
-    
+
   constructor
   · -- Forward: v ∈ {x, y} → v ∈ e
     intro h
@@ -181,7 +181,7 @@ lemma mem_edgeToFinset_iff (e : Sym2 V) (v : V) :
     -- Rebuild e into Sym2.mk and use Sym2's native membership expansion
     rw [h_out, Sym2.mem_iff]
     exact h
-    
+
   · -- Backward: v ∈ e → v ∈ {x, y}
     intro h
     -- Expand Sym2 membership into `v = e.out.1 ∨ v = e.out.2`
@@ -191,9 +191,9 @@ lemma mem_edgeToFinset_iff (e : Sym2 V) (v : V) :
     exact h
 
 /-- An edge in a perfect matching always contains exactly 2 distinct vertices. -/
-lemma edgeToFinset_card_of_mem {M : Finset (Sym2 V)} (hM : IsPerfectMatching M) 
+lemma edgeToFinset_card_of_mem {M : Finset (Sym2 V)} (hM : IsPerfectMatching M)
     (e : Sym2 V) (he : e ∈ M) : (edgeToFinset e).card = 2 := by
-  
+
   -- 1. Prove the two endpoints are mathematically distinct
   have h_neq : e.out.1 ≠ e.out.2 := by
     intro h_eq
@@ -208,89 +208,89 @@ lemma edgeToFinset_card_of_mem {M : Finset (Sym2 V)} (hM : IsPerfectMatching M)
   have h_not_mem : e.out.1 ∉ ({e.out.2} : Finset V) := by
     -- Finset.mem_singleton handles {x} membership, simp easily resolves this
     simp [h_neq]
-    
-  -- 3. Unfold edgeToFinset and let simp natively resolve the addition 
+
+  -- 3. Unfold edgeToFinset and let simp natively resolve the addition
   --    without needing any specific lemma names!
   unfold edgeToFinset
   simp [h_not_mem]
 
 /-- Any two distinct edges in a perfect matching are completely disjoint. -/
-lemma edgeToFinset_disjoint_of_ne {M : Finset (Sym2 V)} (hM : IsPerfectMatching M) 
-    {e1 e2 : Sym2 V} (he1 : e1 ∈ M) (he2 : e2 ∈ M) (hne : e1 ≠ e2) : 
+lemma edgeToFinset_disjoint_of_ne {M : Finset (Sym2 V)} (hM : IsPerfectMatching M)
+    {e1 e2 : Sym2 V} (he1 : e1 ∈ M) (he2 : e2 ∈ M) (hne : e1 ≠ e2) :
     Disjoint (edgeToFinset e1) (edgeToFinset e2) := by
-    
-  -- 1. Translate disjointness into element-wise logic: 
+
+  -- 1. Translate disjointness into element-wise logic:
   -- If v is in e1, it implies v is NOT in e2.
   apply Finset.disjoint_left.mpr
   intro v hv1 hv2
-  
+
   -- 2. Pass through our API firewall to turn Finset membership back into Sym2 membership
   rw [mem_edgeToFinset_iff] at hv1 hv2
-  
+
   -- 3. Extract the "Exists Unique" guarantee for this specific vertex
   have h_uniq := hM.1 v (Finset.mem_univ v)
-  
+
   -- Unpack the ExistsUnique (∃!) statement safely into its parts.
   -- It provides a witness (e_match), the property, and the uniqueness function.
   rcases h_uniq with ⟨e_match, _, he_unique⟩
-  
-  -- 4. Apply the uniqueness function to both e1 and e2. 
+
+  -- 4. Apply the uniqueness function to both e1 and e2.
   -- Because both edges are in M and contain v, they must both equal e_match.
   have he1_eq : e1 = e_match := he_unique e1 ⟨he1, hv1⟩
   have he2_eq : e2 = e_match := he_unique e2 ⟨he2, hv2⟩
-  
+
   -- 5. If they both equal e_match, they equal each other.
   have h_eq : e1 = e2 := by rw [he1_eq, he2_eq]
-  
+
   -- 6. This perfectly contradicts our hypothesis that e1 ≠ e2.
   exact hne h_eq
 
 /-- The union of all vertices in the matching exactly covers the universe of vertices. -/
 lemma biUnion_edgeToFinset_eq_univ {M : Finset (Sym2 V)} (hM : IsPerfectMatching M) :
     M.biUnion edgeToFinset = Finset.univ := by
-  
+
   -- 1. To prove a set is universal, prove every vertex belongs to it.
   apply Finset.eq_univ_of_forall
   intro v
-  
+
   -- 2. Extract the unique edge that perfectly matches this vertex.
   have h_uniq := hM.1 v (Finset.mem_univ v)
   rcases h_uniq with ⟨e, he_prop, _⟩
-  
+
   -- 3. Push the vertex into the biUnion using the extracted edge.
   apply Finset.mem_biUnion.mpr
   use e
-  
+
   -- 4. Provide the two required proofs: e is in M, and v is in the Finset of e.
   refine ⟨he_prop.1, ?_⟩
-  
+
   -- 5. Use our API firewall to translate Sym2 membership to Finset membership.
   rw [mem_edgeToFinset_iff]
   exact he_prop.2
 
 omit [DecidableEq V] in
 /-- A perfect matching maps exactly 2 vertices to every 1 edge. -/
-lemma card_eq_two_mul_card_matching {M : Finset (Sym2 V)} (hM : IsPerfectMatching M) : 
+lemma card_eq_two_mul_card_matching {M : Finset (Sym2 V)} (hM : IsPerfectMatching M) :
     Fintype.card V = 2 * M.card := by
-    
+
   -- 1. Start by linking the size of V to the biUnion of the matching
   calc
     Fintype.card V = (Finset.univ : Finset V).card := Finset.card_univ.symm
     _ = (M.biUnion edgeToFinset).card := by rw [biUnion_edgeToFinset_eq_univ hM]
-    
+
     -- 2. Use the disjointness lemma to convert the union's size into a sum
     _ = ∑ e ∈ M, (edgeToFinset e).card := by
       apply Finset.card_biUnion
       -- Plug in edgeToFinset_disjoint_of_ne here
       intro e1 he1 e2 he2 hne
       exact edgeToFinset_disjoint_of_ne hM he1 he2 hne
-      
+
     -- 3. Substitute the size of every edge with 2
     _ = ∑ e ∈ M, 2 := by
       apply Finset.sum_congr rfl
       intro e he
       exact edgeToFinset_card_of_mem hM e he
-      
+
     -- 4. A sum of a constant (2) over a set M evaluates to 2 * |M|
     _ = 2 * M.card := by
       rw [Finset.sum_const]
@@ -299,11 +299,11 @@ lemma card_eq_two_mul_card_matching {M : Finset (Sym2 V)} (hM : IsPerfectMatchin
 
 omit [DecidableEq V] in
 /-- Extract the exact integer 'm' (half the vertices) from the matching. -/
-def m_val_of_matching (M1 : Finset (Sym2 V)) (hM1 : IsPerfectMatching M1) : 
+def m_val_of_matching (M1 : Finset (Sym2 V)) (hM1 : IsPerfectMatching M1) :
     { m : ℕ // Fintype.card V = 2 * m } :=
   ⟨M1.card, card_eq_two_mul_card_matching hM1⟩
 
-/-- If a finite set can be perfectly partitioned into a set of distinct pairs, 
+/-- If a finite set can be perfectly partitioned into a set of distinct pairs,
     the total size of the set is guaranteed to be Even. -/
 lemma even_card_of_paired_subset {α : Type*} [DecidableEq α]
     (S : Finset α) (pairs : Finset (Finset α))
@@ -311,7 +311,7 @@ lemma even_card_of_paired_subset {α : Type*} [DecidableEq α]
     (h_partition : ∀ x ∈ S, ∃! p ∈ pairs, x ∈ p)
     (h_closed : ∀ p ∈ pairs, p ⊆ S) :
     Even S.card := by
-  
+
   -- 1. Prove the set is exactly the union of all the pairs
   have h_eq : S = pairs.biUnion (fun x => x) := by
     ext x
@@ -322,7 +322,7 @@ lemma even_card_of_paired_subset {α : Type*} [DecidableEq α]
       exact ⟨p, hp.1, hp.2⟩
     · rintro ⟨p, hp_in, hx_in⟩
       exact h_closed p hp_in hx_in
-      
+
   -- 2. Prove that because every vertex belongs to a UNIQUE pair, the pairs are disjoint
   have h_disj : ∀ p1 ∈ pairs, ∀ p2 ∈ pairs, p1 ≠ p2 → Disjoint p1 p2 := by
     intro p1 hp1 p2 hp2 h_neq
@@ -333,22 +333,22 @@ lemma even_card_of_paired_subset {α : Type*} [DecidableEq α]
     have h1 := h_uniq p1 ⟨hp1, hx1⟩
     have h2 := h_uniq p2 ⟨hp2, hx2⟩
     exact h_neq (h1.trans h2.symm)
-    
+
   -- 3. Smash the sizes together!
   have h_sum : ∑ p ∈ pairs, p.card = ∑ p ∈ pairs, 2 := by
     apply Finset.sum_congr rfl
     intro p hp
     exact h_card p hp
-    
+
   rw [h_eq, Finset.card_biUnion h_disj, h_sum]
-  
+
   -- We now have `Even (∑ p ∈ pairs, 2)`. Unfold the definition of Even!
   unfold Even
   use pairs.card
-  
+
   -- Use `simp` to safely evaluate the sum into pure multiplication
   simp only [Finset.sum_const, smul_eq_mul]
-  
+
   -- Lean's `ring` tactic natively handles basic algebra like x * 2 = 2 * x
   ring
 
@@ -360,14 +360,14 @@ Tools for cutting, gluing, and comparing partial matchings.
 -/
 
 omit [Fintype V] in
-/-- Matching Stitcher: Two valid partial matchings on disjoint vertex sets 
+/-- Matching Stitcher: Two valid partial matchings on disjoint vertex sets
     form a valid partial matching on the union of those sets. -/
 lemma IsPerfectMatchingOn_union {U1 U2 : Finset V} {S1 S2 : Finset (Sym2 V)}
     (h_disj_U : Disjoint U1 U2)
     (h1 : IsPerfectMatchingOn U1 S1)
     (h2 : IsPerfectMatchingOn U2 S2) :
-    IsPerfectMatchingOn (U1 ∪ U2) (S1 ∪ S2) := by 
-  
+    IsPerfectMatchingOn (U1 ∪ U2) (S1 ∪ S2) := by
+
   -- 1. Unfold the definition into its 3 core properties
   unfold IsPerfectMatchingOn at h1 h2 ⊢
   rcases h1 with ⟨h1_uniq, h1_closed, h1_noloop⟩
@@ -378,16 +378,16 @@ lemma IsPerfectMatchingOn_union {U1 U2 : Finset V} {S1 S2 : Finset (Sym2 V)}
   · -- Property 1: Every vertex has exactly one incident edge
     intro v hv
     rw [Finset.mem_union] at hv
-    
+
     -- Branch on which vertex set v belongs to
     rcases hv with hv1 | hv2
-    
+
     · -- Case 1: v ∈ U1
       rcases h1_uniq v hv1 with ⟨e, he_prop, he_uniq⟩
       use e
       -- Prove e is in S1 U S2, and v is in e
       refine ⟨⟨Finset.mem_union_left S2 he_prop.1, he_prop.2⟩, ?_⟩
-      
+
       -- Prove uniqueness: no other edge in S1 U S2 touches v
       intro e' he'_prop
       rcases he'_prop with ⟨he'_mem, he'_v⟩
@@ -430,9 +430,9 @@ lemma IsPerfectMatchingOn_union {U1 U2 : Finset V} {S1 S2 : Finset (Sym2 V)}
     · exact h2_noloop v hl2
 
 /-- The core of Lemma 1:
-    Constructs a valid, distinct fourth perfect matching via graph symmetric difference. 
-    If an alternating cycle (or set of cycles) on a strict subset of vertices U is formed by edges 
-    S1 ⊆ M1 and S2 ⊆ M2, taking the symmetric difference of M1 with this cycle (swapping S1 out for S2) 
+    Constructs a valid, distinct fourth perfect matching via graph symmetric difference.
+    If an alternating cycle (or set of cycles) on a strict subset of vertices U is formed by edges
+    S1 ⊆ M1 and S2 ⊆ M2, taking the symmetric difference of M1 with this cycle (swapping S1 out for S2)
     yields a new perfect matching M4 = S2 ∪ (M1 \ S1). -/
 lemma fourth_matching_of_swappable_component (M1 M2 M3 : Finset (Sym2 V))
     (hM1 : IsPerfectMatching M1)
@@ -441,7 +441,7 @@ lemma fourth_matching_of_swappable_component (M1 M2 M3 : Finset (Sym2 V))
     (S1 S2 : Finset (Sym2 V))
     (hS1_sub : S1 ⊆ M1) (hS2_sub : S2 ⊆ M2)
     (hS1_match : IsPerfectMatchingOn U S1) (hS2_match : IsPerfectMatchingOn U S2) :
-    HasFourthMatching M1 M2 M3 := by 
+    HasFourthMatching M1 M2 M3 := by
 
   -- Construct M4 by swapping S1 out of M1 and inserting S2
   let M4 := S2 ∪ (M1 \ S1)
@@ -467,7 +467,7 @@ lemma fourth_matching_of_swappable_component (M1 M2 M3 : Finset (Sym2 V))
   have hM4_pm : IsPerfectMatching M4 := by
     unfold IsPerfectMatching IsPerfectMatchingOn
     refine ⟨?_, ?_, ?_⟩
-    
+
     · -- Every vertex is uniquely matched
       intro v _
       by_cases hv : v ∈ U
@@ -480,7 +480,7 @@ lemma fourth_matching_of_swappable_component (M1 M2 M3 : Finset (Sym2 V))
         rcases he'_in with he'2 | he'1
         · exact he2_uniq e' ⟨he'2, hv_in_e'⟩
         · exact False.elim (h_M1_S1_disjoint_U e' he'1 v hv_in_e' hv)
-        
+
       · -- Case B: The vertex is safely outside the swapped component U
         rcases hM1.1 v (Finset.mem_univ v) with ⟨e1, ⟨he1_in, hv_in_e1⟩, he1_uniq⟩
         have he1_not_S1 : e1 ∉ S1 := fun h => hv (hS1_match.2.1 e1 h v hv_in_e1)
@@ -551,22 +551,22 @@ lemma fourth_matching_of_swappable_component (M1 M2 M3 : Finset (Sym2 V))
 omit [Fintype V] in
 /-- A single edge perfectly matches its two distinct endpoints. -/
 lemma isPerfectMatchingOn_edge (e : Sym2 V) (u v : V) (h_eq : e = Sym2.mk (u, v)) (h_neq : u ≠ v) :
-    IsPerfectMatchingOn {u, v} {e} := by 
+    IsPerfectMatchingOn {u, v} {e} := by
   unfold IsPerfectMatchingOn
   refine ⟨?_, ?_, ?_⟩
-  
+
   · -- 1. Every vertex in {u, v} is incident to exactly one edge in {e}
     intro x hx
     use e
     -- Split into the property and uniqueness proofs
     refine ⟨⟨Finset.mem_singleton.mpr rfl, ?_⟩, ?_⟩
-    
+
     · -- Property: x ∈ e
       rw [h_eq, Sym2.mem_iff]
       -- Expand x ∈ {u, v} into x = u ∨ x = v
       rw [Finset.mem_insert, Finset.mem_singleton] at hx
       exact hx
-      
+
     · -- Uniqueness: Any edge matching x in {e} must be e
       rintro e' ⟨he'_in, _⟩
       exact Finset.mem_singleton.mp he'_in
@@ -586,10 +586,10 @@ lemma isPerfectMatchingOn_edge (e : Sym2 V) (u v : V) (h_eq : e = Sym2.mk (u, v)
     -- Force the loop to be our edge e
     have h_eq_loop : Sym2.mk (x, x) = e := Finset.mem_singleton.mp h_loop
     rw [h_eq] at h_eq_loop
-    
+
     -- Use the API firewall lemma to equate the endpoints
     have h_cases := (mk_eq_mk_iff_sym2 x x u v).mp h_eq_loop
-    
+
     -- In both geometric orientations, x = u AND x = v, meaning u = v.
     rcases h_cases with ⟨h_xu, h_xv⟩ | ⟨h_xv, h_xu⟩
     · exact h_neq (h_xu.symm.trans h_xv)
@@ -604,14 +604,14 @@ lemma fourth_matching_distinctness_single_chord (M1 M2 M3 M4 : Finset (Sym2 V))
     (e_cross : Sym2 V) (he_in3 : e_cross ∈ M3)
     (S : Finset (Sym2 V)) (hS_sub : S ⊆ M1 ∪ M2)
     (hM4_eq : M4 = insert e_cross S) :
-    M4 ≠ M1 ∧ M4 ≠ M2 ∧ M4 ≠ M3 := by 
-    
+    M4 ≠ M1 ∧ M4 ≠ M2 ∧ M4 ≠ M3 := by
+
   refine ⟨?_, ?_, ?_⟩
 
   · -- 1. Prove M4 ≠ M1
     intro h_eq
     -- Extract the fact that e_cross is in M4
-    have he_M4 : e_cross ∈ M4 := by 
+    have he_M4 : e_cross ∈ M4 := by
       rw [hM4_eq]
       exact Finset.mem_insert_self e_cross S
     -- Substitute M4 for M1
@@ -622,7 +622,7 @@ lemma fourth_matching_distinctness_single_chord (M1 M2 M3 M4 : Finset (Sym2 V))
 
   · -- 2. Prove M4 ≠ M2
     intro h_eq
-    have he_M4 : e_cross ∈ M4 := by 
+    have he_M4 : e_cross ∈ M4 := by
       rw [hM4_eq]
       exact Finset.mem_insert_self e_cross S
     rw [h_eq] at he_M4
@@ -631,7 +631,7 @@ lemma fourth_matching_distinctness_single_chord (M1 M2 M3 M4 : Finset (Sym2 V))
 
   · -- 3. Prove M4 ≠ M3
     intro h_eq
-    
+
     -- Step A: Show S must be entirely empty
     have hS_empty : S = ∅ := by
       ext e
@@ -650,25 +650,25 @@ lemma fourth_matching_distinctness_single_chord (M1 M2 M3 M4 : Finset (Sym2 V))
         rcases he_12 with h1 | h2
         · exact Finset.disjoint_left.mp h_disj13 h1 he_M3
         · exact Finset.disjoint_left.mp h_disj23 h2 he_M3
-        
+
       · intro h_empty
-        -- h_empty is the statement `e ∈ ∅`. 
+        -- h_empty is the statement `e ∈ ∅`.
         -- We change the goal to `False` and let `simp` evaluate the contradiction.
         exfalso
         revert h_empty
         simp
-      
+
     -- Step B: If S is empty, M4 is just a single edge
     have hM4_singleton : M4 = {e_cross} := by
       rw [hM4_eq, hS_empty]
       rfl
-      
+
     -- Step C: Use the cardinality lemma to trigger a contradiction
     have hV_card := card_eq_two_mul_card_matching hM4
     have hM4_card : M4.card = 1 := by
       rw [hM4_singleton]
       exact Finset.card_singleton e_cross
-      
+
     -- We now have `|V| = 2 * 1 = 2` but `|V| >= 6`. Omega solves this instantly.
     rw [hM4_card] at hV_card
     omega
@@ -680,14 +680,14 @@ lemma isPerfectMatchingOn_two_edges (e1 e2 : Sym2 V)
     (h_loop1 : ∀ v, e1 ≠ Sym2.mk (v, v))
     (h_loop2 : ∀ v, e2 ≠ Sym2.mk (v, v)) :
     IsPerfectMatchingOn (edgeToFinset e1 ∪ edgeToFinset e2) {e1, e2} := by
-  
+
   unfold IsPerfectMatchingOn
   refine ⟨?_, ?_, ?_⟩
 
   · -- 1. Every vertex has exactly one incident edge
     intro v hv
     rw [Finset.mem_union] at hv
-    
+
     rcases hv with hv1 | hv2
     · -- Case A: v is in e1
       use e1
@@ -706,7 +706,7 @@ lemma isPerfectMatchingOn_two_edges (e1 e2 : Sym2 V)
           have hv2_contra : v ∈ edgeToFinset e2 := (mem_edgeToFinset_iff e2 v).mpr he'_v
           have h_notin : v ∉ edgeToFinset e2 := Finset.disjoint_left.mp h_disj hv1
           exact False.elim (h_notin hv2_contra)
-          
+
     · -- Case B: v is in e2
       use e2
       refine ⟨⟨Finset.mem_insert_of_mem (Finset.mem_singleton_self e2), ?_⟩, ?_⟩
@@ -748,24 +748,24 @@ lemma IsPerfectMatching_of_compl {U : Finset V} {S1 S2 : Finset (Sym2 V)}
     (h1 : IsPerfectMatchingOn U S1)
     (h2 : IsPerfectMatchingOn (Finset.univ \ U) S2) :
     IsPerfectMatching (S1 ∪ S2) := by
-  
+
   -- 1. Unfold IsPerfectMatching (only exists in the goal)
   unfold IsPerfectMatching
-  
+
   -- 2. Now unfold IsPerfectMatchingOn everywhere
   unfold IsPerfectMatchingOn at h1 h2 ⊢
-  
+
   rcases h1 with ⟨h1_uniq, h1_closed, h1_noloop⟩
   rcases h2 with ⟨h2_uniq, h2_closed, h2_noloop⟩
-  
+
   refine ⟨?_, ?_, ?_⟩
-  
+
   · -- 1. Every vertex is matched exactly once
     intro v _
-    
+
     -- Branch on whether the vertex lives in U or in the complement
     by_cases hv : v ∈ U
-    
+
     · -- Case A: v is in U (so it must be matched by S1)
       rcases h1_uniq v hv with ⟨e, ⟨he_in, he_v⟩, he_uniq⟩
       use e
@@ -779,7 +779,7 @@ lemma IsPerfectMatching_of_compl {U : Finset V} {S1 S2 : Finset (Sym2 V)}
         have hv_comp : v ∈ Finset.univ \ U := h2_closed e' h_S2 v he'_v
         have h_notin : v ∉ U := (Finset.mem_sdiff.mp hv_comp).2
         exact False.elim (h_notin hv)
-        
+
     · -- Case B: v is NOT in U (so it must be matched by S2)
       have hv_comp : v ∈ Finset.univ \ U := Finset.mem_sdiff.mpr ⟨Finset.mem_univ v, hv⟩
       rcases h2_uniq v hv_comp with ⟨e, ⟨he_in, he_v⟩, he_uniq⟩
@@ -793,12 +793,12 @@ lemma IsPerfectMatching_of_compl {U : Finset V} {S1 S2 : Finset (Sym2 V)}
         exact False.elim (hv hv_U)
       · -- If e' is in S2, the uniqueness from S2 forces e' = e
         exact he_uniq e' ⟨h_S2, he'_v⟩
-        
+
   · -- 2. Edges only contain vertices in the universe
     intro e _ v _
     -- This is trivially true because Finset.univ contains everything
     exact Finset.mem_univ v
-    
+
   · -- 3. No self loops
     intro v h_loop
     rw [Finset.mem_union] at h_loop
@@ -871,14 +871,14 @@ lemma fourth_matching_distinctness_two_chords (M1 M2 M3 M4 : Finset (Sym2 V))
     have hM4_two : M4.card ≤ 2 := by
       -- M4.card is bounded by the sum of the two sets
       have h_union_bound := Finset.card_union_le ({e1, e2} : Finset (Sym2 V)) S
-      
+
       -- S is empty, so its size is 0
       have h_S_card : S.card = 0 := by rw [hS_empty, Finset.card_empty]
-      
+
       -- {e1, e2} size is bounded by 2
       have h_insert_bound := Finset.card_insert_le e1 ({e2} : Finset (Sym2 V))
       have h_sing_card : ({e2} : Finset (Sym2 V)).card = 1 := Finset.card_singleton e2
-      
+
       -- Substitute M4 and let omega crush the inequalities
       rw [hM4_eq]
       omega
@@ -898,14 +898,14 @@ lemma fourth_matching_distinctness_two_chords (M1 M2 M3 M4 : Finset (Sym2 V))
 omit [Fintype V] in
 omit [DecidableEq V] in
 /-- Helper 1: If a permutation collides, the difference in steps is a period. -/
-lemma perm_period_base (f : Equiv.Perm V) (v0 : V) (i j : ℕ) (h_lt : i < j) 
-    (h_eq : (f ^ (i : ℤ)) v0 = (f ^ (j : ℤ)) v0) : 
+lemma perm_period_base (f : Equiv.Perm V) (v0 : V) (i j : ℕ) (h_lt : i < j)
+    (h_eq : (f ^ (i : ℤ)) v0 = (f ^ (j : ℤ)) v0) :
     (f ^ ((j - i : ℕ) : ℤ)) v0 = v0 := by
   let P : ℤ := (j - i : ℕ)
   have h_P_def : P = (j : ℤ) - (i : ℤ) := by omega
   have h_rearrange1 : (j : ℤ) - (i : ℤ) = -(i : ℤ) + (j : ℤ) := by omega
   have h_rearrange2 : -(i : ℤ) + (i : ℤ) = 0 := by omega
-  
+
   calc
     (f ^ P) v0 = (f ^ ((j : ℤ) - (i : ℤ))) v0 := by rw [h_P_def]
     _ = (f ^ (-(i : ℤ) + (j : ℤ))) v0 := by rw [h_rearrange1]
@@ -920,8 +920,8 @@ lemma perm_period_base (f : Equiv.Perm V) (v0 : V) (i j : ℕ) (h_lt : i < j)
 omit [Fintype V] in
 omit [DecidableEq V] in
 /-- Helper 2: Any multiple of a period is also a fixed point. -/
-lemma perm_period_mul (f : Equiv.Perm V) (v0 : V) (P : ℕ) 
-    (h_P : (f ^ (P : ℤ)) v0 = v0) (q : ℤ) : 
+lemma perm_period_mul (f : Equiv.Perm V) (v0 : V) (P : ℕ)
+    (h_P : (f ^ (P : ℤ)) v0 = v0) (q : ℤ) :
     (f ^ (q * (P : ℤ))) v0 = v0 := by
   have h_fix_nat : ∀ n : ℕ, (f ^ ((n : ℤ) * (P : ℤ))) v0 = v0 := by
     intro n
@@ -936,7 +936,7 @@ lemma perm_period_mul (f : Equiv.Perm V) (v0 : V) (P : ℕ)
 
   let q_nat := q.natAbs
   have h_pos_eval : (f ^ ((q_nat : ℤ) * (P : ℤ))) v0 = v0 := h_fix_nat q_nat
-  
+
   by_cases h_nonneg : 0 ≤ q
   · have h_q_eq : q = (q_nat : ℤ) := by omega
     rw [h_q_eq]
@@ -958,7 +958,7 @@ omit [Fintype V] in
 omit [DecidableEq V] in
 /-- Helper 3: Exponents wrap perfectly modulo the period. -/
 lemma perm_period_mod (f : Equiv.Perm V) (v0 : V) (P : ℕ)
-    (h_mul : ∀ q : ℤ, (f ^ (q * (P : ℤ))) v0 = v0) (k : ℤ) : 
+    (h_mul : ∀ q : ℤ, (f ^ (q * (P : ℤ))) v0 = v0) (k : ℤ) :
     (f ^ k) v0 = (f ^ (k % (P : ℤ))) v0 := by
   let P_int : ℤ := P
   have h_div : k = k % P_int + (k / P_int) * P_int := by
@@ -990,9 +990,9 @@ omit [DecidableEq V] in
 lemma matchingPartner_is_edge_lem (M : Finset (Sym2 V)) (hM : IsPerfectMatching M) (v : V) :
     Sym2.mk (v, matchingPartner M hM v) ∈ M := by
   unfold matchingPartner
-  have heq := Classical.choose_spec (exists_endpoint_eq 
-    (Classical.choose (hM.1 v (Finset.mem_univ v))) 
-    v 
+  have heq := Classical.choose_spec (exists_endpoint_eq
+    (Classical.choose (hM.1 v (Finset.mem_univ v)))
+    v
     (Classical.choose_spec (hM.1 v (Finset.mem_univ v))).1.2)
   rw [← heq]
   exact (Classical.choose_spec (hM.1 v (Finset.mem_univ v))).1.1
@@ -1003,21 +1003,21 @@ lemma matchingPartner_involution_lem (M : Finset (Sym2 V)) (hM : IsPerfectMatchi
     matchingPartner M hM (matchingPartner M hM v) = v := by
   let w := matchingPartner M hM v
   let u := matchingPartner M hM w
-  
+
   have h1 : Sym2.mk (v, w) ∈ M := matchingPartner_is_edge_lem M hM v
   have h2 : Sym2.mk (w, u) ∈ M := matchingPartner_is_edge_lem M hM w
-  
+
   have h_spec := Classical.choose_spec (hM.1 w (Finset.mem_univ w))
-  have he1 : Sym2.mk (v, w) = Classical.choose (hM.1 w (Finset.mem_univ w)) := 
+  have he1 : Sym2.mk (v, w) = Classical.choose (hM.1 w (Finset.mem_univ w)) :=
     h_spec.2 (Sym2.mk (v, w)) ⟨h1, mem_mk_right_sym2 v w⟩
-  have he2 : Sym2.mk (w, u) = Classical.choose (hM.1 w (Finset.mem_univ w)) := 
+  have he2 : Sym2.mk (w, u) = Classical.choose (hM.1 w (Finset.mem_univ w)) :=
     h_spec.2 (Sym2.mk (w, u)) ⟨h2, mem_mk_left_sym2 w u⟩
-    
+
   have heq : Sym2.mk (v, w) = Sym2.mk (w, u) := by rw [he1, he2]
- 
+
   have h_cases := (mk_eq_mk_iff_sym2 v w w u).mp heq
   cases h_cases with
-  | inl h_match => 
+  | inl h_match =>
     have h_wv : w = v := h_match.1.symm
     have h_loop : Sym2.mk (v, v) ∈ M := by rwa [h_wv] at h1
     exact False.elim (hM.2.2 v h_loop)
@@ -1025,17 +1025,17 @@ lemma matchingPartner_involution_lem (M : Finset (Sym2 V)) (hM : IsPerfectMatchi
     exact h_swap.1.symm
 
 /-- Converts a perfect matching into a bijective permutation on V. -/
-noncomputable def matchingEquiv (M : Finset (Sym2 V)) (hM : IsPerfectMatching M) : Equiv.Perm V := 
-  Equiv.mk 
-    (matchingPartner M hM) 
-    (matchingPartner M hM) 
+noncomputable def matchingEquiv (M : Finset (Sym2 V)) (hM : IsPerfectMatching M) : Equiv.Perm V :=
+  Equiv.mk
+    (matchingPartner M hM)
+    (matchingPartner M hM)
     (matchingPartner_involution_lem M hM)
     (matchingPartner_involution_lem M hM)
 
 omit [DecidableEq V] in
 /-- The core bridge property: the permutation strictly follows edges in M. -/
 lemma matchingEquiv_is_edge (M : Finset (Sym2 V)) (hM : IsPerfectMatching M) (v : V) :
-    Sym2.mk (v, matchingEquiv M hM v) ∈ M := by 
+    Sym2.mk (v, matchingEquiv M hM v) ∈ M := by
   exact matchingPartner_is_edge_lem M hM v
 
 omit [DecidableEq V] in
@@ -1045,7 +1045,7 @@ lemma matchingEquiv_involution (M : Finset (Sym2 V)) (hM : IsPerfectMatching M) 
   exact matchingPartner_involution_lem M hM v
 
 /-- The combined permutation M2 ∘ M1. -/
-noncomputable def doubleJump (M1 M2 : Finset (Sym2 V)) 
+noncomputable def doubleJump (M1 M2 : Finset (Sym2 V))
     (hM1 : IsPerfectMatching M1) (hM2 : IsPerfectMatching M2) : Equiv.Perm V :=
   matchingEquiv M2 hM2 * matchingEquiv M1 hM1
 
@@ -1053,26 +1053,26 @@ omit [DecidableEq V] in
 /-- Helper: Applying M1 swaps a vertex to the opposite geometric half. -/
 lemma doubleJump_m1_swap (M1 M2 : Finset (Sym2 V)) (hM1 : IsPerfectMatching M1) (hM2 : IsPerfectMatching M2)
     (a b : V) (h_cycle : (doubleJump M1 M2 hM1 hM2).SameCycle a b) :
-    (doubleJump M1 M2 hM1 hM2).SameCycle (matchingEquiv M1 hM1 a) (matchingEquiv M1 hM1 b) := by 
+    (doubleJump M1 M2 hM1 hM2).SameCycle (matchingEquiv M1 hM1 a) (matchingEquiv M1 hM1 b) := by
   let M1' := matchingEquiv M1 hM1
   let M2' := matchingEquiv M2 hM2
   let f := doubleJump M1 M2 hM1 hM2
-  
+
   rcases h_cycle with ⟨k, hk⟩
   use -k
-  
+
   have h_sq1 : M1' * M1' = 1 := by ext x; exact matchingEquiv_involution M1 hM1 x
   have h_sq2 : M2' * M2' = 1 := by ext x; exact matchingEquiv_involution M2 hM2 x
   have h_inv1 : M1' = M1'⁻¹ := eq_inv_of_mul_eq_one_left h_sq1
   have h_inv2 : M2' = M2'⁻¹ := eq_inv_of_mul_eq_one_left h_sq2
-  
+
   have h_semi : SemiconjBy M1' f f⁻¹ := by
     change M1' * (M2' * M1') = (M2' * M1')⁻¹ * M1'
     rw [mul_inv_rev, ← h_inv1, ← h_inv2, mul_assoc]
-    
+
   have h_semi_k := SemiconjBy.zpow_right h_semi k
   have h_eq : M1' * (f ^ k) = (f⁻¹ ^ k) * M1' := h_semi_k.eq
-  
+
   calc
     (f ^ (-k)) (M1' a) = (f⁻¹ ^ k) (M1' a) := by simp only [zpow_neg, inv_zpow]
     _ = ((f⁻¹ ^ k) * M1') a := rfl
@@ -1084,14 +1084,14 @@ omit [DecidableEq V] in
 /-- Helper: Applying M2 ALSO swaps a vertex to the opposite geometric half. -/
 lemma doubleJump_m2_swap (M1 M2 : Finset (Sym2 V)) (hM1 : IsPerfectMatching M1) (hM2 : IsPerfectMatching M2)
     (a b : V) (h_cycle : (doubleJump M1 M2 hM1 hM2).SameCycle a b) :
-    (doubleJump M1 M2 hM1 hM2).SameCycle (matchingEquiv M1 hM1 a) (matchingEquiv M2 hM2 b) := by 
+    (doubleJump M1 M2 hM1 hM2).SameCycle (matchingEquiv M1 hM1 a) (matchingEquiv M2 hM2 b) := by
   let M1' := matchingEquiv M1 hM1
   let M2' := matchingEquiv M2 hM2
   let f := doubleJump M1 M2 hM1 hM2
 
   have h_m1_cycle := doubleJump_m1_swap M1 M2 hM1 hM2 a b h_cycle
   rcases h_m1_cycle with ⟨k, hk⟩
-  
+
   use k + 1
   calc
     (f ^ (k + 1)) (M1' a) = f ((f ^ k) (M1' a)) := by rw [add_comm k 1, zpow_add, zpow_one, Equiv.Perm.mul_apply]
@@ -1101,16 +1101,16 @@ lemma doubleJump_m2_swap (M1 M2 : Finset (Sym2 V)) (hM1 : IsPerfectMatching M1) 
 
 /-- Predicate: Does the graph decompose into exactly one geometric cycle? -/
 def isHamiltonian (M1 M2 : Finset (Sym2 V)) (hM1 : IsPerfectMatching M1) (hM2 : IsPerfectMatching M2) : Prop :=
-  ∀ a b : V, (doubleJump M1 M2 hM1 hM2).SameCycle a b ∨ 
+  ∀ a b : V, (doubleJump M1 M2 hM1 hM2).SameCycle a b ∨
              (doubleJump M1 M2 hM1 hM2).SameCycle (matchingEquiv M1 hM1 a) b
 
 /-- Extracts the base set of vertices in the double-jump orbit of v (the "half-orbit"). -/
-noncomputable def JumpOrbit (M1 M2 : Finset (Sym2 V)) 
+noncomputable def JumpOrbit (M1 M2 : Finset (Sym2 V))
     (hM1 : IsPerfectMatching M1) (hM2 : IsPerfectMatching M2) (v : V) : Finset V :=
   Finset.univ.filter (fun w => (doubleJump M1 M2 hM1 hM2).SameCycle v w)
 
 /-- Helper: The two half-orbits have the exact same size. -/
-lemma jump_orbits_same_size (M1 M2 : Finset (Sym2 V)) 
+lemma jump_orbits_same_size (M1 M2 : Finset (Sym2 V))
     (hM1 : IsPerfectMatching M1) (hM2 : IsPerfectMatching M2) (v0 : V) :
     (JumpOrbit M1 M2 hM1 hM2 v0).card = (JumpOrbit M1 M2 hM1 hM2 (matchingEquiv M1 hM1 v0)).card := by
   let M1' := matchingEquiv M1 hM1
@@ -1126,32 +1126,32 @@ lemma jump_orbits_same_size (M1 M2 : Finset (Sym2 V))
       rintro ⟨a, ha_in_S, rfl⟩
       -- Unpack `a ∈ S` to get the raw SameCycle property
       have ha_cycle : (doubleJump M1 M2 hM1 hM2).SameCycle v0 a := (Finset.mem_filter.mp ha_in_S).2
-      
+
       -- Apply the swap lemma
       have h_swap := doubleJump_m1_swap M1 M2 hM1 hM2 v0 a ha_cycle
-      
+
       -- Pack it back into `M1' a ∈ T`
       apply Finset.mem_filter.mpr
       exact ⟨Finset.mem_univ (M1' a), h_swap⟩
-      
+
     · -- Backward: if b is in T, its preimage M1' b is in S
       intro hb_in_T
       -- Unpack `b ∈ T` to get the raw SameCycle property
       have hb_cycle : (doubleJump M1 M2 hM1 hM2).SameCycle (M1' v0) b := (Finset.mem_filter.mp hb_in_T).2
-      
+
       use M1' b
       constructor
       · -- Goal 1: Show M1' b is in S
         have h_swap_b := doubleJump_m1_swap M1 M2 hM1 hM2 (M1' v0) b hb_cycle
         have h_inv_v0 : M1' (M1' v0) = v0 := matchingEquiv_involution M1 hM1 v0
-        
+
         -- M1' (M1' v0) collapses back to v0
         rw [h_inv_v0] at h_swap_b
-        
+
         -- Pack it back into `M1' b ∈ S`
         apply Finset.mem_filter.mpr
         exact ⟨Finset.mem_univ (M1' b), h_swap_b⟩
-        
+
       · -- Goal 2: M1' (M1' b) = b
         exact matchingEquiv_involution M1 hM1 b
 
@@ -1171,12 +1171,12 @@ lemma orbit_union_closed_m1 (M1 M2 : Finset (Sym2 V))
     (start : V) (v : V)
     (h_in : v ∈ JumpOrbit M1 M2 hM1 hM2 start ∪ JumpOrbit M1 M2 hM1 hM2 (matchingEquiv M1 hM1 start)) :
     matchingEquiv M1 hM1 v ∈ JumpOrbit M1 M2 hM1 hM2 start ∪ JumpOrbit M1 M2 hM1 hM2 (matchingEquiv M1 hM1 start) := by
-  
+
   let M1' := matchingEquiv M1 hM1
   rw [Finset.mem_union] at h_in ⊢
 
   rcases h_in with h_left | h_right
-  
+
   · -- Case 1: v is in JumpOrbit(start). Its partner will be in JumpOrbit(M1' start).
     right
     have h_cycle : (doubleJump M1 M2 hM1 hM2).SameCycle start v := (Finset.mem_filter.mp h_left).2
@@ -1188,11 +1188,11 @@ lemma orbit_union_closed_m1 (M1 M2 : Finset (Sym2 V))
     left
     have h_cycle : (doubleJump M1 M2 hM1 hM2).SameCycle (M1' start) v := (Finset.mem_filter.mp h_right).2
     have h_swap := doubleJump_m1_swap M1 M2 hM1 hM2 (M1' start) v h_cycle
-    
+
     -- h_swap gives `SameCycle (M1' (M1' start)) (M1' v)`. We collapse the double application.
     have h_inv : M1' (M1' start) = start := matchingEquiv_involution M1 hM1 start
     rw [h_inv] at h_swap
-    
+
     apply Finset.mem_filter.mpr
     exact ⟨Finset.mem_univ _, h_swap⟩
 
@@ -1202,13 +1202,13 @@ lemma orbit_union_closed_m2 (M1 M2 : Finset (Sym2 V))
     (start : V) (v : V)
     (h_in : v ∈ JumpOrbit M1 M2 hM1 hM2 start ∪ JumpOrbit M1 M2 hM1 hM2 (matchingEquiv M1 hM1 start)) :
     matchingEquiv M2 hM2 v ∈ JumpOrbit M1 M2 hM1 hM2 start ∪ JumpOrbit M1 M2 hM1 hM2 (matchingEquiv M1 hM1 start) := by
-  
+
   let M1' := matchingEquiv M1 hM1
   let M2' := matchingEquiv M2 hM2
   rw [Finset.mem_union] at h_in ⊢
 
   rcases h_in with h_left | h_right
-  
+
   · -- Case 1: v is in JumpOrbit(start). Its M2 partner will be in JumpOrbit(M1' start).
     right
     have h_cycle : (doubleJump M1 M2 hM1 hM2).SameCycle start v := (Finset.mem_filter.mp h_left).2
@@ -1220,15 +1220,15 @@ lemma orbit_union_closed_m2 (M1 M2 : Finset (Sym2 V))
     left
     have h_cycle : (doubleJump M1 M2 hM1 hM2).SameCycle (M1' start) v := (Finset.mem_filter.mp h_right).2
     have h_swap := doubleJump_m2_swap M1 M2 hM1 hM2 (M1' start) v h_cycle
-    
+
     -- h_swap gives `SameCycle (M1' (M1' start)) (M2' v)`. We collapse the double application of M1.
     have h_inv : M1' (M1' start) = start := matchingEquiv_involution M1 hM1 start
     rw [h_inv] at h_swap
-    
+
     apply Finset.mem_filter.mpr
     exact ⟨Finset.mem_univ _, h_swap⟩
 
-/-- Generic Tool: If a subset U is closed under a matching's partner function, 
+/-- Generic Tool: If a subset U is closed under a matching's partner function,
     then the edges fully contained in U form a perfect matching exactly on U. -/
 lemma isPerfectMatchingOn_of_closed (M : Finset (Sym2 V)) (hM : IsPerfectMatching M)
     (U : Finset V)
@@ -1236,15 +1236,15 @@ lemma isPerfectMatchingOn_of_closed (M : Finset (Sym2 V)) (hM : IsPerfectMatchin
     IsPerfectMatchingOn U (M.filter (fun e => edgeToFinset e ⊆ U)) := by
   unfold IsPerfectMatchingOn
   refine ⟨?_, ?_, ?_⟩
-  
+
   · -- 1. Every vertex in U is incident to exactly one edge in the filtered matching
     intro v hv
     let partner := matchingEquiv M hM v
     let e_v := Sym2.mk (v, partner)
-    
+
     -- We know the edge exists in the global matching M
     have he_in_M : e_v ∈ M := matchingEquiv_is_edge M hM v
-    
+
     -- Prove both endpoints are safely in U
     have he_sub : edgeToFinset e_v ⊆ U := by
       intro x hx
@@ -1253,26 +1253,26 @@ lemma isPerfectMatchingOn_of_closed (M : Finset (Sym2 V)) (hM : IsPerfectMatchin
       rcases hx with rfl | rfl
       · exact hv
       · exact h_closed v hv
-      
+
     -- Therefore, the edge survives the filter
     have he_in_S : e_v ∈ M.filter (fun e => edgeToFinset e ⊆ U) := by
       rw [Finset.mem_filter]
       exact ⟨he_in_M, he_sub⟩
-      
+
     use e_v
     refine ⟨⟨he_in_S, mem_mk_left_sym2 v partner⟩, ?_⟩
-    
+
     -- Uniqueness: Any edge touching v in the filtered matching is the same global edge
     intro e' he'
     rcases he' with ⟨he'_in_S, hv_in_e'⟩
     rw [Finset.mem_filter] at he'_in_S
     have he'_in_M := he'_in_S.1
-    
+
     -- Extract global uniqueness for v
     rcases hM.1 v (Finset.mem_univ v) with ⟨e_match, _, he_uniq⟩
     have h1 : e_v = e_match := he_uniq e_v ⟨he_in_M, mem_mk_left_sym2 v partner⟩
     have h2 : e' = e_match := he_uniq e' ⟨he'_in_M, hv_in_e'⟩
-    
+
     -- Link them together
     exact h2.trans h1.symm
 
@@ -1280,21 +1280,21 @@ lemma isPerfectMatchingOn_of_closed (M : Finset (Sym2 V)) (hM : IsPerfectMatchin
     intro e he x hx
     rw [Finset.mem_filter] at he
     have he_sub := he.2
-    
+
     -- firewall translation: x ∈ e → x ∈ edgeToFinset e
     exact he_sub ((mem_edgeToFinset_iff e x).mpr hx)
 
   · -- 3. No self loops
     intro v h_loop
     rw [Finset.mem_filter] at h_loop
-    
+
     -- If it was a loop in the filtered set, it would be a loop in M.
     exact hM.2.2 v h_loop.1
 
 omit [DecidableEq V] in
 /-- Helper: An alternating walk of odd length cannot be a closed loop. -/
-lemma odd_alternating_walk_impossible (M1 M2 : Finset (Sym2 V)) 
-    (hM1 : IsPerfectMatching M1) (hM2 : IsPerfectMatching M2) 
+lemma odd_alternating_walk_impossible (M1 M2 : Finset (Sym2 V))
+    (hM1 : IsPerfectMatching M1) (hM2 : IsPerfectMatching M2)
     (v : V) (k : ℤ) :
     (doubleJump M1 M2 hM1 hM2 ^ k) v ≠ matchingEquiv M1 hM1 v := by
   let M1' := matchingEquiv M1 hM1
@@ -1315,7 +1315,7 @@ lemma odd_alternating_walk_impossible (M1 M2 : Finset (Sym2 V))
   -- 2. Branch on the parity of k using modular arithmetic
   have h_mod : k % 2 = 0 ∨ k % 2 = 1 := by omega
   cases h_mod with
-  
+
   | inl h_even =>
     -- Case A: k is even. k = 2j.
     have h_exists_j : ∃ j : ℤ, k = 2 * j := ⟨k / 2, by omega⟩
@@ -1393,29 +1393,29 @@ lemma odd_alternating_walk_impossible (M1 M2 : Finset (Sym2 V))
     exact hM2.2.2 x h_loop
 
 /-- Helper: In a bipartite alternating cycle, the Even and Odd half-orbits are strictly disjoint. -/
-lemma jump_orbits_disjoint (M1 M2 : Finset (Sym2 V)) 
+lemma jump_orbits_disjoint (M1 M2 : Finset (Sym2 V))
     (hM1 : IsPerfectMatching M1) (hM2 : IsPerfectMatching M2) (v0 : V) :
     Disjoint (JumpOrbit M1 M2 hM1 hM2 v0) (JumpOrbit M1 M2 hM1 hM2 (matchingEquiv M1 hM1 v0)) := by
   let M1' := matchingEquiv M1 hM1
   let f := doubleJump M1 M2 hM1 hM2
-  
+
   -- Use the elemental definition of disjoint sets (if x is in S, it's not in T)
   apply Finset.disjoint_left.mpr
   intro x hx_S hx_T
-  
+
   -- Unpack the SameCycle definitions into their integer powers
   have ⟨k, hk⟩ : ∃ k : ℤ, (f ^ k) v0 = x := (Finset.mem_filter.mp hx_S).2
   have ⟨j, hj⟩ : ∃ j : ℤ, (f ^ j) (M1' v0) = x := (Finset.mem_filter.mp hx_T).2
 
   -- Equate the two paths to x
   have h_eq : (f ^ k) v0 = (f ^ j) (M1' v0) := by rw [hk, hj]
-  
+
   -- We systematically shift f^j to the other side by multiplying by f^{-j}
   have h_shift : (f ^ (k - j)) v0 = M1' v0 := by
     -- Isolate the pure integer arithmetic so omega can natively solve it
     have h_exp1 : k - j = -j + k := by omega
     have h_exp2 : -j + j = 0 := by omega
-    
+
     calc
       (f ^ (k - j)) v0 = (f ^ (-j + k)) v0 := by rw [h_exp1]
       _ = (f ^ (-j) * f ^ k) v0 := by rw [zpow_add]
@@ -1430,10 +1430,10 @@ lemma jump_orbits_disjoint (M1 M2 : Finset (Sym2 V))
   exact odd_alternating_walk_impossible M1 M2 hM1 hM2 v0 (k - j) h_shift
 
 /-- The Bridge: If the graph is Hamiltonian, the size of the JumpOrbit is exactly m. -/
-lemma orbit_size_of_hamiltonian (M1 M2 : Finset (Sym2 V)) 
+lemma orbit_size_of_hamiltonian (M1 M2 : Finset (Sym2 V))
     (hM1 : IsPerfectMatching M1) (hM2 : IsPerfectMatching M2)
-    (h_ham : isHamiltonian M1 M2 hM1 hM2) (v0 : V) (m : ℕ) 
-    (hV_size : Fintype.card V = 2 * m) : 
+    (h_ham : isHamiltonian M1 M2 hM1 hM2) (v0 : V) (m : ℕ)
+    (hV_size : Fintype.card V = 2 * m) :
     (JumpOrbit M1 M2 hM1 hM2 v0).card = m := by
   let M1' := matchingEquiv M1 hM1
   let S := JumpOrbit M1 M2 hM1 hM2 v0
@@ -1449,11 +1449,11 @@ lemma orbit_size_of_hamiltonian (M1 M2 : Finset (Sym2 V))
       intro _
       -- Branch on the Hamiltonian property
       cases h_ham v0 x with
-      | inl h_left => 
+      | inl h_left =>
         left
         -- Pack it into the JumpOrbit (S) filter definition
         exact Finset.mem_filter.mpr ⟨Finset.mem_univ x, h_left⟩
-      | inr h_right => 
+      | inr h_right =>
         right
         -- Pack it into the JumpOrbit (T) filter definition
         exact Finset.mem_filter.mpr ⟨Finset.mem_univ x, h_right⟩
@@ -1473,22 +1473,22 @@ lemma orbit_size_of_hamiltonian (M1 M2 : Finset (Sym2 V))
   rw [Finset.card_union_of_disjoint h_disj] at h_card
   rw [h_same_size] at h_card
   rw [hV_size] at h_card
-  
+
   -- We now have strictly: 2 * m = S.card + S.card
   omega
 
 omit [DecidableEq V] in
 /-- Translates the `isHamiltonian` property into a strict permutation period. -/
-lemma doubleJump_orbit_period (M1 M2 : Finset (Sym2 V)) 
+lemma doubleJump_orbit_period (M1 M2 : Finset (Sym2 V))
     (hM1 : IsPerfectMatching M1) (hM2 : IsPerfectMatching M2)
-    (h_ham : isHamiltonian M1 M2 hM1 hM2) (v0 : V) (m : ℕ) 
-    (hV_size : Fintype.card V = 2 * m) : 
+    (h_ham : isHamiltonian M1 M2 hM1 hM2) (v0 : V) (m : ℕ)
+    (hV_size : Fintype.card V = 2 * m) :
     (doubleJump M1 M2 hM1 hM2 ^ (m : ℤ)) v0 = v0 := by
-    
+
   -- 1. Use our new bridge to extract the exact integer size of the orbit
-  have h_size : (JumpOrbit M1 M2 hM1 hM2 v0).card = m := 
+  have h_size : (JumpOrbit M1 M2 hM1 hM2 v0).card = m :=
     orbit_size_of_hamiltonian M1 M2 hM1 hM2 h_ham v0 m hV_size
-    
+
   -- 2. Setup the group theory variables (Ported from old.lean)
   let f := doubleJump M1 M2 hM1 hM2
   let S := JumpOrbit M1 M2 hM1 hM2 v0
@@ -1528,11 +1528,11 @@ lemma doubleJump_orbit_period (M1 M2 : Finset (Sym2 V))
     · exact ⟨j, hj, i, hi, h_gt, hF_eq.symm⟩
 
   rcases h_exists with ⟨i, hi, j, hj, h_lt, hF_eq⟩
-  
+
   -- 6. Extract the period
   let P_nat := j - i
   let P : ℤ := P_nat
-  
+
   have hP_pos : 0 < P := by omega
   have hP_le_m : P_nat ≤ m := by
     have hj_val : j < m + 1 := Finset.mem_range.mp hj
@@ -1568,7 +1568,7 @@ lemma doubleJump_orbit_period (M1 M2 : Finset (Sym2 V))
       _ ≤ (Finset.Ico 0 P_nat).card := Finset.card_image_le
       _ = P_nat := h_card_Ico
 
-  have h_P_eq_m : P_nat = m := by 
+  have h_P_eq_m : P_nat = m := by
     have h1 : S.card = m := h_size
     omega
 
@@ -1589,7 +1589,7 @@ NO `Sym2`, NO `V`, NO Permutations allowed in this section.
 /-- Clockwise distance around a ZMod circle. -/
 def zmodDist {n : ℕ} (a b : ZMod n) : ℕ := (b - a).val
 
-/-- The Ultimate Weapon against ZMod cyclic inequalities. 
+/-- The Ultimate Weapon against ZMod cyclic inequalities.
     Unrolls circular distance into a pure linear if-then-else integer boundary. -/
 lemma zmodDist_val_eq {n : ℕ} (h_n_pos : 0 < n) (a b : ZMod n) :
     zmodDist a b = if a.val ≤ b.val then b.val - a.val else b.val + n - a.val := by
@@ -1628,23 +1628,23 @@ Translates circular +1 / -1 steps into pure integer addition/subtraction.
 lemma val_add_one_of_even {m : ℕ} [NeZero (2 * m)] (x : ZMod (2 * m)) (hx_even : x.val % 2 = 0) :
     (x + 1).val = x.val + 1 := by
   have h_lt : x.val + 1 < 2 * m := by
-    -- The maximum possible value is 2m - 1 (which is odd). 
+    -- The maximum possible value is 2m - 1 (which is odd).
     -- Since x is even, it cannot be the maximum value, so x + 1 cannot wrap.
     have := ZMod.val_lt x
     omega
-    
+
   -- 1. Safely extract the definition of ZMod addition
   have h_add := ZMod.val_add x (1 : ZMod (2 * m))
-  
+
   -- 2. Prove that "1" in ZMod (2*m) is just the integer 1
   have h_fact : 1 < 2 * m := by omega
   haveI : Fact (1 < 2 * m) := ⟨h_fact⟩
   have h_one : (1 : ZMod (2 * m)).val = 1 := by rw [ZMod.val_one]
-  
+
   -- 3. Substitute the 1 into the addition formula
   rw [h_one] at h_add
-  
-  -- 4. The definition of ZMod addition includes a modulo. 
+
+  -- 4. The definition of ZMod addition includes a modulo.
   --    Since x.val + 1 < 2m, the modulo does nothing.
   calc
     (x + 1).val = (x.val + 1) % (2 * m) := h_add
@@ -1662,20 +1662,20 @@ lemma val_sub_one_of_odd {m : ℕ} [NeZero (2 * m)] (x : ZMod (2 * m)) (hx_odd :
   let k := x.val - 1
   have h_cast : (k : ZMod (2 * m)) = x - 1 := by
     have h_add : k + 1 = x.val := by omega
-    
+
     -- Prove ↑k + 1 = x by showing their integer values match
     have h_eq : (k : ZMod (2 * m)) + 1 = x := by
       apply ZMod.val_injective
       have h_lt2 : k + 1 < 2 * m := by
         rw [h_add]
         exact ZMod.val_lt x
-        
+
       -- Push the cast onto the addition to expose it to modulo arithmetic
       have h_cast_add : ((k + 1 : ℕ) : ZMod (2 * m)) = (k : ZMod (2 * m)) + 1 := by push_cast; rfl
-      
+
       rw [← h_cast_add, ZMod.val_natCast, Nat.mod_eq_of_lt h_lt2]
       exact h_add
-      
+
     -- Use basic algebra to move the +1 over as a -1
     calc
       (k : ZMod (2 * m)) = (k : ZMod (2 * m)) + 1 - 1 := by ring
@@ -1688,7 +1688,7 @@ lemma val_sub_one_of_odd {m : ℕ} [NeZero (2 * m)] (x : ZMod (2 * m)) (hx_odd :
 /-- Steps forward from an Odd index. Handles the wrap-around from 2m-1 to 0. -/
 lemma val_add_one_of_odd {m : ℕ} [NeZero (2 * m)] (k : ZMod (2 * m)) (hk_odd : k.val % 2 = 1) :
     (k + 1).val % 2 = 0 ∧ (k + 1).val / 2 = (k.val + 1) / 2 % m := by
-    
+
   -- 1. Establish the basic bounds for m and k
   have hm_pos : 0 < m := by
     by_contra h
@@ -1708,13 +1708,13 @@ lemma val_add_one_of_odd {m : ℕ} [NeZero (2 * m)] (k : ZMod (2 * m)) (hk_odd :
 
   -- 3. Case split on whether we are exactly at the 2m - 1 wrap-around boundary
   by_cases h_edge : k.val = 2 * m - 1
-  
+
   · -- WRAP-AROUND CASE: k is exactly 2m - 1
     have h_val : (k + 1).val = 0 := by
       rw [h_add, h_edge]
       have : 2 * m - 1 + 1 = 2 * m := by omega
       rw [this, Nat.mod_self]
-      
+
     constructor
     · -- Parity is Even
       rw [h_val]
@@ -1730,7 +1730,7 @@ lemma val_add_one_of_odd {m : ℕ} [NeZero (2 * m)] (k : ZMod (2 * m)) (hk_odd :
       rw [h_add]
       have : k.val + 1 < 2 * m := by omega
       exact Nat.mod_eq_of_lt this
-      
+
     constructor
     · -- Parity is Even (since k is Odd)
       rw [h_val]; omega
@@ -1742,7 +1742,7 @@ lemma val_add_one_of_odd {m : ℕ} [NeZero (2 * m)] (k : ZMod (2 * m)) (hk_odd :
 /-- Steps backward from an Even index. Handles the wrap-around from 0 to 2m-1. -/
 lemma val_sub_one_of_even {m : ℕ} [NeZero (2 * m)] (k : ZMod (2 * m)) (hk_even : k.val % 2 = 0) :
     (k - 1).val % 2 = 1 := by
-    
+
   -- 1. Establish the basic bounds for m
   have hm_pos : 0 < m := by
     by_contra h
@@ -1766,7 +1766,7 @@ lemma val_sub_one_of_even {m : ℕ} [NeZero (2 * m)] (k : ZMod (2 * m)) (hk_even
 
   -- 3. Case split on the boundary
   by_cases h_edge : (k - 1).val = 2 * m - 1
-  
+
   · -- WRAP-AROUND CASE: k - 1 is exactly 2m - 1
     rw [h_edge]
     omega
@@ -1775,9 +1775,9 @@ lemma val_sub_one_of_even {m : ℕ} [NeZero (2 * m)] (k : ZMod (2 * m)) (hk_even
     have h_mod : ((k - 1).val + 1) % (2 * m) = (k - 1).val + 1 := by
       have : (k - 1).val + 1 < 2 * m := by omega
       exact Nat.mod_eq_of_lt this
-      
+
     rw [h_mod] at h_add
-    -- We now have k.val = (k - 1).val + 1, and we know k.val is Even. 
+    -- We now have k.val = (k - 1).val + 1, and we know k.val is Even.
     -- Omega trivially finishes the parity parity calculation.
     omega
 
@@ -1787,34 +1787,34 @@ lemma zmodDist_add_one {m : ℕ} [NeZero (2 * m)] (a x : ZMod (2 * m)) (h_neq : 
   have h_n_pos : 0 < 2 * m := NeZero.pos (2 * m)
   have h_ax := zmodDist_val_eq h_n_pos a x
   have h_ax1 := zmodDist_val_eq h_n_pos a (x + 1)
-  
+
   have val_a := ZMod.val_lt a
   have val_x := ZMod.val_lt x
   have h_neq_val : (x + 1).val ≠ a.val := fun h => h_neq (ZMod.val_injective (2 * m) h)
-  
+
   -- Explicitly link (x + 1).val to x.val for omega
   have h_add := ZMod.val_add x (1 : ZMod (2 * m))
   have h_fact : 1 < 2 * m := by omega
   haveI : Fact (1 < 2 * m) := ⟨h_fact⟩
   have h1 : (1 : ZMod (2 * m)).val = 1 := by rw [ZMod.val_one]
   rw [h1] at h_add
-  
+
   -- Branch on whether the addition wraps around the circle
   by_cases h_wrap : x.val + 1 = 2 * m
   · -- Case 1: Wrap around to 0
     have h_x1_val : (x + 1).val = 0 := by rw [h_add, h_wrap, Nat.mod_self]
     rw [h_x1_val] at h_ax1 h_neq_val
-    
+
     -- Inject the if/else logic into the goal, clear the clutter, and let omega feast
     rw [h_ax, h_ax1]
     clear h_ax h_ax1
     split_ifs <;> omega
-    
+
   · -- Case 2: No wrap around
     have h_lt : x.val + 1 < 2 * m := by omega
     have h_x1_val : (x + 1).val = x.val + 1 := by rw [h_add, Nat.mod_eq_of_lt h_lt]
     rw [h_x1_val] at h_ax1 h_neq_val
-    
+
     rw [h_ax, h_ax1]
     clear h_ax h_ax1
     split_ifs <;> omega
@@ -1826,11 +1826,11 @@ lemma zmodDist_sub_one {m : ℕ} [NeZero (2 * m)] (a x : ZMod (2 * m)) (h_neq : 
   have h_n_pos : 0 < 2 * m := NeZero.pos (2 * m)
   have h_ax := zmodDist_val_eq h_n_pos a x
   have h_ax1 := zmodDist_val_eq h_n_pos a (x - 1)
-  
+
   have val_a := ZMod.val_lt a
   have val_x := ZMod.val_lt x
   have h_neq_val : x.val ≠ a.val := fun h => h_neq (ZMod.val_injective (2 * m) h)
-  
+
   -- Branch on whether the subtraction underflows below 0
   by_cases h_wrap : x.val = 0
   · -- Case 1: Wrap around to 2m - 1
@@ -1839,7 +1839,7 @@ lemma zmodDist_sub_one {m : ℕ} [NeZero (2 * m)] (a x : ZMod (2 * m)) (h_neq : 
       -- The goal is now x.val = (0 : ZMod (2 * m)).val
       rw [ZMod.val_zero]
       exact h_wrap
-    
+
     -- We construct the wrap-around value manually to avoid casting bugs
     let k := 2 * m - 1
     have h_cast : (k : ZMod (2 * m)) = x - 1 := by
@@ -1851,7 +1851,7 @@ lemma zmodDist_sub_one {m : ℕ} [NeZero (2 * m)] (a x : ZMod (2 * m)) (h_neq : 
         (k : ZMod (2 * m)) = (k : ZMod (2 * m)) + 1 - 1 := by ring
         _ = 0 - 1 := by rw [h_cast2]
         _ = x - 1 := by rw [← h_x_eq_0]
-        
+
     have h_lt : k < 2 * m := by omega
     have h_x1_val : (x - 1).val = 2 * m - 1 := by
       calc
@@ -1861,29 +1861,29 @@ lemma zmodDist_sub_one {m : ℕ} [NeZero (2 * m)] (a x : ZMod (2 * m)) (h_neq : 
 
     rw [h_x1_val] at h_ax1
     rw [h_wrap] at h_neq_val h_ax
-    
+
     -- Inject the if/else logic into the goal, clear the clutter, and let omega feast
     rw [h_ax, h_ax1]
     clear h_ax h_ax1
     split_ifs <;> omega
-    
+
   · -- Case 2: No wrap around (we can safely use ZMod.val_sub)
     have h_pos : 1 ≤ x.val := by omega
     have h_fact : 1 < 2 * m := by omega
     haveI : Fact (1 < 2 * m) := ⟨h_fact⟩
     have h1 : (1 : ZMod (2 * m)).val = 1 := by rw [ZMod.val_one]
-    
+
     -- 1. Explicitly prove the inequality that val_sub demands
     have h_le : (1 : ZMod (2 * m)).val ≤ x.val := by
       rw [h1]
       exact h_pos
-      
+
     -- 2. Hand ONLY the proof to val_sub so Lean infers x and 1 automatically
     have h_sub := ZMod.val_sub h_le
     rw [h1] at h_sub
-    
+
     rw [h_sub] at h_ax1
-    
+
     rw [h_ax, h_ax1]
     clear h_ax h_ax1
     split_ifs <;> omega
@@ -1894,16 +1894,16 @@ lemma zmodDist_gt_one_of_same_parity {m : ℕ} [NeZero (2 * m)] (a b : ZMod (2 *
     1 < zmodDist a b := by
   have h_n_pos : 0 < 2 * m := NeZero.pos (2 * m)
   have h_dist := zmodDist_val_eq h_n_pos a b
-  
+
   have val_a := ZMod.val_lt a
   have val_b := ZMod.val_lt b
-  
+
   -- 1. If distance is 1, a and b must be adjacent, so their parities must differ
   have hd_neq_1 : zmodDist a b ≠ 1 := by
     intro h
     rw [h] at h_dist
     split_ifs at h_dist <;> omega
-    
+
   -- 2. If distance is 0, a and b must be the exact same vertex
   have hd_neq_0 : zmodDist a b ≠ 0 := by
     intro h
@@ -1923,7 +1923,7 @@ def Between {n : ℕ} (a x b : ZMod n) : Prop :=
 
 /-- Pure Algebraic Crossing: Two arcs strictly intersect. -/
 def Crosses {n : ℕ} (a b c d : ZMod n) : Prop :=
-  Between a c b ∧ Between b d a ∨ 
+  Between a c b ∧ Between b d a ∨
   Between a d b ∧ Between b c a
 
 /-- Extracts the set of vertices strictly between a and b on the ZMod circle. -/
@@ -1942,22 +1942,22 @@ noncomputable def ZMod.Ioo_Odd {m : ℕ} [NeZero (2 * m)] (a b : ZMod (2 * m)) :
 lemma exists_global_shortest_chord {m : ℕ} [NeZero (2 * m)]
     (chords : Finset (ZMod (2 * m) × ZMod (2 * m)))
     (h_match : ∀ x : ZMod (2 * m), ∃! c ∈ chords, x = c.1 ∨ x = c.2) :
-    ∃ c_min ∈ chords, ∀ c ∈ chords, 
-      min (zmodDist c_min.1 c_min.2) (zmodDist c_min.2 c_min.1) ≤ 
+    ∃ c_min ∈ chords, ∀ c ∈ chords,
+      min (zmodDist c_min.1 c_min.2) (zmodDist c_min.2 c_min.1) ≤
       min (zmodDist c.1 c.2) (zmodDist c.2 c.1) := by
-  
+
   -- We know chords is nonempty because x = 0 must be matched
   rcases h_match 0 with ⟨c_ex, ⟨hc_ex_in, _⟩, _⟩
   have h_nonempty : chords.Nonempty := ⟨c_ex, hc_ex_in⟩
-  
+
   -- Map to lengths and extract the minimum
   let len := fun (c : ZMod (2 * m) × ZMod (2 * m)) => min (zmodDist c.1 c.2) (zmodDist c.2 c.1)
   let lengths := chords.image len
   have h_lengths_nonempty : lengths.Nonempty := Finset.Nonempty.image h_nonempty len
-  
+
   have h_min_in : lengths.min' h_lengths_nonempty ∈ lengths := Finset.min'_mem lengths h_lengths_nonempty
   rcases Finset.mem_image.mp h_min_in with ⟨c_min, hc_min_in, hc_min_eq⟩
-  
+
   use c_min
   refine ⟨hc_min_in, ?_⟩
   intro c hc
@@ -2013,15 +2013,15 @@ lemma between_x_b_y_of_cross {m : ℕ} [NeZero (2 * m)] (a b x y : ZMod (2 * m))
   simp only [hab, hba, hax, hby, hxb, hxy] at hx hy ⊢
   split_ifs at hx hy ⊢ <;> omega
 
-/-- PURE ALGEBRAIC PIGEONHOLE: If no cross-color chords exist, there must exist 
+/-- PURE ALGEBRAIC PIGEONHOLE: If no cross-color chords exist, there must exist
     a MonoColor 0 and a MonoColor 1 chord that cross. -/
 lemma mono_chords_force_crossing_zmod {m : ℕ} (h_m_ge_3 : m ≥ 3)
     (chords : Finset (ZMod (2 * m) × ZMod (2 * m)))
     (h_no_cross_color : ∀ c ∈ chords, c.1.val % 2 = c.2.val % 2)
     (h_no_loops : ∀ c ∈ chords, c.1 ≠ c.2)
     (h_match : ∀ x : ZMod (2 * m), ∃! c ∈ chords, x = c.1 ∨ x = c.2) :
-    ∃ c1 ∈ chords, ∃ c2 ∈ chords, 
-      (c1.1.val % 2 = 0) ∧ (c2.1.val % 2 = 1) ∧ 
+    ∃ c1 ∈ chords, ∃ c2 ∈ chords,
+      (c1.1.val % 2 = 0) ∧ (c2.1.val % 2 = 1) ∧
       Crosses c1.1 c1.2 c2.1 c2.2 := by
 
   haveI : NeZero (2 * m) := ⟨by omega⟩
@@ -2032,7 +2032,7 @@ lemma mono_chords_force_crossing_zmod {m : ℕ} (h_m_ge_3 : m ≥ 3)
   push_neg at h_contra
 
   -- 2. Extract the globally shortest chord in the entire graph.
-  obtain ⟨c_min, hc_min_in, hc_min_shortest⟩ := 
+  obtain ⟨c_min, hc_min_in, hc_min_shortest⟩ :=
     exists_global_shortest_chord chords h_match
 
   -- 3. Orient c_min to explicitly find the shortest directional arc (a -> b).
@@ -2070,7 +2070,7 @@ lemma mono_chords_force_crossing_zmod {m : ℕ} (h_m_ge_3 : m ≥ 3)
   let x := a + 1
   have h_ax : zmodDist a x = 1 := by
     unfold zmodDist
-    have h_sub : x - a = 1 := by 
+    have h_sub : x - a = 1 := by
       -- Expose the 'let' binding directly to the algebraic simplifier
       change a + 1 - a = 1
       ring
@@ -2106,12 +2106,12 @@ lemma mono_chords_force_crossing_zmod {m : ℕ} (h_m_ge_3 : m ≥ 3)
     rw [← h_min_dist, ← h_cx_min] at h_le
     exact ⟨le_trans h_le (min_le_left _ _), le_trans h_le (min_le_right _ _)⟩
 
-  -- 8. Trigger the Geometric Helper Sledgehammers! 
-  have hy_between : Between b y a := 
+  -- 8. Trigger the Geometric Helper Sledgehammers!
+  have hy_between : Between b y a :=
     between_b_y_a_of_length_ge a b x y hx_between h_len_bound.1 h_len_bound.2
-    
+
   have h_cross_abxy : Crosses a b x y := Or.inl ⟨hx_between, hy_between⟩
-  
+
   have h_ya_x : Between y a x := between_y_a_x_of_cross a b x y hx_between hy_between
   have h_xb_y : Between x b y := between_x_b_y_of_cross a b x y hx_between hy_between
   have h_cross_xyab : Crosses x y a b := Or.inr ⟨h_xb_y, h_ya_x⟩
@@ -2123,12 +2123,12 @@ lemma mono_chords_force_crossing_zmod {m : ℕ} (h_m_ge_3 : m ≥ 3)
     intro u v w z; unfold Crosses; tauto
 
   have h_cross_cmin_cx : Crosses c_min.1 c_min.2 c_x.1 c_x.2 := by
-    have h1 : Crosses c_min.1 c_min.2 x y := by 
+    have h1 : Crosses c_min.1 c_min.2 x y := by
       dsimp [a, b] at h_cross_abxy
       split_ifs at h_cross_abxy
       · exact h_cross_abxy
       · exact (hc_symm1 _ _ _ _).mp h_cross_abxy
-    
+
     -- Split the 'if' condition (x = c_x.1) BEFORE replacing x
     dsimp [y] at h1
     split_ifs at h1 with hx
@@ -2141,12 +2141,12 @@ lemma mono_chords_force_crossing_zmod {m : ℕ} (h_m_ge_3 : m ≥ 3)
       exact (hc_symm2 _ _ _ _).mp h1
 
   have h_cross_cx_cmin : Crosses c_x.1 c_x.2 c_min.1 c_min.2 := by
-    have h1 : Crosses x y c_min.1 c_min.2 := by 
+    have h1 : Crosses x y c_min.1 c_min.2 := by
       dsimp [a, b] at h_cross_xyab
       split_ifs at h_cross_xyab
       · exact h_cross_xyab
       · exact (hc_symm2 _ _ _ _).mp h_cross_xyab
-      
+
     -- Split the 'if' condition (x = c_x.1) BEFORE replacing x
     dsimp [y] at h1
     split_ifs at h1 with hx
@@ -2159,115 +2159,115 @@ lemma mono_chords_force_crossing_zmod {m : ℕ} (h_m_ge_3 : m ≥ 3)
       exact (hc_symm1 _ _ _ _).mp h1
 
   -- 10. Feed the contradiction to our initial assumption.
-  have ha_eq_cmin : a.val % 2 = c_min.1.val % 2 := by 
+  have ha_eq_cmin : a.val % 2 = c_min.1.val % 2 := by
     have h_cmin_same := h_no_cross_color c_min hc_min_in
     dsimp [a]
     split_ifs
     · rfl
     · exact h_cmin_same.symm
-  
+
   -- The trapped vertex x is one step away from a, so its parity is opposite to a
   have h_x_parity_neq : x.val % 2 ≠ a.val % 2 := by
     have hax := zmodDist_val_eq h_n_pos a x
     rw [h_ax] at hax
     have h_2m_even : (2 * m) % 2 = 0 := by omega
     split_ifs at hax <;> omega
-    
+
   have hx_eq_cx : x.val % 2 = c_x.1.val % 2 := by
     rcases hc_x_eq with h | h
     · rw [h]
     · rw [h, h_no_cross_color c_x hc_x_in]
 
   by_cases h_cmin_even : c_min.1.val % 2 = 0
-  · have hcx_odd : c_x.1.val % 2 = 1 := by 
+  · have hcx_odd : c_x.1.val % 2 = 1 := by
       -- Only rewrite the goal, leave h_cmin_even alone!
       rw [← hx_eq_cx]
       omega
     exact h_contra c_min hc_min_in c_x hc_x_in h_cmin_even hcx_odd h_cross_cmin_cx
   · have h_cmin_odd : c_min.1.val % 2 = 1 := by omega
-    have hcx_even : c_x.1.val % 2 = 0 := by 
+    have hcx_even : c_x.1.val % 2 = 0 := by
       -- Only rewrite the goal, leave h_cmin_odd alone!
       rw [← hx_eq_cx]
       omega
     exact h_contra c_x hc_x_in c_min hc_min_in hcx_even h_cmin_odd h_cross_cx_cmin
 
-/-- If x is strictly between a and b, and x + 1 doesn't hit the upper boundary b, 
+/-- If x is strictly between a and b, and x + 1 doesn't hit the upper boundary b,
     then x + 1 is also strictly between a and b. -/
 lemma between_add_one_of_neq {m : ℕ} [NeZero (2 * m)] (a b x : ZMod (2 * m))
-    (hx_bet : Between a x b) (h_neq : x + 1 ≠ b) : 
+    (hx_bet : Between a x b) (h_neq : x + 1 ≠ b) :
     Between a (x + 1) b := by
-  
+
   unfold Between at hx_bet ⊢
-  
+
   -- 1. Extract the raw ZMod integer formulas
   have h_n_pos : 0 < 2 * m := NeZero.pos (2 * m)
   have hax := zmodDist_val_eq h_n_pos a x
   have hab := zmodDist_val_eq h_n_pos a b
   have hax1 := zmodDist_val_eq h_n_pos a (x + 1)
-  
+
   -- 2. Extract upper bounds for omega
   have val_a := ZMod.val_lt a
   have val_b := ZMod.val_lt b
   have val_x := ZMod.val_lt x
-  
+
   -- 3. Translate the inequality hypothesis to raw values
   have h_neq_val : (x + 1).val ≠ b.val := fun h => h_neq (ZMod.val_injective (2 * m) h)
-  
+
   -- 4. Expose the ZMod addition
   have h_add := ZMod.val_add x (1 : ZMod (2 * m))
   haveI : Fact (1 < 2 * m) := ⟨by omega⟩
   have h1 : (1 : ZMod (2 * m)).val = 1 := by rw [ZMod.val_one]
   rw [h1] at h_add
-  
+
   -- 5. Branch on whether x + 1 wraps around the ZMod circle
   by_cases h_wrap : x.val + 1 = 2 * m
-  
+
   · -- Case A: Wrap around to 0
     have h_x1_val : (x + 1).val = 0 := by rw [h_add, h_wrap, Nat.mod_self]
     rw [h_x1_val] at hax1 h_neq_val
-    
-    -- Inject the if/else logic into the goal, clear the clutter, and let omega feast
-    simp only [hax, hab, hax1] at hx_bet ⊢
-    clear hax hab hax1
-    split_ifs at hx_bet ⊢ <;> omega
-    
-  · -- Case B: No wrap around
-    have h_lt : x.val + 1 < 2 * m := by omega
-    have h_x1_val : (x + 1).val = x.val + 1 := by rw [h_add, Nat.mod_eq_of_lt h_lt]
-    rw [h_x1_val] at hax1 h_neq_val
-    
+
     -- Inject the if/else logic into the goal, clear the clutter, and let omega feast
     simp only [hax, hab, hax1] at hx_bet ⊢
     clear hax hab hax1
     split_ifs at hx_bet ⊢ <;> omega
 
-/-- If x is strictly between a and b, and x - 1 doesn't hit the lower boundary a, 
+  · -- Case B: No wrap around
+    have h_lt : x.val + 1 < 2 * m := by omega
+    have h_x1_val : (x + 1).val = x.val + 1 := by rw [h_add, Nat.mod_eq_of_lt h_lt]
+    rw [h_x1_val] at hax1 h_neq_val
+
+    -- Inject the if/else logic into the goal, clear the clutter, and let omega feast
+    simp only [hax, hab, hax1] at hx_bet ⊢
+    clear hax hab hax1
+    split_ifs at hx_bet ⊢ <;> omega
+
+/-- If x is strictly between a and b, and x - 1 doesn't hit the lower boundary a,
     then x - 1 is also strictly between a and b. -/
 lemma between_sub_one_of_neq {m : ℕ} [NeZero (2 * m)] (a b x : ZMod (2 * m))
-    (hx_bet : Between a x b) (h_neq : x - 1 ≠ a) : 
+    (hx_bet : Between a x b) (h_neq : x - 1 ≠ a) :
     Between a (x - 1) b := by
-    
+
   unfold Between at hx_bet ⊢
-  
+
   have h_n_pos : 0 < 2 * m := NeZero.pos (2 * m)
   have hax := zmodDist_val_eq h_n_pos a x
   have hab := zmodDist_val_eq h_n_pos a b
   have hax1 := zmodDist_val_eq h_n_pos a (x - 1)
-  
+
   have val_a := ZMod.val_lt a
   have val_b := ZMod.val_lt b
   have val_x := ZMod.val_lt x
-  
+
   have h_neq_val : (x - 1).val ≠ a.val := fun h => h_neq (ZMod.val_injective (2 * m) h)
-  
+
   by_cases h_wrap : x.val = 0
-  
+
   · -- Case A: Underflow wrap around to 2m - 1
     have h_x_eq_0 : x = 0 := by
       apply ZMod.val_injective
       rw [ZMod.val_zero]
       exact h_wrap
-    
+
     let k := 2 * m - 1
     have h_cast : (k : ZMod (2 * m)) = x - 1 := by
       have h_eq : k + 1 = 2 * m := by omega
@@ -2278,7 +2278,7 @@ lemma between_sub_one_of_neq {m : ℕ} [NeZero (2 * m)] (a b x : ZMod (2 * m))
         (k : ZMod (2 * m)) = (k : ZMod (2 * m)) + 1 - 1 := by ring
         _ = 0 - 1 := by rw [h_cast2]
         _ = x - 1 := by rw [← h_x_eq_0]
-        
+
     have h_lt : k < 2 * m := by omega
     have h_x1_val : (x - 1).val = 2 * m - 1 := by
       calc
@@ -2288,22 +2288,22 @@ lemma between_sub_one_of_neq {m : ℕ} [NeZero (2 * m)] (a b x : ZMod (2 * m))
 
     rw [h_x1_val] at hax1 h_neq_val
     rw [h_wrap] at hax
-    
+
     -- Inject the if/else logic into the goal, clear the clutter, and let omega feast
     simp only [hax, hab, hax1] at hx_bet ⊢
     clear hax hab hax1
     split_ifs at hx_bet ⊢ <;> omega
-    
+
   · -- Case B: No wrap around (safe subtraction)
     have h_pos : 1 ≤ x.val := by omega
     haveI : Fact (1 < 2 * m) := ⟨by omega⟩
     have h1 : (1 : ZMod (2 * m)).val = 1 := by rw [ZMod.val_one]
     have h_le : (1 : ZMod (2 * m)).val ≤ x.val := by rw [h1]; exact h_pos
-    
+
     have h_sub := ZMod.val_sub h_le
     rw [h1] at h_sub
     rw [h_sub] at hax1 h_neq_val
-    
+
     -- Inject the if/else logic into the goal, clear the clutter, and let omega feast
     simp only [hax, hab, hax1] at hx_bet ⊢
     clear hax hab hax1
@@ -2316,49 +2316,49 @@ Purpose: Bridge the Permutation engine to the ZMod engine exactly once.
 ================================================================================
 -/
 
-/-- A geometric mapping predicate: ensures every edge in the matching corresponds 
+/-- A geometric mapping predicate: ensures every edge in the matching corresponds
     strictly to a one-step arc `(k, k+1)` on the ZMod circle, anchored at a specific parity (color). -/
 def ValidMapM {n : ℕ} [NeZero n] (M : Finset (Sym2 V)) (equiv : V ≃ ZMod n) (color : ℕ) : Prop :=
-  ∀ u v, Sym2.mk (u, v) ∈ M ↔ ∃ k : ZMod n, k.val % 2 = color ∧ 
-    ((equiv u = k ∧ equiv v = k + 1) ∨ 
+  ∀ u v, Sym2.mk (u, v) ∈ M ↔ ∃ k : ZMod n, k.val % 2 = color ∧
+    ((equiv u = k ∧ equiv v = k + 1) ∨
      (equiv u = k + 1 ∧ equiv v = k))
 
 /-- THE AIRLOCK: A pure bijection that maps alternating edges natively to ZMod +-1. -/
 def HamiltonianZModEquiv (M1 M2 : Finset (Sym2 V)) (n : ℕ) [NeZero n] : Type _ :=
-  { e : V ≃ ZMod n // 
-    Fintype.card V = n ∧ 
-    Even n ∧ 
-    ValidMapM M1 e 0 ∧ 
+  { e : V ≃ ZMod n //
+    Fintype.card V = n ∧
+    Even n ∧
+    ValidMapM M1 e 0 ∧
     ValidMapM M2 e 1 }
 
 -- We manually define the accessors to allow using `H.equiv`, `H.hV`, etc.
 namespace HamiltonianZModEquiv
 
-noncomputable def equiv {M1 M2 : Finset (Sym2 V)} {n : ℕ} [NeZero n] 
+noncomputable def equiv {M1 M2 : Finset (Sym2 V)} {n : ℕ} [NeZero n]
     (H : HamiltonianZModEquiv M1 M2 n) : V ≃ ZMod n := H.val
 
 omit [DecidableEq V] in
-lemma hV {M1 M2 : Finset (Sym2 V)} {n : ℕ} [NeZero n] 
+lemma hV {M1 M2 : Finset (Sym2 V)} {n : ℕ} [NeZero n]
     (H : HamiltonianZModEquiv M1 M2 n) : Fintype.card V = n := H.property.1
 
 omit [DecidableEq V] in
-lemma h_even {M1 M2 : Finset (Sym2 V)} {n : ℕ} [NeZero n] 
+lemma h_even {M1 M2 : Finset (Sym2 V)} {n : ℕ} [NeZero n]
     (H : HamiltonianZModEquiv M1 M2 n) : Even n := H.property.2.1
 
 omit [DecidableEq V] in
-lemma map_M1 {M1 M2 : Finset (Sym2 V)} {n : ℕ} [NeZero n] 
+lemma map_M1 {M1 M2 : Finset (Sym2 V)} {n : ℕ} [NeZero n]
     (H : HamiltonianZModEquiv M1 M2 n) : ValidMapM M1 H.val 0 := H.property.2.2.1
 
 omit [DecidableEq V] in
-lemma map_M2 {M1 M2 : Finset (Sym2 V)} {n : ℕ} [NeZero n] 
+lemma map_M2 {M1 M2 : Finset (Sym2 V)} {n : ℕ} [NeZero n]
     (H : HamiltonianZModEquiv M1 M2 n) : ValidMapM M2 H.val 1 := H.property.2.2.2
 
 end HamiltonianZModEquiv
 
 
 /-- Builds the explicit mapping from ZMod (2*m) back to V by walking the alternating path. -/
-noncomputable def walkHamiltonian {m : ℕ} [NeZero (2 * m)] 
-    (M1 M2 : Finset (Sym2 V)) (hM1 : IsPerfectMatching M1) (hM2 : IsPerfectMatching M2) 
+noncomputable def walkHamiltonian {m : ℕ} [NeZero (2 * m)]
+    (M1 M2 : Finset (Sym2 V)) (hM1 : IsPerfectMatching M1) (hM2 : IsPerfectMatching M2)
     (start : V) (k : ZMod (2 * m)) : V :=
   -- If k is Even, we apply the DoubleJump (M2 ∘ M1) exactly k/2 times to the start.
   -- If k is Odd, we apply the DoubleJump (k-1)/2 times, and then take one final M1 step.
@@ -2370,10 +2370,10 @@ noncomputable def walkHamiltonian {m : ℕ} [NeZero (2 * m)]
 omit [DecidableEq V] in
 /-- Because the orbit spans the entire graph, walking the cycle covers every vertex.
     (Relies on `doubleJump_orbit_period` to handle the modulo wrapping.) -/
-lemma walkHamiltonian_surjective {m : ℕ} [NeZero (2 * m)] 
+lemma walkHamiltonian_surjective {m : ℕ} [NeZero (2 * m)]
     (M1 M2 : Finset (Sym2 V)) (hM1 : IsPerfectMatching M1) (hM2 : IsPerfectMatching M2)
     (h_ham : isHamiltonian M1 M2 hM1 hM2) (start : V) (hV_size : Fintype.card V = 2 * m) :
-    Function.Surjective (walkHamiltonian (m := m) M1 M2 hM1 hM2 start) := by 
+    Function.Surjective (walkHamiltonian (m := m) M1 M2 hM1 hM2 start) := by
   intro v
   let f := doubleJump M1 M2 hM1 hM2
   let M1' := matchingEquiv M1 hM1
@@ -2389,11 +2389,11 @@ lemma walkHamiltonian_surjective {m : ℕ} [NeZero (2 * m)]
 
   -- 2. Branch on the Hamiltonian property: v is in either the Even or Odd half-orbit
   cases h_ham start v with
-  
+
   | inl h_even =>
     -- Case 1: SameCycle start v (Even cyclic distance)
     rcases h_even with ⟨j, hj⟩
-    
+
     -- Map the raw integer distance `j` strictly into the positive range [0, m)
     have h_mod_nonneg : 0 ≤ j % (m : ℤ) := Int.emod_nonneg j (by omega)
     let r := (j % (m : ℤ)).toNat
@@ -2407,7 +2407,7 @@ lemma walkHamiltonian_surjective {m : ℕ} [NeZero (2 * m)]
     have hk_lt : k_val < 2 * m := by omega
     let k : ZMod (2 * m) := k_val
     use k
-    
+
     -- Expose the integer traits of k for omega
     have hk_val_eq : k.val = k_val := by
       -- k is cast from a Nat, so its value requires the natCast lemma
@@ -2497,19 +2497,19 @@ lemma walkHamiltonian_surjective {m : ℕ} [NeZero (2 * m)]
 
 omit [DecidableEq V] in
 /-- Because V and ZMod (2*m) have the same finite cardinality, surjectivity natively implies bijectivity. -/
-lemma walkHamiltonian_bijective {m : ℕ} [NeZero (2 * m)] 
+lemma walkHamiltonian_bijective {m : ℕ} [NeZero (2 * m)]
     (M1 M2 : Finset (Sym2 V)) (hM1 : IsPerfectMatching M1) (hM2 : IsPerfectMatching M2)
     (h_ham : isHamiltonian M1 M2 hM1 hM2) (start : V)
     (hV_size : Fintype.card V = 2 * m) :
     Function.Bijective (walkHamiltonian (m := m) M1 M2 hM1 hM2 start) := by
-  
+
   -- Apply Mathlib's native finite bijectivity theorem
   apply (Fintype.bijective_iff_surjective_and_card _).mpr
   constructor
-  
+
   · -- 1. Prove it is surjective (using our stub)
     exact walkHamiltonian_surjective M1 M2 hM1 hM2 h_ham start hV_size
-    
+
   · -- 2. Prove the sizes of the two domains match
     -- Lean knows ZMod (2*m) has size 2*m, so we just rewrite and plug in our hV_size hypothesis
     rw [ZMod.card, hV_size]
@@ -2520,12 +2520,12 @@ noncomputable def buildHamiltonianEquiv {m : ℕ} [NeZero (2 * m)]
     (M1 M2 : Finset (Sym2 V)) (hM1 : IsPerfectMatching M1) (hM2 : IsPerfectMatching M2)
     (h_ham : isHamiltonian M1 M2 hM1 hM2) (start : V) (hV_size : Fintype.card V = 2 * m) :
     V ≃ ZMod (2 * m) :=
-  
+
   -- 1. Build the forward mapping: ZMod (2 * m) ≃ V
-  let forward_equiv := Equiv.ofBijective 
-    (walkHamiltonian (m := m) M1 M2 hM1 hM2 start) 
+  let forward_equiv := Equiv.ofBijective
+    (walkHamiltonian (m := m) M1 M2 hM1 hM2 start)
     (walkHamiltonian_bijective (m := m) M1 M2 hM1 hM2 h_ham start hV_size)
-    
+
   -- 2. Flip it to match our required signature: V ≃ ZMod (2 * m)
   forward_equiv.symm
 
@@ -2535,19 +2535,19 @@ lemma buildHamiltonianEquiv_valid_M1 {m : ℕ} [NeZero (2 * m)]
     (M1 M2 : Finset (Sym2 V)) (hM1 : IsPerfectMatching M1) (hM2 : IsPerfectMatching M2)
     (h_ham : isHamiltonian M1 M2 hM1 hM2) (start : V) (hV_size : Fintype.card V = 2 * m) :
     ValidMapM M1 (buildHamiltonianEquiv M1 M2 hM1 hM2 h_ham start hV_size) 0 := by
-    
+
   unfold ValidMapM
   intro u v
-  
+
   -- 1. Setup the Bijection Mappings
   let f := walkHamiltonian (m := m) M1 M2 hM1 hM2 start
   let equiv := buildHamiltonianEquiv M1 M2 hM1 hM2 h_ham start hV_size
-  
+
   -- Extract the definitive identities of the Equiv
   have h_equiv_f : ∀ k, equiv (f k) = k := by
     intro k
     exact Equiv.apply_symm_apply equiv k
-    
+
   have h_f_equiv : ∀ x, f (equiv x) = x := by
     intro x
     exact Equiv.symm_apply_apply equiv x
@@ -2578,10 +2578,10 @@ lemma buildHamiltonianEquiv_valid_M1 {m : ℕ} [NeZero (2 * m)]
     rw [h_fk1, h_div, ← h_fk]
 
   constructor
-  
+
   · -- FORWARD DIRECTION: Sym2.mk (u, v) ∈ M1 → ∃ k...
     intro h_in_M1
-    
+
     -- Establish the unique matching partner to prevent geometric ambiguity
     have h_partner_u : Sym2.mk (u, matchingEquiv M1 hM1 u) ∈ M1 := matchingEquiv_is_edge M1 hM1 u
     have h_uniq_u := hM1.1 u (Finset.mem_univ u)
@@ -2589,7 +2589,7 @@ lemma buildHamiltonianEquiv_valid_M1 {m : ℕ} [NeZero (2 * m)]
     have h1 : Sym2.mk (u, v) = e_match := he_uniq (Sym2.mk (u, v)) ⟨h_in_M1, mem_mk_left_sym2 u v⟩
     have h2 : Sym2.mk (u, matchingEquiv M1 hM1 u) = e_match := he_uniq _ ⟨h_partner_u, mem_mk_left_sym2 u _⟩
     have h_eq_edges : Sym2.mk (u, v) = Sym2.mk (u, matchingEquiv M1 hM1 u) := by rw [h1, h2]
-    
+
     have h_v_eq : v = matchingEquiv M1 hM1 u := by
       have h_cases := (mk_eq_mk_iff_sym2 u v u (matchingEquiv M1 hM1 u)).mp h_eq_edges
       rcases h_cases with ⟨_, hv⟩ | ⟨_, h_vu⟩
@@ -2600,7 +2600,7 @@ lemma buildHamiltonianEquiv_valid_M1 {m : ℕ} [NeZero (2 * m)]
 
     let ku := equiv u
     by_cases h_ku_even : ku.val % 2 = 0
-    
+
     · -- Subcase 1: The anchor vertex maps to an Even index
       use ku
       refine ⟨h_ku_even, Or.inl ⟨rfl, ?_⟩⟩
@@ -2624,7 +2624,7 @@ lemma buildHamiltonianEquiv_valid_M1 {m : ℕ} [NeZero (2 * m)]
             _ = ku := by ring
         rw [h_k_add]
       · -- Prove equiv v = k
-        have h_k_add : k + 1 = ku := by 
+        have h_k_add : k + 1 = ku := by
           change (ku - 1) + 1 = ku
           ring
         have h_fk1 := h_walk_even k hk_even
@@ -2640,26 +2640,26 @@ lemma buildHamiltonianEquiv_valid_M1 {m : ℕ} [NeZero (2 * m)]
   · -- BACKWARD DIRECTION: ∃ k... → Sym2.mk (u, v) ∈ M1
     rintro ⟨k, hk_even, hk_cases⟩
     have h_fk1 := h_walk_even k hk_even
-    
+
     rcases hk_cases with ⟨hu, hv⟩ | ⟨hu, hv⟩
     · -- Subcase 1: u maps to k (Even), v maps to k + 1 (Odd)
       have hu_eq : u = f k := by rw [← h_f_equiv u, hu]
       have hv_eq : v = f (k + 1) := by rw [← h_f_equiv v, hv]
-      
+
       rw [hu_eq, hv_eq, h_fk1]
       exact matchingEquiv_is_edge M1 hM1 (f k)
-      
+
     · -- Subcase 2: u maps to k + 1 (Odd), v maps to k (Even)
       have hu_eq : u = f (k + 1) := by rw [← h_f_equiv u, hu]
       have hv_eq : v = f k := by rw [← h_f_equiv v, hv]
-      
+
       rw [hu_eq, hv_eq, h_fk1]
       have h_edge := matchingEquiv_is_edge M1 hM1 (f k)
-      
+
       -- Use our strict firewall to swap the geometric edge gracefully
-      have h_symm : Sym2.mk (matchingEquiv M1 hM1 (f k), f k) = Sym2.mk (f k, matchingEquiv M1 hM1 (f k)) := 
+      have h_symm : Sym2.mk (matchingEquiv M1 hM1 (f k), f k) = Sym2.mk (f k, matchingEquiv M1 hM1 (f k)) :=
         (mk_eq_mk_iff_sym2 _ _ _ _).mpr (Or.inr ⟨rfl, rfl⟩)
-        
+
       rw [h_symm]
       exact h_edge
 
@@ -2668,9 +2668,9 @@ omit [DecidableEq V] in
 lemma doubleJump_advance_and_wrap {m : ℕ} [NeZero (2 * m)]
     (M1 M2 : Finset (Sym2 V)) (hM1 : IsPerfectMatching M1) (hM2 : IsPerfectMatching M2)
     (h_ham : isHamiltonian M1 M2 hM1 hM2) (start : V) (hV_size : Fintype.card V = 2 * m) (j : ℕ) :
-    (doubleJump M1 M2 hM1 hM2 ^ ((j + 1) % m)) start = 
+    (doubleJump M1 M2 hM1 hM2 ^ ((j + 1) % m)) start =
     matchingEquiv M2 hM2 (matchingEquiv M1 hM1 ((doubleJump M1 M2 hM1 hM2 ^ j) start)) := by
-    
+
   -- 1. Setup our definitions
   let f := doubleJump M1 M2 hM1 hM2
   let M1' := matchingEquiv M1 hM1
@@ -2682,17 +2682,17 @@ lemma doubleJump_advance_and_wrap {m : ℕ} [NeZero (2 * m)]
   have h_mod := perm_period_mod f start m h_mul
 
   -- 3. Cast the modulo arithmetic safely to integers for the helper
-  have h_cast_mod : (((j + 1) % m : ℕ) : ℤ) = ((j + 1 : ℕ) : ℤ) % (m : ℤ) := by 
+  have h_cast_mod : (((j + 1) % m : ℕ) : ℤ) = ((j + 1 : ℕ) : ℤ) % (m : ℤ) := by
     push_cast
     rfl
-    
-  have h_add_comm : ((j + 1 : ℕ) : ℤ) = (1 : ℤ) + (j : ℤ) := by 
+
+  have h_add_comm : ((j + 1 : ℕ) : ℤ) = (1 : ℤ) + (j : ℤ) := by
     push_cast
     omega
 
   -- 4. Execute the algebraic chain
   calc
-    (f ^ ((j + 1) % m)) start 
+    (f ^ ((j + 1) % m)) start
       = (f ^ (((j + 1) % m : ℕ) : ℤ)) start := rfl
     _ = (f ^ (((j + 1 : ℕ) : ℤ) % (m : ℤ))) start := by rw [h_cast_mod]
     _ = (f ^ ((j + 1 : ℕ) : ℤ)) start := (h_mod ((j + 1 : ℕ) : ℤ)).symm
@@ -2710,18 +2710,18 @@ lemma buildHamiltonianEquiv_valid_M2 {m : ℕ} [NeZero (2 * m)]
     (M1 M2 : Finset (Sym2 V)) (hM1 : IsPerfectMatching M1) (hM2 : IsPerfectMatching M2)
     (h_ham : isHamiltonian M1 M2 hM1 hM2) (start : V) (hV_size : Fintype.card V = 2 * m) :
     ValidMapM M2 (buildHamiltonianEquiv M1 M2 hM1 hM2 h_ham start hV_size) 1 := by
-    
+
   unfold ValidMapM
   intro u v
-  
+
   -- 1. Setup the Bijection Mappings
   let f := walkHamiltonian (m := m) M1 M2 hM1 hM2 start
   let equiv := buildHamiltonianEquiv M1 M2 hM1 hM2 h_ham start hV_size
-  
+
   have h_equiv_f : ∀ k, equiv (f k) = k := by
     intro k
     exact Equiv.apply_symm_apply equiv k
-    
+
   have h_f_equiv : ∀ x, f (equiv x) = x := by
     intro x
     exact Equiv.symm_apply_apply equiv x
@@ -2732,7 +2732,7 @@ lemma buildHamiltonianEquiv_valid_M2 {m : ℕ} [NeZero (2 * m)]
     have h_wrap := val_add_one_of_odd k hk_odd
     have hk1_even : (k + 1).val % 2 = 0 := h_wrap.1
     have h_div : (k + 1).val / 2 = (k.val + 1) / 2 % m := h_wrap.2
-    
+
     -- Expose the walk structure for k (Odd)
     have h_fk : f k = matchingEquiv M1 hM1 ((doubleJump M1 M2 hM1 hM2 ^ (k.val / 2)) start) := by
       have h_expand : f k = walkHamiltonian (m := m) M1 M2 hM1 hM2 start k := rfl
@@ -2756,17 +2756,17 @@ lemma buildHamiltonianEquiv_valid_M2 {m : ℕ} [NeZero (2 * m)]
     exact doubleJump_advance_and_wrap M1 M2 hM1 hM2 h_ham start hV_size (k.val / 2)
 
   constructor
-  
+
   · -- FORWARD DIRECTION: Sym2.mk (u, v) ∈ M2 → ∃ k...
     intro h_in_M2
-    
+
     have h_partner_u : Sym2.mk (u, matchingEquiv M2 hM2 u) ∈ M2 := matchingEquiv_is_edge M2 hM2 u
     have h_uniq_u := hM2.1 u (Finset.mem_univ u)
     rcases h_uniq_u with ⟨e_match, he_prop, he_uniq⟩
     have h1 : Sym2.mk (u, v) = e_match := he_uniq (Sym2.mk (u, v)) ⟨h_in_M2, mem_mk_left_sym2 u v⟩
     have h2 : Sym2.mk (u, matchingEquiv M2 hM2 u) = e_match := he_uniq _ ⟨h_partner_u, mem_mk_left_sym2 u _⟩
     have h_eq_edges : Sym2.mk (u, v) = Sym2.mk (u, matchingEquiv M2 hM2 u) := by rw [h1, h2]
-    
+
     have h_v_eq : v = matchingEquiv M2 hM2 u := by
       have h_cases := (mk_eq_mk_iff_sym2 u v u (matchingEquiv M2 hM2 u)).mp h_eq_edges
       rcases h_cases with ⟨_, hv⟩ | ⟨_, h_vu⟩
@@ -2776,7 +2776,7 @@ lemma buildHamiltonianEquiv_valid_M2 {m : ℕ} [NeZero (2 * m)]
 
     let ku := equiv u
     by_cases h_ku_odd : ku.val % 2 = 1
-    
+
     · -- Subcase 1: The anchor vertex maps to an Odd index
       use ku
       refine ⟨h_ku_odd, Or.inl ⟨rfl, ?_⟩⟩
@@ -2789,7 +2789,7 @@ lemma buildHamiltonianEquiv_valid_M2 {m : ℕ} [NeZero (2 * m)]
     · -- Subcase 2: The anchor vertex maps to an Even index (so its partner must be Odd)
       have h_ku_even : ku.val % 2 = 0 := by omega
       let k := ku - 1
-      use k      
+      use k
       have hk_odd : k.val % 2 = 1 := val_sub_one_of_even ku h_ku_even
       refine ⟨hk_odd, Or.inr ⟨?_, ?_⟩⟩
       · have h_k_add : k + 1 = ku := by change (ku - 1) + 1 = ku; ring
@@ -2808,96 +2808,96 @@ lemma buildHamiltonianEquiv_valid_M2 {m : ℕ} [NeZero (2 * m)]
   · -- BACKWARD DIRECTION: ∃ k... → Sym2.mk (u, v) ∈ M2
     rintro ⟨k, hk_odd, hk_cases⟩
     have h_fk1 := h_walk_odd k hk_odd
-    
+
     rcases hk_cases with ⟨hu, hv⟩ | ⟨hu, hv⟩
     · -- Subcase 1: u maps to k (Odd), v maps to k + 1 (Even)
       have hu_eq : u = f k := by rw [← h_f_equiv u, hu]
       have hv_eq : v = f (k + 1) := by rw [← h_f_equiv v, hv]
-      
+
       rw [hu_eq, hv_eq, h_fk1]
       exact matchingEquiv_is_edge M2 hM2 (f k)
-      
+
     · -- Subcase 2: u maps to k + 1 (Even), v maps to k (Odd)
       have hu_eq : u = f (k + 1) := by rw [← h_f_equiv u, hu]
       have hv_eq : v = f k := by rw [← h_f_equiv v, hv]
-      
+
       rw [hu_eq, hv_eq, h_fk1]
       have h_edge := matchingEquiv_is_edge M2 hM2 (f k)
-      
+
       -- Strict geometric edge swap
-      have h_symm : Sym2.mk (matchingEquiv M2 hM2 (f k), f k) = Sym2.mk (f k, matchingEquiv M2 hM2 (f k)) := 
+      have h_symm : Sym2.mk (matchingEquiv M2 hM2 (f k), f k) = Sym2.mk (f k, matchingEquiv M2 hM2 (f k)) :=
         (mk_eq_mk_iff_sym2 _ _ _ _).mpr (Or.inr ⟨rfl, rfl⟩)
-        
+
       rw [h_symm]
       exact h_edge
 
 omit [DecidableEq V] in
 /-- Bridge Lemma: If Permutations say 1 orbit, we unlock the ZMod Equivalence. -/
-lemma single_orbit_implies_zmod_equiv (M1 M2 : Finset (Sym2 V)) 
+lemma single_orbit_implies_zmod_equiv (M1 M2 : Finset (Sym2 V))
     (hV : Fintype.card V ≥ 6)
     (hM1 : IsPerfectMatching M1) (hM2 : IsPerfectMatching M2)
     (h_ham : isHamiltonian M1 M2 hM1 hM2) :
     ∃ (m : ℕ) (_ : NeZero (2 * m)), Nonempty (HamiltonianZModEquiv M1 M2 (2 * m)) := by
-    
+
   -- 1. Extract m safely
   let m_val := m_val_of_matching M1 hM1
-  
+
   -- 2. Prove m >= 3 so NeZero (2*m) is mathematically valid
   have h_m_ge_3 : m_val.1 ≥ 3 := by
     have h_card := m_val.2
     omega
-    
+
   have h_2m_pos : 0 < 2 * m_val.1 := by omega
   haveI h_ne : NeZero (2 * m_val.1) := ⟨by omega⟩
-  
+
   -- Provide both `m` and the `NeZero` proof to the existential binder
   use m_val.1, h_ne
-  
+
   -- 3. We need a starting vertex. Since Fintype.card V >= 6, V is absolutely nonempty.
   have h_v_nonempty : Nonempty V := by
     apply Fintype.card_pos_iff.mp
     omega
   let start_v := Classical.choice h_v_nonempty
-  
+
   -- 4. Construct the raw Equiv using our extracted helper
   let equiv_map := buildHamiltonianEquiv M1 M2 hM1 hM2 h_ham start_v m_val.2
-  
+
   -- 5. Build the final HamiltonianZModEquiv structure (Now a Subtype!)
-  
+
   -- Trivially prove 2*m is Even
   have h_even_2m : Even (2 * m_val.1) := even_two_mul m_val.1
-  
+
   -- Pull the valid maps from our new helpers
   have h_map_1 := buildHamiltonianEquiv_valid_M1 M1 M2 hM1 hM2 h_ham start_v m_val.2
   have h_map_2 := buildHamiltonianEquiv_valid_M2 M1 M2 hM1 hM2 h_ham start_v m_val.2
-  
+
   -- Wrap the pieces in the Subtype constructor { e // P e }, and then in `Nonempty.intro` (⟨...⟩)
   exact ⟨⟨equiv_map, m_val.2, h_even_2m, h_map_1, h_map_2⟩⟩
 
 
 -- Bipartite color definitions strictly on the ZMod mapping
 /-- A chord connecting a Color 0 vertex to a Color 1 vertex. -/
-def IsCrossColorChord {m : ℕ} [NeZero (2 * m)] {M1 M2 : Finset (Sym2 V)} 
+def IsCrossColorChord {m : ℕ} [NeZero (2 * m)] {M1 M2 : Finset (Sym2 V)}
     (H : HamiltonianZModEquiv M1 M2 (2 * m)) (e : Sym2 V) : Prop :=
   ∃ u v, e = Sym2.mk (u, v) ∧ (H.equiv u).val % 2 ≠ (H.equiv v).val % 2
 
 /-- A chord connecting two Color 0 vertices. -/
-def IsMonoColor0Chord {m : ℕ} [NeZero (2 * m)] {M1 M2 : Finset (Sym2 V)} 
+def IsMonoColor0Chord {m : ℕ} [NeZero (2 * m)] {M1 M2 : Finset (Sym2 V)}
     (H : HamiltonianZModEquiv M1 M2 (2 * m)) (e : Sym2 V) : Prop :=
   ∃ u v, e = Sym2.mk (u, v) ∧ (H.equiv u).val % 2 = 0 ∧ (H.equiv v).val % 2 = 0
 
 /-- A chord connecting two Color 1 vertices. -/
-def IsMonoColor1Chord {m : ℕ} [NeZero (2 * m)] {M1 M2 : Finset (Sym2 V)} 
+def IsMonoColor1Chord {m : ℕ} [NeZero (2 * m)] {M1 M2 : Finset (Sym2 V)}
     (H : HamiltonianZModEquiv M1 M2 (2 * m)) (e : Sym2 V) : Prop :=
   ∃ u v, e = Sym2.mk (u, v) ∧ (H.equiv u).val % 2 = 1 ∧ (H.equiv v).val % 2 = 1
 
 /-- Extracts vertices strictly between two bounds. -/
-noncomputable def InternalVertices {n : ℕ} [NeZero n] {M1 M2 : Finset (Sym2 V)} 
+noncomputable def InternalVertices {n : ℕ} [NeZero n] {M1 M2 : Finset (Sym2 V)}
     (H : HamiltonianZModEquiv M1 M2 n) (a b : V) : Finset V :=
   Finset.univ.filter (fun v => Between (H.equiv a) (H.equiv v) (H.equiv b))
 
 /-- Predicate: The interior arc can be perfectly matched using M1 and M2. -/
-def IsMatchableArc {n : ℕ} [NeZero n] {M1 M2 : Finset (Sym2 V)} 
+def IsMatchableArc {n : ℕ} [NeZero n] {M1 M2 : Finset (Sym2 V)}
     (H : HamiltonianZModEquiv M1 M2 n) (a b : V) : Prop :=
   ∃ S ⊆ M1 ∪ M2, IsPerfectMatchingOn (InternalVertices H a b) S
 
@@ -2910,7 +2910,7 @@ lemma disjoint_internal_of_between {n : ℕ} [NeZero n] {M1 M2 : Finset (Sym2 V)
   apply Finset.disjoint_left.mpr
   intro x hx_ac hx_cb
   simp only [InternalVertices, Finset.mem_filter, Finset.mem_univ, true_and] at hx_ac hx_cb
-  
+
   have h_n_pos : 0 < n := NeZero.pos n
   have hac := zmodDist_val_eq h_n_pos (H.equiv a) (H.equiv c)
   have hab := zmodDist_val_eq h_n_pos (H.equiv a) (H.equiv b)
@@ -2918,7 +2918,7 @@ lemma disjoint_internal_of_between {n : ℕ} [NeZero n] {M1 M2 : Finset (Sym2 V)
   have hcx := zmodDist_val_eq h_n_pos (H.equiv c) (H.equiv x)
   have hcb := zmodDist_val_eq h_n_pos (H.equiv c) (H.equiv b)
   have va := ZMod.val_lt (H.equiv a); have vb := ZMod.val_lt (H.equiv b); have vc := ZMod.val_lt (H.equiv c); have vx := ZMod.val_lt (H.equiv x)
-  
+
   simp only [Between] at h_acb hx_ac hx_cb
   simp only [hac, hab, hax, hcx, hcb] at h_acb hx_ac hx_cb ⊢
   split_ifs at h_acb hx_ac hx_cb ⊢ <;> omega
@@ -2930,7 +2930,7 @@ lemma internal_union_subset {n : ℕ} [NeZero n] {M1 M2 : Finset (Sym2 V)}
     InternalVertices H a c ∪ InternalVertices H c b ⊆ InternalVertices H a b := by
   intro x hx
   simp only [Finset.mem_union, InternalVertices, Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
-  
+
   have h_n_pos : 0 < n := NeZero.pos n
   have hac := zmodDist_val_eq h_n_pos (H.equiv a) (H.equiv c)
   have hab := zmodDist_val_eq h_n_pos (H.equiv a) (H.equiv b)
@@ -2938,7 +2938,7 @@ lemma internal_union_subset {n : ℕ} [NeZero n] {M1 M2 : Finset (Sym2 V)}
   have hcx := zmodDist_val_eq h_n_pos (H.equiv c) (H.equiv x)
   have hcb := zmodDist_val_eq h_n_pos (H.equiv c) (H.equiv b)
   have va := ZMod.val_lt (H.equiv a); have vb := ZMod.val_lt (H.equiv b); have vc := ZMod.val_lt (H.equiv c); have vx := ZMod.val_lt (H.equiv x)
-  
+
   simp only [Between] at h_acb hx ⊢
   simp only [hac, hab, hax, hcx, hcb] at h_acb hx ⊢
   split_ifs at h_acb hx ⊢ <;> omega
@@ -2951,14 +2951,14 @@ lemma disjoint_internal_opposite {n : ℕ} [NeZero n] {M1 M2 : Finset (Sym2 V)}
   apply Finset.disjoint_left.mpr
   intro x hx_ab hx_ba
   simp only [InternalVertices, Finset.mem_filter, Finset.mem_univ, true_and] at hx_ab hx_ba
-  
+
   have h_n_pos : 0 < n := NeZero.pos n
   have hab := zmodDist_val_eq h_n_pos (H.equiv a) (H.equiv b)
   have hba := zmodDist_val_eq h_n_pos (H.equiv b) (H.equiv a)
   have hax := zmodDist_val_eq h_n_pos (H.equiv a) (H.equiv x)
   have hbx := zmodDist_val_eq h_n_pos (H.equiv b) (H.equiv x)
   have va := ZMod.val_lt (H.equiv a); have vb := ZMod.val_lt (H.equiv b); have vx := ZMod.val_lt (H.equiv x)
-  
+
   simp only [Between] at hx_ab hx_ba
   simp only [hab, hba, hax, hbx] at hx_ab hx_ba ⊢
   split_ifs at hx_ab hx_ba ⊢ <;> omega
@@ -2986,21 +2986,21 @@ lemma internal_split_eq {n : ℕ} [NeZero n] {M1 M2 : Finset (Sym2 V)}
     InternalVertices H a c ∪ InternalVertices H c b = InternalVertices H a b \ {c} := by
   ext x
   simp only [Finset.mem_union, Finset.mem_sdiff, Finset.mem_singleton, InternalVertices, Finset.mem_filter, Finset.mem_univ, true_and]
-  
+
   have h_n_pos : 0 < n := NeZero.pos n
   have hac := zmodDist_val_eq h_n_pos (H.equiv a) (H.equiv c)
   have hab := zmodDist_val_eq h_n_pos (H.equiv a) (H.equiv b)
   have hcb := zmodDist_val_eq h_n_pos (H.equiv c) (H.equiv b)
   have hax := zmodDist_val_eq h_n_pos (H.equiv a) (H.equiv x)
   have hcx := zmodDist_val_eq h_n_pos (H.equiv c) (H.equiv x)
-  
+
   have h_eq_c : x = c ↔ (H.equiv x).val = (H.equiv c).val := by constructor; rintro rfl; rfl; intro h; exact Equiv.injective H.equiv (ZMod.val_injective n h)
   rw [h_eq_c]
-  
+
   simp only [Between] at h_acb ⊢
   simp only [hac, hab, hcb, hax, hcx] at h_acb ⊢
   have va := ZMod.val_lt (H.equiv a); have vb := ZMod.val_lt (H.equiv b); have vc := ZMod.val_lt (H.equiv c); have vx := ZMod.val_lt (H.equiv x)
-  
+
   -- Because there are only 4 variables here, omega solves this in ~0.1 seconds!
   split_ifs at h_acb ⊢ <;> omega
 
@@ -3011,15 +3011,15 @@ Translates ZMod parity arithmetic back into graph matchings.
 ================================================================================
 -/
 
-/-- The Path Matcher: If two vertices on the Hamiltonian cycle have opposite 
-    colors (parities), the internal arc between them contains an Even number 
+/-- The Path Matcher: If two vertices on the Hamiltonian cycle have opposite
+    colors (parities), the internal arc between them contains an Even number
     of vertices and can be perfectly matched strictly using M1 and M2. -/
 lemma matchable_arc_of_opposite_colors {m : ℕ} [NeZero (2 * m)] {M1 M2 : Finset (Sym2 V)}
     (hM1 : IsPerfectMatching M1) (hM2 : IsPerfectMatching M2)
     (H : HamiltonianZModEquiv M1 M2 (2 * m)) (a b : V)
     (h_diff_colors : (H.equiv a).val % 2 ≠ (H.equiv b).val % 2) :
-    IsMatchableArc H a b := by 
-    
+    IsMatchableArc H a b := by
+
   unfold IsMatchableArc
   let ka := H.equiv a
   let kb := H.equiv b
@@ -3027,36 +3027,36 @@ lemma matchable_arc_of_opposite_colors {m : ℕ} [NeZero (2 * m)] {M1 M2 : Finse
 
   -- Branch on the parity (color) of the starting vertex
   by_cases h_ka_even : ka.val % 2 = 0
-  
+
   · -- CASE 1: 'a' is Even. The internal arc starts on an Odd vertex, so it is matched by M2.
     let S := M2.filter (fun e => edgeToFinset e ⊆ U)
-    
+
     -- Prove S is bounded by M1 ∪ M2
     have hS_sub : S ⊆ M1 ∪ M2 := by
       intro e he
       rw [Finset.mem_filter] at he
       exact Finset.mem_union_right M1 he.1
-      
+
     use S
     refine ⟨hS_sub, ?_⟩
-    
+
     -- Use our Generic Tool from Phase 1 to upgrade closure into a Perfect Matching!
     apply isPerfectMatchingOn_of_closed M2 hM2 U
-    
+
     intro v hv
     -- Prove closure: If v is in the arc, its partner is also in the arc.
     simp only [U, InternalVertices, Finset.mem_filter] at hv ⊢
     refine ⟨Finset.mem_univ _, ?_⟩
     have h_between_v : Between ka (H.equiv v) kb := hv.2
-    
+
     -- 1. Extract the global edge connecting v to its M2 partner
     let partner := matchingEquiv M2 hM2 v
     have h_edge : Sym2.mk (v, partner) ∈ M2 := matchingEquiv_is_edge M2 hM2 v
-    
+
     -- 2. Pass the edge through the Airlock to get the ZMod mapping
     have h_map := (HamiltonianZModEquiv.map_M2 H) v partner
     rcases h_map.mp h_edge with ⟨k, hk_odd, h_cases⟩
-    
+
     -- h_cases geometrically binds (H.equiv v) and (H.equiv partner) to the adjacent ZMod coordinates k and k+1.
     -- Because v is strictly Between ka (Even) and kb (Odd), and partners are adjacent,
     -- the partner must also be strictly bounded within the arc!
@@ -3066,20 +3066,20 @@ lemma matchable_arc_of_opposite_colors {m : ℕ} [NeZero (2 * m)] {M1 M2 : Finse
 
     rcases h_cases with ⟨hv_eq, hp_eq⟩ | ⟨hv_eq, hp_eq⟩
     · -- Subcase A: v maps to Odd (k), partner maps to Even (k+1)
-      have h_partner_eq : H.equiv partner = H.equiv v + 1 := by 
+      have h_partner_eq : H.equiv partner = H.equiv v + 1 := by
         unfold HamiltonianZModEquiv.equiv
         rw [hv_eq, hp_eq]
       rw [h_partner_eq]
       apply between_add_one_of_neq ka kb (H.equiv v) h_between_v
-      
+
       -- Prove it doesn't hit the boundary (k+1 is Even, kb is Odd)
       intro h_eq
       -- ONLY unfold h_eq. hv_eq is already in the correct form (H.val v = k)
       unfold HamiltonianZModEquiv.equiv at h_eq
-      
+
       -- Rewriting hv_eq now perfectly turns `H.val v + 1 = kb` into `k + 1 = kb`.
-      rw [hv_eq] at h_eq 
-      
+      rw [hv_eq] at h_eq
+
       -- Now just rewrite the goal using that equality!
       have hk1_even : (k + 1).val % 2 = 0 := (val_add_one_of_odd k hk_odd).1
       have h_contra : (k + 1).val % 2 = kb.val % 2 := by rw [h_eq]
@@ -3087,28 +3087,28 @@ lemma matchable_arc_of_opposite_colors {m : ℕ} [NeZero (2 * m)] {M1 M2 : Finse
       omega
 
     · -- Subcase B: v maps to Even (k+1), partner maps to Odd (k)
-      have h_partner_eq : H.equiv partner = H.equiv v - 1 := by 
+      have h_partner_eq : H.equiv partner = H.equiv v - 1 := by
         unfold HamiltonianZModEquiv.equiv
         rw [hv_eq, hp_eq]
         ring
       rw [h_partner_eq]
       apply between_sub_one_of_neq ka kb (H.equiv v) h_between_v
-      
+
       -- Prove it doesn't hit the boundary (k is Odd, ka is Even)
       -- Prove it doesn't hit the boundary
       intro h_eq
       -- ONLY unfold h_eq
       unfold HamiltonianZModEquiv.equiv at h_eq
-      
+
       -- Turns `H.val v - 1 = ka` into `k + 1 - 1 = ka`
-      rw [hv_eq] at h_eq 
-      
+      rw [hv_eq] at h_eq
+
       -- Clean up the + 1 - 1
       have h_eq_k : k = ka := by
         calc
           k = k + 1 - 1 := by ring
           _ = ka := h_eq
-          
+
       -- Rewrite the goal and let omega finish it
       have h_contra : k.val % 2 = ka.val % 2 := by rw [h_eq_k]
       rw [hk_odd, h_ka_even] at h_contra
@@ -3116,60 +3116,60 @@ lemma matchable_arc_of_opposite_colors {m : ℕ} [NeZero (2 * m)] {M1 M2 : Finse
 
   · -- CASE 2: 'a' is Odd. The internal arc starts on an Even vertex, so it is matched by M1.
     let S := M1.filter (fun e => edgeToFinset e ⊆ U)
-    
+
     -- Prove S is bounded by M1 ∪ M2
     have hS_sub : S ⊆ M1 ∪ M2 := by
       intro e he
       rw [Finset.mem_filter] at he
       exact Finset.mem_union_left M2 he.1
-      
+
     use S
     refine ⟨hS_sub, ?_⟩
-    
+
     -- Use our Generic Tool from Phase 1 to upgrade closure into a Perfect Matching!
     apply isPerfectMatchingOn_of_closed M1 hM1 U
-    
+
     intro v hv
     -- Prove closure: If v is in the arc, its M1 partner is also in the arc.
     simp only [U, InternalVertices, Finset.mem_filter] at hv ⊢
     refine ⟨Finset.mem_univ _, ?_⟩
     have h_between_v : Between ka (H.equiv v) kb := hv.2
-    
+
     -- 1. Extract the global edge connecting v to its M1 partner
     let partner := matchingEquiv M1 hM1 v
     have h_edge : Sym2.mk (v, partner) ∈ M1 := matchingEquiv_is_edge M1 hM1 v
-    
+
     -- 2. Pass the edge through the Airlock to get the ZMod mapping
     have h_map := (HamiltonianZModEquiv.map_M1 H) v partner
     rcases h_map.mp h_edge with ⟨k, hk_even, h_cases⟩
-    
-    -- Exactly as in Case 1, the topological bounds of `Between` prevent adjacent matched vertices 
+
+    -- Exactly as in Case 1, the topological bounds of `Between` prevent adjacent matched vertices
     -- from escaping the arc.
     -- Pull the negation of the if-statement and the color diff into local variables
     have h_ka_not_even : ¬(ka.val % 2 = 0) := h_ka_even
     have h_diff : ka.val % 2 ≠ kb.val % 2 := h_diff_colors
-    
+
     have h_ka_odd : ka.val % 2 = 1 := by omega
     have h_kb_even : kb.val % 2 = 0 := by omega
 
     rcases h_cases with ⟨hv_eq, hp_eq⟩ | ⟨hv_eq, hp_eq⟩
     · -- Subcase A: v maps to Even (k), partner maps to Odd (k+1)
-      have h_partner_eq : H.equiv partner = H.equiv v + 1 := by 
+      have h_partner_eq : H.equiv partner = H.equiv v + 1 := by
         unfold HamiltonianZModEquiv.equiv
         rw [hv_eq, hp_eq]
       rw [h_partner_eq]
       apply between_add_one_of_neq ka kb (H.equiv v) h_between_v
-      
+
       -- Prove it doesn't hit the boundary (k+1 is Odd, kb is Even)
       intro h_eq
       -- ONLY unfold h_eq
       unfold HamiltonianZModEquiv.equiv at h_eq
-      
+
       -- Turns `H.val v + 1 = kb` into `k + 1 = kb`
-      rw [hv_eq] at h_eq 
-      
+      rw [hv_eq] at h_eq
+
       -- Now just rewrite the goal using that equality!
-      have hk1_odd : (k + 1).val % 2 = 1 := by 
+      have hk1_odd : (k + 1).val % 2 = 1 := by
         have h_val := val_add_one_of_even k hk_even
         rw [h_val]
         omega
@@ -3178,27 +3178,27 @@ lemma matchable_arc_of_opposite_colors {m : ℕ} [NeZero (2 * m)] {M1 M2 : Finse
       omega
 
     · -- Subcase B: v maps to Odd (k+1), partner maps to Even (k)
-      have h_partner_eq : H.equiv partner = H.equiv v - 1 := by 
+      have h_partner_eq : H.equiv partner = H.equiv v - 1 := by
         unfold HamiltonianZModEquiv.equiv
         rw [hv_eq, hp_eq]
         ring
       rw [h_partner_eq]
       apply between_sub_one_of_neq ka kb (H.equiv v) h_between_v
-      
+
       -- Prove it doesn't hit the boundary (k is Even, ka is Odd)
       intro h_eq
       -- ONLY unfold h_eq
       unfold HamiltonianZModEquiv.equiv at h_eq
-      
+
       -- Turns `H.val v - 1 = ka` into `k + 1 - 1 = ka`
-      rw [hv_eq] at h_eq 
-      
+      rw [hv_eq] at h_eq
+
       -- Clean up the + 1 - 1
       have h_eq_k : k = ka := by
         calc
           k = k + 1 - 1 := by ring
           _ = ka := h_eq
-          
+
       -- Rewrite the goal and let omega finish it
       have h_contra : k.val % 2 = ka.val % 2 := by rw [h_eq_k]
       rw [hk_even, h_ka_odd] at h_contra
@@ -3206,16 +3206,16 @@ lemma matchable_arc_of_opposite_colors {m : ℕ} [NeZero (2 * m)] {M1 M2 : Finse
 
 /-- The topological partition of a cross-color chord: Two vertices split the ZMod circle
     into two strictly disjoint internal arcs, and their union covers the entire graph. -/
-lemma zmod_partition_of_chord {n : ℕ} [NeZero n] {M1 M2 : Finset (Sym2 V)} 
+lemma zmod_partition_of_chord {n : ℕ} [NeZero n] {M1 M2 : Finset (Sym2 V)}
     (H : HamiltonianZModEquiv M1 M2 n) (u v : V) (h_neq : u ≠ v) :
-    Disjoint (InternalVertices H u v) (InternalVertices H v u) ∧ 
+    Disjoint (InternalVertices H u v) (InternalVertices H v u) ∧
     Disjoint ({u, v} : Finset V) (InternalVertices H u v ∪ InternalVertices H v u) ∧
-    ({u, v} : Finset V) ∪ (InternalVertices H u v ∪ InternalVertices H v u) = Finset.univ := by 
+    ({u, v} : Finset V) ∪ (InternalVertices H u v ∪ InternalVertices H v u) = Finset.univ := by
 
   have h_n_pos : 0 < n := NeZero.pos n
   let ku := H.equiv u
   let kv := H.equiv v
-  
+
   -- We'll need to know the bounds of our ZMod integers for omega
   have vu := ZMod.val_lt ku
   have vv := ZMod.val_lt kv
@@ -3227,19 +3227,19 @@ lemma zmod_partition_of_chord {n : ℕ} [NeZero n] {M1 M2 : Finset (Sym2 V)}
     apply Finset.disjoint_left.mpr
     intro x hx_uv hx_vu
     simp only [InternalVertices, Finset.mem_filter, Finset.mem_univ, true_and] at hx_uv hx_vu
-    
+
     let kx := H.equiv x
     have vx := ZMod.val_lt kx
-    
+
     -- Force Lean to skip 'unfold' and directly evaluate 'Between' as its inequalities
     change 0 < zmodDist ku kx ∧ zmodDist ku kx < zmodDist ku kv at hx_uv
     change 0 < zmodDist kv kx ∧ zmodDist kv kx < zmodDist kv ku at hx_vu
-    
+
     have h_uv := zmodDist_val_eq h_n_pos ku kv
     have h_vu := zmodDist_val_eq h_n_pos kv ku
     have h_ux := zmodDist_val_eq h_n_pos ku kx
     have h_vx := zmodDist_val_eq h_n_pos kv kx
-    
+
     simp only [h_uv, h_vu, h_ux, h_vx] at hx_uv hx_vu ⊢
     clear h_uv h_vu h_ux h_vx
     split_ifs at hx_uv hx_vu ⊢ <;> omega
@@ -3248,7 +3248,7 @@ lemma zmod_partition_of_chord {n : ℕ} [NeZero n] {M1 M2 : Finset (Sym2 V)}
     apply Finset.disjoint_left.mpr
     intro x hx_bound hx_int
     simp only [InternalVertices, Finset.mem_insert, Finset.mem_singleton, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and] at hx_bound hx_int
-    
+
     rcases hx_bound with rfl | rfl
     · -- Subcase A: x = u (so H.equiv x is definitionally ku)
       rcases hx_int with h_uv_int | h_vu_int
@@ -3276,33 +3276,33 @@ lemma zmod_partition_of_chord {n : ℕ} [NeZero n] {M1 M2 : Finset (Sym2 V)}
     apply Finset.eq_univ_of_forall
     intro x
     simp only [InternalVertices, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton, Finset.mem_filter, Finset.mem_univ, true_and]
-    
+
     let kx := H.equiv x
     have vx := ZMod.val_lt kx
-    
+
     -- Map graph vertex equality to ZMod value equality using the bijection
     have h_eq_u : x = u ↔ kx.val = ku.val := by
       constructor
       · rintro rfl; rfl
       · intro h; exact Equiv.injective H.equiv (ZMod.val_injective n h)
-      
+
     have h_eq_v : x = v ↔ kx.val = kv.val := by
       constructor
       · rintro rfl; rfl
       · intro h; exact Equiv.injective H.equiv (ZMod.val_injective n h)
-      
+
     rw [h_eq_u, h_eq_v]
-    
+
     -- Bypass 'unfold' and explicitly write the expanded target for omega to bash
-    change (kx.val = ku.val ∨ kx.val = kv.val) ∨ 
-           (0 < zmodDist ku kx ∧ zmodDist ku kx < zmodDist ku kv) ∨ 
+    change (kx.val = ku.val ∨ kx.val = kv.val) ∨
+           (0 < zmodDist ku kx ∧ zmodDist ku kx < zmodDist ku kv) ∨
            (0 < zmodDist kv kx ∧ zmodDist kv kx < zmodDist kv ku)
-           
+
     have h_ux := zmodDist_val_eq h_n_pos ku kx
     have h_vx := zmodDist_val_eq h_n_pos kv kx
     have h_uv := zmodDist_val_eq h_n_pos ku kv
     have h_vu := zmodDist_val_eq h_n_pos kv ku
-    
+
     simp only [h_ux, h_vx, h_uv, h_vu]
     clear h_ux h_vx h_uv h_vu h_eq_u h_eq_v
     split_ifs <;> omega
@@ -3333,7 +3333,7 @@ lemma zmod_partition_four_arcs_edges {n : ℕ} [NeZero n] {M1 M2 : Finset (Sym2 
     have h_sub1 := internal_union_subset H a c b h_acb
     have h_sub2 := internal_union_subset H b d a h_bda
     have h_opp := disjoint_internal_opposite H a b
-    
+
     -- Prove the union of the two subsets is disjoint by routing through the parent hemispheres
     apply Finset.disjoint_left.mpr
     intro x hx1 hx2
@@ -3344,17 +3344,17 @@ lemma zmod_partition_four_arcs_edges {n : ℕ} [NeZero n] {M1 M2 : Finset (Sym2 
     have h_split_ab := internal_split_eq H a c b h_acb
     have h_split_ba := internal_split_eq H b d a h_bda
     rw [h_split_ab, h_split_ba]
-    
+
     -- Extract the global circle partition to link the hemispheres
     have h_a_neq_b := neq_of_between H a c b h_acb
     have h_part := zmod_partition_of_chord H a b h_a_neq_b
     have h_disj_ab_ba := h_part.1
-    
+
     have h_global_mem : ∀ x, x ∈ InternalVertices H a b ∨ x ∈ InternalVertices H b a ↔ x ≠ a ∧ x ≠ b := by
       intro x
       have h_univ := Finset.ext_iff.mp h_part.2.2 x
       simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton, Finset.mem_univ, iff_true] at h_univ
-      
+
       -- Feed the membership proof directly to let Lean infer 'x' automatically
       have h_disj : x = a ∨ x = b → ¬(x ∈ InternalVertices H a b ∨ x ∈ InternalVertices H b a) := by
         intro hx
@@ -3362,24 +3362,24 @@ lemma zmod_partition_four_arcs_edges {n : ℕ} [NeZero n] {M1 M2 : Finset (Sym2 
         have h_out := Finset.disjoint_left.mp h_part.2.1 h_in
         simp only [Finset.mem_union] at h_out
         exact h_out
-        
+
       tauto
-      
+
     -- Note where c and d physically live to prevent cross-over contradictions
     have hc_ab : c ∈ InternalVertices H a b := by simp only [InternalVertices, Finset.mem_filter, Finset.mem_univ, true_and]; exact h_acb
     have hd_ba : d ∈ InternalVertices H b a := by simp only [InternalVertices, Finset.mem_filter, Finset.mem_univ, true_and]; exact h_bda
-    
+
     -- Now bash the element-wise set theory!
     ext x
     simp only [Finset.mem_union, Finset.mem_sdiff, Finset.mem_singleton, Finset.mem_univ, true_and]
     have he1_mem : x ∈ edgeToFinset e1 ↔ x = a ∨ x = b := by rw [he1, mem_edgeToFinset_iff, Sym2.mem_iff]
     have he2_mem : x ∈ edgeToFinset e2 ↔ x = c ∨ x = d := by rw [he2, mem_edgeToFinset_iff, Sym2.mem_iff]
     rw [he1_mem, he2_mem]
-    
+
     -- Expose the global and disjoint facts without problematic named arguments
     have h_disj_x := Finset.disjoint_left.mp h_disj_ab_ba
     have h_global_x := h_global_mem x
-    
+
     -- Pure propositional boolean logic from here! No omega needed.
     constructor
     · -- LHS -> RHS
@@ -3456,11 +3456,11 @@ lemma matchable_interior_of_crossing_mono_chords {m : ℕ} [NeZero (2 * m)]
       · exact hS4_sub h4
 
     -- 4. Stitch the Perfect Matchings together using our Match Stitcher!
-    have h_partition := zmod_partition_four_arcs_edges H e1 e2 u1 v1 u2 v2 
+    have h_partition := zmod_partition_four_arcs_edges H e1 e2 u1 v1 u2 v2
       he1_eq he2_eq h_u1_u2_v1 h_v1_v2_u1
-      
+
     rcases h_partition with ⟨h_disj12, h_disj34, h_disj_halves, h_arcs_eq⟩
-    
+
     have h_pm12 := IsPerfectMatchingOn_union h_disj12 hS1_pm hS2_pm
     have h_pm34 := IsPerfectMatchingOn_union h_disj34 hS3_pm hS4_pm
     have h_pm_all := IsPerfectMatchingOn_union h_disj_halves h_pm12 h_pm34
@@ -3501,11 +3501,11 @@ lemma matchable_interior_of_crossing_mono_chords {m : ℕ} [NeZero (2 * m)]
 
     -- 4. Stitch the Perfect Matchings together using our Match Stitcher!
     have he2_flip := sym2_flip_eq e2 he2_eq
-    have h_partition := zmod_partition_four_arcs_edges H e1 e2 u1 v1 v2 u2 
+    have h_partition := zmod_partition_four_arcs_edges H e1 e2 u1 v1 v2 u2
       he1_eq he2_flip h_u1_v2_v1 h_v1_u2_u1
-      
+
     rcases h_partition with ⟨h_disj12, h_disj34, h_disj_halves, h_arcs_eq⟩
-    
+
     have h_pm12 := IsPerfectMatchingOn_union h_disj12 hS1_pm hS2_pm
     have h_pm34 := IsPerfectMatchingOn_union h_disj34 hS3_pm hS4_pm
     have h_pm_all := IsPerfectMatchingOn_union h_disj_halves h_pm12 h_pm34
@@ -3533,7 +3533,7 @@ lemma fourth_matching_of_short_cycle (M1 M2 M3 : Finset (Sym2 V))
   -- 1. Unpack the negation of the Hamiltonian property
   unfold isHamiltonian at h_not_ham
   push_neg at h_not_ham
-  
+
   -- We extract two vertices: 'a' (the start of a cycle) and 'b' (a vertex strictly outside a's cycle)
   rcases h_not_ham with ⟨a, b, h_not_cycle_a, h_not_cycle_M1a⟩
 
@@ -3557,10 +3557,10 @@ lemma fourth_matching_of_short_cycle (M1 M2 M3 : Finset (Sym2 V))
     have hb_in : b ∈ U := by
       rw [h_eq]
       exact Finset.mem_univ b
-      
+
     -- Add U, U_even, and U_odd directly to the simp list to unfold the `let` bindings!
     simp only [U, U_even, U_odd, Finset.mem_union, JumpOrbit, Finset.mem_filter, Finset.mem_univ, true_and] at hb_in
-    
+
     rcases hb_in with hb_even | hb_odd
     · exact h_not_cycle_a hb_even
     · exact h_not_cycle_M1a hb_odd
@@ -3574,9 +3574,9 @@ lemma fourth_matching_of_short_cycle (M1 M2 M3 : Finset (Sym2 V))
   have hS2_sub : S2 ⊆ M2 := Finset.filter_subset _ _
 
   -- 6. Hand the pieces over to our generic Surgery Lemma
-  apply fourth_matching_of_swappable_component M1 M2 M3 hM1 h_disj12 h_disj23 
+  apply fourth_matching_of_swappable_component M1 M2 M3 hM1 h_disj12 h_disj23
     U hU_nonempty hU_strict S1 S2 hS1_sub hS2_sub
-  
+
   · -- Prove S1 perfectly matches U using our closure lemma
     apply isPerfectMatchingOn_of_closed M1 hM1 U
     intro v hv
@@ -3592,17 +3592,17 @@ lemma fourth_matching_of_cross_color_chord (M1 M2 M3 : Finset (Sym2 V)) {m : ℕ
     (hV : Fintype.card V ≥ 6)
     (hM1 : IsPerfectMatching M1) (hM2 : IsPerfectMatching M2) (hM3 : IsPerfectMatching M3)
     (h_disj13 : Disjoint M1 M3) (h_disj23 : Disjoint M2 M3)
-    (H : HamiltonianZModEquiv M1 M2 (2 * m)) 
+    (H : HamiltonianZModEquiv M1 M2 (2 * m))
     (e_cross : Sym2 V) (he_in : e_cross ∈ M3) (h_cross_color : IsCrossColorChord H e_cross) :
     HasFourthMatching M1 M2 M3 := by
 
   -- 1. Unpack the chord into its two endpoints
   rcases h_cross_color with ⟨u, v, he_eq, h_diff_color⟩
-  
+
   -- Prove the endpoints are distinct (because M3 is a valid matching, it has no self-loops)
   have h_neq : u ≠ v := by
     intro h_eq_uv
-    have h_loop : Sym2.mk (u, u) ∈ M3 := by 
+    have h_loop : Sym2.mk (u, u) ∈ M3 := by
       -- Rewrite backward to replace 'v' with 'u', giving e_cross = Sym2.mk (u, u)
       rw [← h_eq_uv] at he_eq
       -- Now rwa perfectly produces Sym2.mk (u, u) ∈ M3 and matches the goal
@@ -3612,7 +3612,7 @@ lemma fourth_matching_of_cross_color_chord (M1 M2 M3 : Finset (Sym2 V)) {m : ℕ
   -- 2. Extract the topology of the circle split by this chord
   have h_part := zmod_partition_of_chord H u v h_neq
   rcases h_part with ⟨h_disj_arcs, h_disj_uv_arcs, h_univ_eq⟩
-  
+
   let Arc1 := InternalVertices H u v
   let Arc2 := InternalVertices H v u
 
@@ -3627,21 +3627,21 @@ lemma fourth_matching_of_cross_color_chord (M1 M2 M3 : Finset (Sym2 V)) {m : ℕ
 
   -- 5. Glue the two arcs together
   let S := S1 ∪ S2
-  have hS_pm : IsPerfectMatchingOn (Arc1 ∪ Arc2) S := 
+  have hS_pm : IsPerfectMatchingOn (Arc1 ∪ Arc2) S :=
     IsPerfectMatchingOn_union h_disj_arcs hS1_pm hS2_pm
-    
+
   -- 6. Match the chord endpoints
-  have h_edge_pm : IsPerfectMatchingOn {u, v} {e_cross} := 
+  have h_edge_pm : IsPerfectMatchingOn {u, v} {e_cross} :=
     isPerfectMatchingOn_edge e_cross u v he_eq h_neq
 
   -- 7. Glue the chord to the matched arcs to form M4
   let M4 := insert e_cross S
   have hM4_eq : M4 = {e_cross} ∪ S := rfl
-  
+
   have hM4_pmo : IsPerfectMatchingOn ({u, v} ∪ (Arc1 ∪ Arc2)) M4 := by
     rw [hM4_eq]
     exact IsPerfectMatchingOn_union h_disj_uv_arcs h_edge_pm hS_pm
-    
+
   -- Upgrade M4 to a global IsPerfectMatching because the vertices cover univ
   have hM4_pm : IsPerfectMatching M4 := by
     unfold IsPerfectMatching
@@ -3669,14 +3669,14 @@ lemma fourth_matching_of_cross_color_chord (M1 M2 M3 : Finset (Sym2 V)) {m : ℕ
     rcases he with h1 | h2
     · exact hS1_sub h1
     · exact hS2_sub h2
-    
+
   have h_distinct := fourth_matching_distinctness_single_chord M1 M2 M3 M4 hV hM4_pm h_disj13 h_disj23 e_cross he_in S hS_sub_12 rfl
 
   -- 10. Conclude
   use M4
 
 
-/-- CASE 2b: A crossing between a MonoColor 0 chord and a MonoColor 1 chord 
+/-- CASE 2b: A crossing between a MonoColor 0 chord and a MonoColor 1 chord
     perfectly matches the four internal arcs they create. -/
 lemma fourth_matching_of_crossing_mono_chords (M1 M2 M3 : Finset (Sym2 V)) {m : ℕ} [NeZero (2 * m)]
     (hV : Fintype.card V ≥ 6)
@@ -3686,15 +3686,15 @@ lemma fourth_matching_of_crossing_mono_chords (M1 M2 M3 : Finset (Sym2 V)) {m : 
     (e1 : Sym2 V) (he1 : e1 ∈ M3) (hv1 : IsMonoColor0Chord H e1)
     (e2 : Sym2 V) (he2 : e2 ∈ M3) (hv2 : IsMonoColor1Chord H e2)
     (h_cross : Crosses (H.equiv e1.out.1) (H.equiv e1.out.2) (H.equiv e2.out.1) (H.equiv e2.out.2)) :
-    HasFourthMatching M1 M2 M3 := by 
-    
+    HasFourthMatching M1 M2 M3 := by
+
   -- 1. Unpack the Even chord (e1) using native endpoints to match h_cross
   let u1 := e1.out.1
   let v1 := e1.out.2
   have he1_eq : e1 = Sym2.mk (u1, v1) := by
     let e_quot : Quotient (Sym2.Rel.setoid V) := e1
     exact (Quotient.out_eq e_quot).symm
-    
+
   have h_mono0_parts : (H.equiv u1).val % 2 = 0 ∧ (H.equiv v1).val % 2 = 0 := by
     rcases hv1 with ⟨u, v, h_eq, hu, hv⟩
     have h_mk : Sym2.mk (u1, v1) = Sym2.mk (u, v) := by rw [← he1_eq, h_eq]
@@ -3709,7 +3709,7 @@ lemma fourth_matching_of_crossing_mono_chords (M1 M2 M3 : Finset (Sym2 V)) {m : 
   have he2_eq : e2 = Sym2.mk (u2, v2) := by
     let e_quot : Quotient (Sym2.Rel.setoid V) := e2
     exact (Quotient.out_eq e_quot).symm
-    
+
   have h_mono1_parts : (H.equiv u2).val % 2 = 1 ∧ (H.equiv v2).val % 2 = 1 := by
     rcases hv2 with ⟨u, v, h_eq, hu, hv⟩
     have h_mk : Sym2.mk (u2, v2) = Sym2.mk (u, v) := by rw [← he2_eq, h_eq]
@@ -3745,7 +3745,7 @@ lemma fourth_matching_of_crossing_mono_chords (M1 M2 M3 : Finset (Sym2 V)) {m : 
     isPerfectMatchingOn_two_edges e1 e2 h_disj_e1_e2 h_loop1 h_loop2
 
   -- 6. Extract the topological matching for the four internal arcs
-  have h_interior := matchable_interior_of_crossing_mono_chords hM1 hM2 H e1 e2 u1 v1 u2 v2 
+  have h_interior := matchable_interior_of_crossing_mono_chords hM1 hM2 H e1 e2 u1 v1 u2 v2
     he1_eq he2_eq h_mono0_parts h_mono1_parts h_cross
   rcases h_interior with ⟨S, hS_sub, hS_pm⟩
 
@@ -3767,33 +3767,33 @@ lemma fourth_matching_of_crossing_mono_chords (M1 M2 M3 : Finset (Sym2 V)) {m : 
       exact Finset.mem_union_left _ he_12
 
   -- 9. Evaluate distinctness using our double-chord bound
-  have h_distinct := fourth_matching_distinctness_two_chords M1 M2 M3 M4 hV hM4_pm 
+  have h_distinct := fourth_matching_distinctness_two_chords M1 M2 M3 M4 hV hM4_pm
     h_disj13 h_disj23 e1 e2 he1 S hS_sub rfl
 
   -- 10. Conclude
   use M4
 
 omit [DecidableEq V] in
-/-- Extraction: If a Hamiltonian graph has no cross-color chords in M3, 
+/-- Extraction: If a Hamiltonian graph has no cross-color chords in M3,
     it MUST contain two crossing monochromatic chords of opposite colors. -/
 lemma exists_crossing_mono_chords_of_no_cross_color (M1 M2 M3 : Finset (Sym2 V)) {m : ℕ} [NeZero (2 * m)]
     (hV : Fintype.card V ≥ 6)
     (hM3 : IsPerfectMatching M3)
     (H : HamiltonianZModEquiv M1 M2 (2 * m))
     (h_no_cross_color : ∀ e ∈ M3, ¬ IsCrossColorChord H e) :
-    ∃ e1 ∈ M3, ∃ e2 ∈ M3, 
-      IsMonoColor0Chord H e1 ∧ 
-      IsMonoColor1Chord H e2 ∧ 
+    ∃ e1 ∈ M3, ∃ e2 ∈ M3,
+      IsMonoColor0Chord H e1 ∧
+      IsMonoColor1Chord H e2 ∧
       Crosses (H.equiv e1.out.1) (H.equiv e1.out.2) (H.equiv e2.out.1) (H.equiv e2.out.2) := by
 
   have h_m_ge_3 : m ≥ 3 := by
     have h1 := HamiltonianZModEquiv.hV H
     omega
-    
+
   -- 1. Construct the mapping bridge from `Sym2` into `ZMod` chords
   let toPair (e : Sym2 V) : ZMod (2 * m) × ZMod (2 * m) := (H.equiv e.out.1, H.equiv e.out.2)
   let chords := M3.image toPair
-  
+
   -- Prove the chords are purely monochromatic in the ZMod plane
   have h_no_cross_zmod : ∀ c ∈ chords, c.1.val % 2 = c.2.val % 2 := by
     intro c hc
@@ -3807,7 +3807,7 @@ lemma exists_crossing_mono_chords_of_no_cross_color (M1 M2 M3 : Finset (Sym2 V))
       let e_quot : Quotient (Sym2.Rel.setoid V) := e
       exact (Quotient.out_eq e_quot).symm
     exact h_not_cross e.out.1 e.out.2 h_out
-    
+
   -- Prove no chords loop
   have h_no_loops_zmod : ∀ c ∈ chords, c.1 ≠ c.2 := by
     intro c hc
@@ -3824,33 +3824,33 @@ lemma exists_crossing_mono_chords_of_no_cross_color (M1 M2 M3 : Finset (Sym2 V))
       rw [← h_out]
       exact he
     exact hM3.2.2 e.out.1 h_loop
-    
+
   -- Prove every vertex is touched by exactly one chord
   have h_match_zmod : ∀ x : ZMod (2 * m), ∃! c ∈ chords, x = c.1 ∨ x = c.2 := by
     intro x
     let v := H.equiv.symm x
     rcases hM3.1 v (Finset.mem_univ v) with ⟨e, ⟨he_in, hv_in⟩, he_uniq⟩
     have h_x_eq : x = H.equiv v := by simp [v]
-    
+
     have hv_cases : v = e.out.1 ∨ v = e.out.2 := by
       have h_out : e = Sym2.mk (e.out.1, e.out.2) := by
         let e_quot : Quotient (Sym2.Rel.setoid V) := e
         exact (Quotient.out_eq e_quot).symm
       rw [h_out, Sym2.mem_iff] at hv_in
       exact hv_in
-      
+
     have h_c_match : x = (toPair e).1 ∨ x = (toPair e).2 := by
       dsimp [toPair]
       rcases hv_cases with h_v1 | h_v2
       · left; rw [h_v1] at h_x_eq; exact h_x_eq
       · right; rw [h_v2] at h_x_eq; exact h_x_eq
-      
+
     refine ⟨toPair e, ⟨Finset.mem_image_of_mem toPair he_in, h_c_match⟩, ?_⟩
     rintro c ⟨hc_in, hx_c⟩
     rw [Finset.mem_image] at hc_in
     rcases hc_in with ⟨e', he'_in, rfl⟩
     dsimp [toPair] at hx_c ⊢
-    
+
     have hv_in_e' : v ∈ e' := by
       have h_out' : e' = Sym2.mk (e'.out.1, e'.out.2) := by
         let e_quot : Quotient (Sym2.Rel.setoid V) := e'
@@ -3859,18 +3859,18 @@ lemma exists_crossing_mono_chords_of_no_cross_color (M1 M2 M3 : Finset (Sym2 V))
       rcases hx_c with hx1 | hx2
       · left; apply Equiv.injective H.equiv; rw [← h_x_eq, hx1]
       · right; apply Equiv.injective H.equiv; rw [← h_x_eq, hx2]
-      
+
     have he'_eq_e : e' = e := he_uniq e' ⟨he'_in, hv_in_e'⟩
     rw [he'_eq_e]
 
   -- 2. Use the Pure ZMod Pigeonhole lemma
   obtain ⟨c1, hc1, c2, hc2, hc1_even, hc2_odd, h_cross⟩ :=
     mono_chords_force_crossing_zmod h_m_ge_3 chords h_no_cross_zmod h_no_loops_zmod h_match_zmod
-    
+
   rw [Finset.mem_image] at hc1 hc2
   rcases hc1 with ⟨e1, he1_in, rfl⟩
   rcases hc2 with ⟨e2, he2_in, rfl⟩
-  
+
   -- 3. Translate the ZMod chords back into formal MonoColor Sym2 chords
   have h_mono0 : IsMonoColor0Chord H e1 := by
     unfold IsMonoColor0Chord
@@ -3883,7 +3883,7 @@ lemma exists_crossing_mono_chords_of_no_cross_color (M1 M2 M3 : Finset (Sym2 V))
     dsimp [toPair] at h_same
     rw [← h_same]
     exact hc1_even
-    
+
   have h_mono1 : IsMonoColor1Chord H e2 := by
     unfold IsMonoColor1Chord
     use e2.out.1, e2.out.2
@@ -3916,28 +3916,28 @@ theorem cubic_graph_fourth_matching
     (h_disj13 : Disjoint M1 M3)
     (h_disj23 : Disjoint M2 M3) :
     HasFourthMatching M1 M2 M3 := by
-    
+
   by_cases h_ham : isHamiltonian M1 M2 hM1 hM2
-  
+
   · -- The graph is Hamiltonian. Pass through the airlock to ZMod.
     obtain ⟨m, h_ne, ⟨H⟩⟩ := single_orbit_implies_zmod_equiv M1 M2 hV hM1 hM2 h_ham
-    
+
     by_cases h_cross_color : ∃ e ∈ M3, IsCrossColorChord H e
-    
-    · -- CASE 2a: We have a cross-color chord. 
+
+    · -- CASE 2a: We have a cross-color chord.
       rcases h_cross_color with ⟨e_cross, he_in, h_proof⟩
       exact fourth_matching_of_cross_color_chord M1 M2 M3 hV hM1 hM2 hM3 h_disj13 h_disj23 H e_cross he_in h_proof
-      
+
     · -- CASE 2b: We have purely monochromatic chords.
       push_neg at h_cross_color
-      
+
       -- Delegate the heavy ZMod mapping and Pigeonhole extraction to our helper
-      obtain ⟨e1, he1_in, e2, he2_in, h_mono0, h_mono1, h_cross⟩ := 
+      obtain ⟨e1, he1_in, e2, he2_in, h_mono0, h_mono1, h_cross⟩ :=
         exists_crossing_mono_chords_of_no_cross_color M1 M2 M3 hV hM3 H h_cross_color
-        
+
       -- Route directly to Lemma 2b using the extracted chords
       exact fourth_matching_of_crossing_mono_chords M1 M2 M3 hV hM1 hM2 hM3 h_disj13 h_disj23 H e1 he1_in h_mono0 e2 he2_in h_mono1 h_cross
 
-  · -- CASE 1: The graph is not Hamiltonian. 
+  · -- CASE 1: The graph is not Hamiltonian.
     exact fourth_matching_of_short_cycle M1 M2 M3 hM1 hM2 h_disj12 h_disj23 h_ham
 
