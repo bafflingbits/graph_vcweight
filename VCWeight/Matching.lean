@@ -3,6 +3,8 @@
   Perfect matching definitions and the perfect matching amplitude W.
 -/
 import VCWeight.Basic
+import Mathlib.Analysis.CStarAlgebra.Classes
+import Mathlib.Data.Finset.Sym
 
 open scoped BigOperators
 open Classical

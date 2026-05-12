@@ -4,7 +4,10 @@
   Based on Section 1 of "Generalized Syzygies and z-Color Rotations
   in Vertex Coloring Weight Polynomials".
 -/
-import Mathlib
+import Mathlib.Data.Complex.Basic
+import Mathlib.Data.Sym.Sym2
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+
 
 open scoped BigOperators
 open Classical

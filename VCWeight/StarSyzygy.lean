@@ -7,6 +7,8 @@
 -/
 import VCWeight.Monochromatic
 import VCWeight.EdgeSubgraph
+import Mathlib.Tactic.LinearCombination'
+
 
 -- quiet linter for now
 set_option linter.unusedSimpArgs false

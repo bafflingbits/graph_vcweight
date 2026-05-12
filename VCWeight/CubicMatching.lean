@@ -1,15 +1,7 @@
 
-import Mathlib.Data.Fintype.Card
-import Mathlib.Data.Sym.Sym2
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Data.Finset.Basic
-import Mathlib.Data.Finset.Card
-import Mathlib.GroupTheory.Perm.Basic
-import Mathlib.GroupTheory.Perm.Cycle.Basic
-import Mathlib.Logic.Relation
-import Mathlib.Algebra.NeZero
-
 import VCWeight.Matching
+import Mathlib.Data.ZMod.Basic
+import Mathlib.GroupTheory.Perm.Cycle.Factors
 
 open scoped BigOperators
 open Classical

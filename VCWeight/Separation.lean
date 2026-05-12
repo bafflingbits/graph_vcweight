@@ -5,6 +5,8 @@
   Monochromatic Graphs" (nsyz_pass1.tex).
 -/
 import VCWeight.StarSyzygy
+import Mathlib.GroupTheory.CosetCover
+import Mathlib.Analysis.Complex.Polynomial.Basic
 
 
 -- quiet linter for now
