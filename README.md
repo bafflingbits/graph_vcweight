@@ -15,18 +15,23 @@ Update PATH accordingly, binaries are in lean-4.28.0-linux/bin
 export PATH=$PATH:$PWD/lean-4.28.0-linux/bin
 ```
 
+(Optional) Skip building mathlib and use pre-compiled files
+```
+lake exe cache get
+```
+
 # build / verify proof
 
 lake build
 
-# Note on process
 
-Unfortunately, I cannot program in Lean. I can read most definitions and lemma statements.
-But that is about it. So the horrible code is due to this being vibe coded with lots of
+# Note on design process
+
+Unfortunately, I cannot program in Lean. I can read most definitions and lemma statements,
+but that is about it. So the horrible code is due to this being vibe coded with lots of
 re-architecting, backtracking, and patience.
 
-Toolkit defs/lemma "architecture" created with a lot of discussion and iteration with Gemini Pro
-(and sometimes
+Toolkit defs/lemma "architecture" created with a lot of discussion and iteration with Gemini Pro.
 Similarly with stubbing out lemmas, and then filling them in.
 
 Last sets of lemmas filled out by Aristotle through multiple sessions.

@@ -61,9 +61,13 @@ lake exe shake ModuleName.FileName
 lake exe shake --fix ModuleName.FileName
 
 Annoyingly this does not always work. For example it made BigOperators fail,
-and I had to manually add "import Mathlib.Algebra.BigOperators.Basic".
-But it is still helpful.
+and I had to manually add "import Mathlib.Algebra.BigOperators.Group.Finset.Basic".
+I've also see it delete comment blocks for the imports.
+So it can be helpful, but maybe better to just analyze and update yourself.
+(Or update, get useful changes, restore and manually paste the desired changes.)
+
 
 # remove trailing whitespace
 find . -name "*.lean" -type f -exec sed -i 's/[[:space:]]*$//' {} +
+
 
