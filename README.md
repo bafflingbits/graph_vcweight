@@ -1,9 +1,11 @@
 
-# informal proofs
+# Formalized proofs of Quantum-State Graph properties
+
+## informal proofs
 
 See .tex filed in doc/ for initial informal proofs.
 
-# install lean v4.28.0
+## install lean v4.28.0
 
 ```
 wget https://github.com/leanprover/lean4/releases/download/v4.28.0/lean-4.28.0-linux.zip
@@ -20,12 +22,12 @@ export PATH=$PATH:$PWD/lean-4.28.0-linux/bin
 lake exe cache get
 ```
 
-# build / verify proof
+## build / verify proof
 
 lake build
 
 
-# Note on design process
+## Note on design process
 
 Unfortunately, I cannot program in Lean. I can read most definitions and lemma statements,
 but that is about it. So the horrible code is due to this being vibe coded with lots of
