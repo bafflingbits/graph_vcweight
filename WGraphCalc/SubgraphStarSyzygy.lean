@@ -1,0 +1,339 @@
+import WGraphCalc.Basic
+import WGraphCalc.PerfectMatching
+import WGraphCalc.StarSyzygy
+import WGraphCalc.AlternatingPath
+
+
+/-!
+# Generalized Subgraph-Star Syzygy Blueprint
+
+This file contains the formalized statements, data objects, and proof stubs for
+Theorem 6.3 (Generalized Subgraph-Star Syzygy). It follows a 5-phase decoupled
+architecture designed to isolate geometric path surgery from commutative ring evaluations.
+-/
+
+open Classical
+open Finset Sym2
+open scoped BigOperators
+open PerfectMatchingSum
+
+variable {V C R S : Type*} [DecidableEq V] [Fintype V] [LinearOrder V]
+  [DecidableEq C] [Fintype C] [CommRing R] [CommRing S]
+
+-- ============================================================================
+-- Phase 1: Base Algebra and Extended Generators
+-- ============================================================================
+
+/-- Extended T-edge evaluates all alternative color choices across the edge.
+Lifts the variables into the target commutative ring S via the homomorphism ι. -/
+noncomputable def extendedT (G : VCGraph V C R) (ι : R →+* S)
+    (vars : SyzygyVars V C S) (x : V → C) (e : Sym2 V) : S :=
+  Sym2.lift ⟨
+    fun u v =>
+      ∑ a ∈ Finset.univ.filter (· ≠ x u),
+        ∑ b ∈ Finset.univ.filter (· ≠ x v),
+          vars.lam u (x u) a * vars.lam v (x v) b * ι (G.w u v a b),
+    by
+      intro u v
+      convert sum_comm using 1;
+      exact Finset.sum_congr rfl fun i hi => Finset.sum_congr rfl fun j hj => by rw [ G.symm ] ; ring;
+  ⟩ e
+
+/-- The extended subgraph amplitude W^T(U, x) over all perfect matchings on U. -/
+noncomputable def W_T (G : VCGraph V C R) (ι : R →+* S)
+    (vars : SyzygyVars V C S) (U : Finset V) (x : V → C) : S :=
+  ∑ M ∈ PM U, ∏ e ∈ M, extendedT G ι vars x e
+
+/-- The polynomial generator f_{2k}(x) for the Generalized Subgraph-Star Syzygy. -/
+noncomputable def f_subgraph_star (G : VCGraph V C R) (ι : R →+* S)
+    (vars : SyzygyVars V C S) (s : V) (k : ℕ) (x : V → C) : S :=
+  let N := Finset.univ.erase s
+  vars.z (x s) * ∑ U ∈ N.powerset.filter (fun U => U.card = 2 * k),
+    W_T G ι vars U x * ∏ v ∈ N \ U, extendedR G ι vars s v x
+
+
+-- ============================================================================
+-- Phase 2: The Geometric Alternating Path Engine
+-- (Strictly topological: no colors, no rings, no weights)
+-- ============================================================================
+
+-- implemented in AlternatingPath.lean
+
+-- ============================================================================
+-- Phase 3: The Decoupled State Architecture
+-- ============================================================================
+
+/-- Pure data structure representing a single algebraic term in the expansion. -/
+structure TermData (V C : Type*) [DecidableEq V] [Fintype V] [LinearOrder V]
+    [DecidableEq C] [Fintype C] (s : V) where
+  -- Geometric Data
+  U : Finset V
+  M_U : Finset (Sym2 V)
+  t : V
+  M_V : Finset (Sym2 V)
+
+  -- Coloring Data
+  x : V → C
+  -- The alternative choices y(v). We use a total function over all V.
+  y : V → C
+  -- The anchor choices d_v. We use a total function over all V.
+  d : V → C
+
+  -- A bundled path: a list 'val', and a proof 'property' that it has no duplicates
+  -- This technically is redundant data given the above, but is convenient to have explicitly
+  P : { l : List V // l.Nodup }
+
+/-- Asserts that the TermData represents a unique alternating path. -/
+def DefinesAlternatingPath {s : V} (tau : TermData V C s) : Prop :=
+  AlternatingPath tau.M_U tau.M_V tau.P.val ∧
+  ∃ (h_nonempty : tau.P.val ≠ []),
+    tau.P.val.head h_nonempty = tau.t ∧
+    tau.P.val.getLast h_nonempty ∈ (Finset.univ.erase s) \ tau.U ∧
+    Odd tau.P.val.length
+
+/-- Asserts that the TermData instance obeys all constraints of the expansion. -/
+def IsValidTerm {s : V} (tau : TermData V C s) (k : ℕ) : Prop :=
+  -- Geometric Constraints
+  tau.U ⊆ Finset.univ.erase s ∧
+  tau.U.card = 2 * k ∧
+  tau.t ∈ tau.U ∧
+  tau.M_U ∈ PM tau.U ∧
+  tau.M_V ∈ PM ((Finset.univ.erase s).erase tau.t) ∧
+
+  -- Localized Disjointness Constraint (Replacing global disjointness!)
+  Disjoint (tau.M_U ∩ pathEdges tau.P.val) (tau.M_V ∩ pathEdges tau.P.val) ∧
+
+  -- The Bundled Path Witness Constraint
+  DefinesAlternatingPath tau ∧
+
+  -- Coloring Constraints (Enforcing the inequality conditions)
+  (∀ u ∈ tau.U, tau.y u ≠ tau.x u) ∧
+  (∀ v ∈ (Finset.univ.erase s) \ tau.U, tau.y v ≠ tau.x v) ∧
+
+  -- Cardinality / Default State Constraints
+  (tau.y s = tau.x s) ∧
+  (tau.d s = tau.x s) ∧
+  (∀ u ∈ tau.U, tau.d u = tau.x s)
+
+-- Because TermData is composed entirely of Fintypes, it is a Fintype.
+noncomputable instance {s : V} : Fintype (TermData V C s) :=
+  Fintype.ofEquiv
+    (Finset V × Finset (Sym2 V) × V × Finset (Sym2 V) × (V → C) × (V → C) × (V → C) × { l : List V // l.Nodup })
+    { toFun := fun ⟨U, M_U, t, M_V, x, y, d, P⟩ => { U := U, M_U := M_U, t := t, M_V := M_V, x := x, y := y, d := d, P := P }
+      invFun := fun tau => ⟨tau.U, tau.M_U, tau.t, tau.M_V, tau.x, tau.y, tau.d, tau.P⟩
+      left_inv := fun ⟨_, _, _, _, _, _, _, _⟩ => rfl
+      right_inv := fun ⟨_, _, _, _, _, _, _, _⟩ => rfl }
+
+/-- The complete filtered set of valid configurations. -/
+noncomputable def ValidTerms (s : V) (k : ℕ) : Finset (TermData V C s) :=
+  (Finset.univ : Finset (TermData V C s)).filter (fun tau => IsValidTerm tau k)
+
+
+-- ============================================================================
+-- Phase 4: The Involution and Algebraic Evaluation
+-- ============================================================================
+
+/-- The Involution mapping Φ(τ) = τ'. Applies the path surgery and color swaps.
+
+The key operations are:
+1. Swap t ↔ v_star in U
+2. Take symmetric difference of matchings with path edges
+3. Reverse the path
+4. Swap x and y along the path, with x(s) updated to d(v_star)
+5. Adjust d to maintain validity constraints -/
+noncomputable def Phi_Term {s : V} (tau : TermData V C s) (k : ℕ)
+    (h : IsValidTerm tau k) : TermData V C s :=
+  have h_path : DefinesAlternatingPath tau := h.2.2.2.2.2.2.1
+  have h_nonempty : tau.P.val ≠ [] := h_path.2.choose
+  let v_star := tau.P.val.getLast h_nonempty
+  { U := insert v_star (tau.U.erase tau.t)
+    t := v_star
+    M_U := swapPathEdges tau.M_U tau.P.val
+    M_V := swapPathEdges tau.M_V tau.P.val
+    x := fun v =>
+      if v = s then tau.d v_star
+      else if v ∈ tau.P.val.toFinset then tau.y v
+      else tau.x v
+    y := fun v =>
+      if v ∈ tau.P.val.toFinset then tau.x v
+      else if v = s then tau.d v_star
+      else tau.y v
+    d := fun v =>
+      if v = tau.t then tau.x s
+      else if v = v_star then tau.d tau.t
+      else if v = s then tau.d v_star
+      else tau.d v
+    P := ⟨tau.P.val.reverse, List.nodup_reverse.mpr tau.P.property⟩ }
+
+/-- Explicit calculation of the algebraic weight of a TermData configuration.
+
+The evaluation factors into:
+1. Global Z-variables: z(d(t)) · z(x(s)) · ∏_{v ∈ N\U} z(d(v))
+2. T-edge (M_U) contribution: ∏_{e ∈ M_U} λ_u · λ_v · w(u,v,y(u),y(v))
+3. R-edge (N\U) contribution: ∏_{v ∈ N\U} λ_v · w(s,v,d(v),y(v))
+4. M_V matching weights: ∏_{e ∈ M_V} w(u,v,x(u),x(v)) -/
+noncomputable def evalTerm {s : V} (tau : TermData V C s)
+    (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S) : S :=
+  let N := Finset.univ.erase s
+  -- 1. Z-variable contributions
+  (vars.z (tau.d tau.t) * vars.z (tau.x s)) *
+  (∏ v ∈ N \ tau.U, vars.z (tau.d v)) *
+  -- 2. T-edge (M_U): Lambda factors and edge weights with y-coloring
+  (∏ e ∈ tau.M_U, Sym2.lift ⟨
+    fun u v => vars.lam u (tau.x u) (tau.y u) * vars.lam v (tau.x v) (tau.y v) *
+      ι (G.w u v (tau.y u) (tau.y v)),
+    by intro u v; simp only; rw [G.symm]; ring⟩ e) *
+  -- 3. R-edge (N\U): Lambda factors and edge weights from anchor
+  (∏ v ∈ N \ tau.U, vars.lam v (tau.x v) (tau.y v) * ι (G.w s v (tau.d v) (tau.y v))) *
+  -- 4. M_V matching weights with x-coloring
+  (∏ e ∈ tau.M_V, ι (evalEdge G tau.x e))
+
+/- The Pillar Lemmas for Finset.sum_involution -/
+
+/-- Pillar 1: The involution preserves the term's validity. -/
+lemma Phi_Term_valid {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k) :
+    IsValidTerm (Phi_Term tau k h) k := by
+  sorry
+
+/-
+Pillar 2: The transformation is a strict involution.
+-/
+lemma Phi_Term_involutive {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k) :
+    Phi_Term (Phi_Term tau k h) k (Phi_Term_valid tau k h) = tau := by
+  revert h;
+  intro h
+  obtain ⟨hU, hM_U, ht, hM_V, hx, hy, hd, hP⟩ := h;
+  obtain ⟨hP1, hP2, hP3, hP4, hP5⟩ := hd
+  generalize_proofs at *;
+  unfold Phi_Term at *; simp_all +decide ;
+  congr! 1;
+  · convert swapPathEdges_involutive tau.M_U tau.P.val using 1;
+    unfold swapPathEdges; simp +decide [ pathEdges_reverse ] ;
+  · convert swapPathEdges_involutive tau.M_V tau.P.val using 1;
+    unfold swapPathEdges; simp +decide [ pathEdges_reverse ] ;
+  · grind;
+  · grind +locals;
+  · grind
+
+/-
+Pillar 3: The transformation has no fixed points.
+-/
+lemma Phi_Term_fixed_point_free {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k) :
+    Phi_Term tau k h ≠ tau := by
+  grind +locals
+
+/-
+The Z-variable product is invariant under the involution.
+-/
+lemma evalTerm_z_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k)
+    (vars : SyzygyVars V C S) :
+    let tau' := Phi_Term tau k h
+    let N := Finset.univ.erase s
+    (vars.z (tau'.d tau'.t) * vars.z (tau'.x s)) * (∏ v ∈ N \ tau'.U, vars.z (tau'.d v)) =
+    (vars.z (tau.d tau.t) * vars.z (tau.x s)) * (∏ v ∈ N \ tau.U, vars.z (tau.d v)) := by
+  rcases h with ⟨hU, hcard, ht, hMU, hMV, hdisj, hpath, hy, hd⟩;
+  rcases hpath with ⟨hpath₁, hpath₂⟩;
+  rcases hpath₂ with ⟨ h_nonempty, ht, hv_star, h_odd ⟩;
+  simp +decide [ Phi_Term ];
+  rw [ show ( Finset.univ.erase s \ insert ( ( tau.P : List V ).getLast h_nonempty ) ( tau.U.erase tau.t ) ) = ( Finset.univ.erase s \ tau.U ) \ { ( tau.P : List V ).getLast h_nonempty } ∪ { tau.t } from ?_, Finset.prod_union ] <;> norm_num;
+  · rw [ Finset.prod_eq_prod_diff_singleton_mul hv_star ];
+    rw [ Finset.prod_congr rfl ];
+    rotate_right;
+    use fun v => vars.z ( tau.d v );
+    · grind;
+    · grind;
+  · grind;
+  · grind
+
+/-- The weight products (graph weights) are invariant under the involution. -/
+lemma evalTerm_weights_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k)
+    (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S) :
+    let tau' := Phi_Term tau k h
+    let N := Finset.univ.erase s
+    (∏ e ∈ tau'.M_U, Sym2.lift ⟨fun u v =>
+      ι (G.w u v (tau'.y u) (tau'.y v)), by intro u v; simp only; rw [G.symm]⟩ e) *
+    (∏ v ∈ N \ tau'.U, ι (G.w s v (tau'.d v) (tau'.y v))) *
+    (∏ e ∈ tau'.M_V, ι (evalEdge G tau'.x e)) =
+    (∏ e ∈ tau.M_U, Sym2.lift ⟨fun u v =>
+      ι (G.w u v (tau.y u) (tau.y v)), by intro u v; simp only; rw [G.symm]⟩ e) *
+    (∏ v ∈ N \ tau.U, ι (G.w s v (tau.d v) (tau.y v))) *
+    (∏ e ∈ tau.M_V, ι (evalEdge G tau.x e)) := by
+  sorry
+
+/-- The Lambda product picks up a factor of -1 under the involution.
+    This is the heart of the cancellation: each path vertex contributes a -1 from
+    lam_antisymm, and there are an odd number of path vertices. -/
+lemma evalTerm_lambda_sign_flip {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k)
+    (vars : SyzygyVars V C S) :
+    let tau' := Phi_Term tau k h
+    let N := Finset.univ.erase s
+    (∏ e ∈ tau'.M_U, Sym2.lift ⟨fun u v =>
+      vars.lam u (tau'.x u) (tau'.y u) * vars.lam v (tau'.x v) (tau'.y v),
+      by intro u v; ring⟩ e) *
+    (∏ v ∈ N \ tau'.U, vars.lam v (tau'.x v) (tau'.y v)) =
+    - ((∏ e ∈ tau.M_U, Sym2.lift ⟨fun u v =>
+      vars.lam u (tau.x u) (tau.y u) * vars.lam v (tau.x v) (tau.y v),
+      by intro u v; ring⟩ e) *
+    (∏ v ∈ N \ tau.U, vars.lam v (tau.x v) (tau.y v))) := by
+  sorry
+
+/-
+Pillar 4: The involution perfectly negates the algebraic weight.
+This relies heavily on the odd length of the path generating a (-1) from lam_antisymm.
+-/
+lemma Phi_Term_cancels {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k)
+    (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S) :
+    evalTerm (Phi_Term tau k h) G ι vars = - (evalTerm tau G ι vars) := by
+  sorry
+
+-- ============================================================================
+-- Phase 5: The Expansion Bridge & Master Theorem
+-- ============================================================================
+
+/-- The Master Expansion Bridge.
+Proves that expanding W(x) and applying Subset Column Collapse to the t ∉ U targets
+leaves a summation that exactly matches the flat sum over ValidTerms. -/
+lemma master_expansion_eq_valid_term_sum
+    (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S)
+    (s : V) (k : ℕ) :
+    (∑ x : V → C, f_subgraph_star G ι vars s k x * ι (W G Finset.univ x)) =
+    ∑ tau ∈ ValidTerms s k, evalTerm tau G ι vars := by
+  sorry
+
+/--
+  Theorem 6.3 (Generalized Subgraph-Star Syzygy).
+  The summation of the polynomial generator f_{2k}(x) against W(x) identically vanishes.
+-/
+theorem generalized_subgraph_star_syzygy
+    (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S)
+    (s : V) (k : ℕ) :
+    ∑ x : V → C, f_subgraph_star G ι vars s k x * ι (W G Finset.univ x) = 0 := by
+  -- 1. Bridge from the polynomials to the discrete ValidTerm space
+  rw [master_expansion_eq_valid_term_sum G ι vars s k]
+
+  -- 2. Execute the involution via Mathlib's sum_involution!
+  have mem_valid : ∀ tau, tau ∈ ValidTerms s k ↔ tau ∈ (Finset.univ : Finset (TermData V C s)) ∧ IsValidTerm tau k := by
+    intro tau; simp [ValidTerms]
+  refine Finset.sum_involution
+    (fun tau h_mem => Phi_Term tau k ((mem_valid tau).mp h_mem).2) ?_ ?_ ?_ ?_
+
+  · -- Sum cancels (Pillar 4)
+    intro tau h_mem
+    have h_valid := ((mem_valid tau).mp h_mem).2
+    rw [Phi_Term_cancels tau k h_valid G ι vars]
+    ring
+
+  · -- No fixed points (Pillar 3)
+    intro tau h_mem _
+    exact Phi_Term_fixed_point_free tau k ((mem_valid tau).mp h_mem).2
+
+  · -- Image is valid (Pillar 1)
+    intro tau h_mem
+    rw [mem_valid]
+    exact ⟨Finset.mem_univ _, Phi_Term_valid tau k ((mem_valid tau).mp h_mem).2⟩
+
+  · -- Is an involution (Pillar 2)
+    intro tau h_mem
+    exact Phi_Term_involutive tau k ((mem_valid tau).mp h_mem).2
+
+
