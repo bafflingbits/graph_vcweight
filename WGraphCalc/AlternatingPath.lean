@@ -7,7 +7,7 @@ open Classical
 open Finset Sym2
 open PerfectMatchingSum
 
-variable {V : Type*} [DecidableEq V] [Fintype V] [LinearOrder V]
+variable {V : Type*} [DecidableEq V]
 
 
 -- ============================================================================
@@ -34,7 +34,6 @@ def swapPathEdges (M : Finset (Sym2 V)) (P : List V) : Finset (Sym2 V) :=
   (M \ pathEdges P) ∪ (pathEdges P \ M)
 
 
-omit [Fintype V] [LinearOrder V] in
 /--
 Path edges of a reversed list equal path edges of the original list.
     This holds because Sym2 is unordered: s(u,v) = s(v,u).
@@ -50,7 +49,6 @@ lemma pathEdges_reverse (P : List V) : pathEdges P.reverse = pathEdges P := by
     · grind;
   grind +splitIndPred
 
-omit [Fintype V] [LinearOrder V] in
 /-
 Symmetric difference is involutive: (M ⊕ E) ⊕ E = M.
 -/
@@ -59,13 +57,12 @@ lemma swapPathEdges_involutive (M : Finset (Sym2 V)) (P : List V) :
   unfold swapPathEdges;
   grind +splitImp
 
-omit [Fintype V] [LinearOrder V] in
 /-- Membership in a reversed list is equivalent to membership in the original. -/
 lemma mem_reverse_toFinset (P : List V) :
     P.reverse.toFinset = P.toFinset := by
   ext v; simp
 
-omit [DecidableEq V] [Fintype V] [LinearOrder V] in
+omit [DecidableEq V] in
 /-
 getLast of a reversed nonempty list equals head of the original list.
 -/
@@ -73,7 +70,7 @@ lemma getLast_reverse_eq_head (P : List V) (h : P ≠ []) :
     P.reverse.getLast (by simp [h]) = P.head h := by
   grind +splitImp
 
-omit [DecidableEq V] [Fintype V] [LinearOrder V] in
+omit [DecidableEq V] in
 /-
 head of a reversed nonempty list equals getLast of the original list.
 -/
@@ -81,7 +78,6 @@ lemma head_reverse_eq_getLast (P : List V) (h : P ≠ []) :
     P.reverse.head (by simp [h]) = P.getLast h := by
   grind
 
-omit [Fintype V] [LinearOrder V] in
 /-
 All edges in an alternating path belong to one of the two matchings.
 -/
@@ -94,7 +90,7 @@ lemma alternatingPath_edges_mem {M1 M2 : Finset (Sym2 V)} {P : List V}
     cases h;
     exact ⟨ Or.inl ‹_›, fun e he => Or.symm ( ih ‹_› e he ) ⟩
 
-omit [DecidableEq V] [Fintype V] [LinearOrder V] in
+omit [DecidableEq V] in
 /-
 The first edge of an alternating path belongs to M1.
 -/
@@ -103,21 +99,19 @@ lemma alternatingPath_first_edge {M1 M2 : Finset (Sym2 V)} {u v : V} {vs : List 
     s(u, v) ∈ M1 := by
   cases h ; tauto
 
-omit [LinearOrder V] in
 /-
 Vertices on an alternating path from M1 starting at a vertex in U
     (where M1 is a perfect matching on U) are in U, except possibly the last vertex
     when the path has odd length. More precisely, for an alternating path P for M_U, M_V
     where M_U ∈ PM(U), all M_U edge endpoints are in U.
 -/
-lemma alternatingPath_M1_vertices_in_U {M1 : Finset (Sym2 V)} {P : List V} {U : Finset V}
-    (h_M1 : M1 ∈ PM U) :
+lemma alternatingPath_M1_vertices_in_U [Fintype V] {M1 : Finset (Sym2 V)} {P : List V}
+    {U : Finset V} (h_M1 : M1 ∈ PM U) :
     ∀ e ∈ pathEdges P, e ∈ M1 → ∀ v, v ∈ e → v ∈ U := by
   intro e he hM1 v hv;
   exact (by simpa using (Finset.mem_filter.mp h_M1).2.2.1 e hM1 v hv)
 
 
-omit [Fintype V] [LinearOrder V] in
 /-- Master Snoc Helper: Because the `step` constructor swaps M1 and M2,
     we MUST prove the Odd and Even parity cases simultaneously.
     We generalize the list L to `P ++ [v]` to allow induction on h_alt. -/
@@ -194,7 +188,6 @@ lemma alternatingPath_snoc_helper {M1 M2 : Finset (Sym2 V)} {L : List V}
       rw [h_tail_eq] at h_tail
       exact AlternatingPath.step M1' M2' x y (ys ++ [u]) he h_tail
 
-omit [Fintype V] [LinearOrder V] in
 /-- Appending an edge to an Odd-length alternating path.
     Since it starts with M1, and has odd length (e.g., 1, 3, 5 vertices, meaning 0, 2, 4 edges),
     the NEXT edge must be drawn from M1. -/
@@ -204,7 +197,6 @@ lemma alternatingPath_snoc_odd (M1 M2 : Finset (Sym2 V)) (P : List V) (v u : V)
     AlternatingPath M1 M2 ((P ++ [v]) ++ [u]) := by
   exact (alternatingPath_snoc_helper h_alt).1 P v rfl u h_odd he
 
-omit [Fintype V] [LinearOrder V] in
 /-- Appending an edge to an Even-length alternating path.
     Since it starts with M1, and has even length (e.g., 2, 4 vertices, meaning 1, 3 edges),
     the NEXT edge must be drawn from M2. -/
@@ -214,7 +206,6 @@ lemma alternatingPath_snoc_even (M1 M2 : Finset (Sym2 V)) (P : List V) (v u : V)
     AlternatingPath M1 M2 ((P ++ [v]) ++ [u]) := by
   exact (alternatingPath_snoc_helper h_alt).2 P v rfl u h_even he
 
-omit [Fintype V] [LinearOrder V] in
 /-- Master Reverse Helper: Because the `step` constructor swaps M1 and M2,
     we MUST prove the Odd and Even parity cases simultaneously so the
     induction hypothesis has the correct matching order for the tail. -/
@@ -291,7 +282,6 @@ lemma alternatingPath_reverse_helper {M1 M2 : Finset (Sym2 V)} (P : List V)
       rw [List.reverse_cons, List.reverse_cons]
       exact h_snoc
 
-omit [Fintype V] [LinearOrder V] in
 /-- Reversing an alternating path swaps the starting matching.
     If P alternates M1 then M2, and has odd length, reversing it starts with M2. -/
 lemma alternatingPath_reverse (M1 M2 : Finset (Sym2 V)) (P : List V)
@@ -300,7 +290,6 @@ lemma alternatingPath_reverse (M1 M2 : Finset (Sym2 V)) (P : List V)
   exact (alternatingPath_reverse_helper P h_alt).1 h_odd
 
 
-omit [Fintype V] [LinearOrder V] in
 /-- Helper: Appending two vertices to the back of a path adds exactly one new edge.
     We use `rfl` binding tricks to force Lean to evaluate the definition without
     relying on finicky `simp` reductions. -/
@@ -326,7 +315,6 @@ lemma pathEdges_concat (x y : V) : ∀ vs : List V,
   tauto
 
 
-omit [Fintype V] [LinearOrder V] in
 /-- Surgery Lemma 1.5: Reversing the path does not change the geometric symmetric difference. -/
 lemma swapPathEdges_reverse (M : Finset (Sym2 V)) (P : List V) :
     swapPathEdges M P.reverse = swapPathEdges M P := by
@@ -335,7 +323,6 @@ lemma swapPathEdges_reverse (M : Finset (Sym2 V)) (P : List V) :
   rw [ pathEdges_reverse ]
 
 
-omit [Fintype V] [LinearOrder V] in
 /-- Helper 1: If the edge is in M, the degree of its endpoints increases by 1. -/
 lemma deg_insert_mem {M E : Finset (Sym2 V)} {u v x : V}
     (hM : Sym2.mk (u, v) ∈ M)
@@ -386,7 +373,6 @@ lemma deg_insert_mem {M E : Finset (Sym2 V)} {u v x : V}
   -- Let simp apply the cardinality rules automatically using the non-membership proof!
   simp [h_not_in]
 
-omit [Fintype V] [LinearOrder V] in
 /-- Helper 2: For any vertex not in the new edge, its degree is unchanged. -/
 lemma deg_insert_not_mem_x {M E : Finset (Sym2 V)} {u v x : V}
     (hx : x ≠ u ∧ x ≠ v) :
@@ -420,7 +406,6 @@ lemma deg_insert_not_mem_x {M E : Finset (Sym2 V)} {u v x : V}
 
   rw [h_set_eq]
 
-omit [Fintype V] [LinearOrder V] in
 /-- Helper 3: If the edge is NOT in M, degrees in M are unchanged. -/
 lemma deg_insert_not_mem_M {M E : Finset (Sym2 V)} {u v x : V}
     (hM : Sym2.mk (u, v) ∉ M) :
@@ -442,7 +427,6 @@ lemma deg_insert_not_mem_M {M E : Finset (Sym2 V)} {u v x : V}
   -- Rewrite the intersection in the goal
   rw [h_inter]
 
-omit [Fintype V] [LinearOrder V] in
 /-- Base Case Helper 1: If the edge is in M, both endpoints have degree 1. -/
 lemma deg_singleton_mem {M : Finset (Sym2 V)} {u v x : V}
     (hM : Sym2.mk (u, v) ∈ M) (hx : x = u ∨ x = v) :
@@ -466,7 +450,6 @@ lemma deg_singleton_mem {M : Finset (Sym2 V)} {u v x : V}
   rw [h_filter]
   exact Finset.card_singleton _
 
-omit [Fintype V] [LinearOrder V] in
 /-- Base Case Helper 2: If the edge is NOT in M, all degrees are 0. -/
 lemma deg_singleton_not_mem {M : Finset (Sym2 V)} {u v x : V}
     (hM : Sym2.mk (u, v) ∉ M) :
@@ -487,14 +470,13 @@ lemma deg_singleton_not_mem {M : Finset (Sym2 V)} {u v x : V}
   rw [h_inter]
   exact Finset.card_empty
 
-omit [Fintype V] [DecidableEq V] [LinearOrder V] in
+omit [DecidableEq V] in
 /-- If two matchings are disjoint and an edge is in M1, it cannot be in M2. -/
 lemma not_mem_of_disjoint_mem {M1 M2 : Finset (Sym2 V)} {e : Sym2 V}
     (h_disjoint : Disjoint M1 M2) (he : e ∈ M1) : e ∉ M2 := by
   -- Finset.disjoint_left states: Disjoint A B ↔ ∀ x ∈ A, x ∉ B
   exact Finset.disjoint_left.mp h_disjoint he
 
-omit [Fintype V] [LinearOrder V] in
 /-- Local Disjointness Helper 1: Extract non-membership from local path disjointness. -/
 lemma not_mem_of_local_disjoint {M1 M2 : Finset (Sym2 V)} {P : List V} {e : Sym2 V}
     (h_disjoint : Disjoint (M1 ∩ pathEdges P) (M2 ∩ pathEdges P))
@@ -504,7 +486,6 @@ lemma not_mem_of_local_disjoint {M1 M2 : Finset (Sym2 V)} {P : List V} {e : Sym2
   have h2 : e ∈ M2 ∩ pathEdges P := Finset.mem_inter.mpr ⟨h_contra, he_P⟩
   exact Finset.disjoint_left.mp h_disjoint h1 h2
 
-omit [Fintype V] [LinearOrder V] in
 /-- Local Disjointness Helper 2: If a path is locally disjoint, its tail is also locally disjoint. -/
 lemma local_disjoint_tail {M1 M2 : Finset (Sym2 V)} {u v : V} {vs : List V}
     (h_disjoint : Disjoint (M1 ∩ pathEdges (u :: v :: vs)) (M2 ∩ pathEdges (u :: v :: vs))) :
@@ -525,7 +506,6 @@ lemma local_disjoint_tail {M1 M2 : Finset (Sym2 V)} {u v : V} {vs : List V}
   -- Feed them to the original hypothesis to close the contradiction
   exact h_disjoint h1 h2
 
-omit [Fintype V] [LinearOrder V] in
 /-- If an edge is in the path edges, both of its endpoints are in the list. -/
 lemma mem_endpoints_of_mem_pathEdges {x y : V} : ∀ {L : List V},
     Sym2.mk (x, y) ∈ pathEdges L → x ∈ L ∧ y ∈ L
@@ -559,7 +539,6 @@ lemma mem_endpoints_of_mem_pathEdges {x y : V} : ∀ {L : List V},
     · simp [ih.1] -- `simp` uses the hypothesis to prove it's in the tail
     · simp [ih.2]
 
-omit [Fintype V] [LinearOrder V] in
 /-- Topological Helper 1: The new edge (u, v) is not in the edges of the tail path. -/
 lemma not_mem_pathEdges_tail {u v : V} {ws : List V}
     (h_nodup : (u :: v :: ws).Nodup) :
@@ -577,7 +556,6 @@ lemma not_mem_pathEdges_tail {u v : V} {ws : List V}
   -- Step 3: Close the contradiction!
   exact h_u_notin_tail h_u_in_tail
 
-omit [Fintype V] [LinearOrder V] in
 /-- Topological Helper 2: If `u` is not in the tail path, its degree there is 0. -/
 lemma deg_zero_of_not_mem_path {M : Finset (Sym2 V)} {u v : V} {ws : List V}
     (h_nodup : (u :: v :: ws).Nodup) :
@@ -614,7 +592,7 @@ lemma deg_zero_of_not_mem_path {M : Finset (Sym2 V)} {u v : V} {ws : List V}
   rw [h_empty]
   exact Finset.card_empty
 
-omit [Fintype V] [DecidableEq V] [LinearOrder V] in
+omit [DecidableEq V] in
 /-- Topological Helper 3: For length >= 3, the tail is distinct from `u` and `v`. -/
 lemma tail_neq_head_of_length_ge_3 {u v : V} {ws : List V}
     (h_nodup : (u :: v :: ws).Nodup)
@@ -654,7 +632,7 @@ lemma tail_neq_head_of_length_ge_3 {u v : V} {ws : List V}
       rw [h_v] at h_tail_in_ws
       exact hv_notin h_tail_in_ws
 
-omit [Fintype V] [DecidableEq V] [LinearOrder V] in
+omit [DecidableEq V] in
 /-- Topological Helper 4: An internal vertex deeper in the tail is not `u`. -/
 lemma internal_neq_head {u x : V} {tail_path : List V}
     (h_nodup : (u :: tail_path).Nodup)
@@ -671,7 +649,6 @@ lemma internal_neq_head {u x : V} {tail_path : List V}
   -- Step 3: Close the contradiction (u ∈ tail_path vs u ∉ tail_path)
   exact hu_notin_tail hx_in_tail
 
-omit [Fintype V] [LinearOrder V] in
 /-- Refactored Helper 1: Handles the base case (Length 2, Even path). -/
 lemma AlternatingPath_deg_step_length_2 {M1' M2' : Finset (Sym2 V)} {u v : V}
     (he : Sym2.mk (u, v) ∈ M1')
@@ -700,7 +677,6 @@ lemma AlternatingPath_deg_step_length_2 {M1' M2' : Finset (Sym2 V)} {u v : V}
     · exact False.elim (hx_neq_head rfl)
     · exact False.elim (hx_neq_tail rfl)
 
-omit [Fintype V] [LinearOrder V] in
 /-- Refactored Helper 2: Handles the inductive step for Odd paths of length >= 3. -/
 lemma AlternatingPath_deg_step_odd_ge_3 {M1' M2' : Finset (Sym2 V)} {u v w : V} {ws : List V}
     (he : Sym2.mk (u, v) ∈ M1')
@@ -772,7 +748,6 @@ lemma AlternatingPath_deg_step_odd_ge_3 {M1' M2' : Finset (Sym2 V)} {u v w : V} 
           rw [deg_insert_not_mem_x h_x_neq]
           exact h_x_internal.1
 
-omit [Fintype V] [LinearOrder V] in
 /-- Refactored Helper 3: Handles the inductive step for Even paths of length >= 3. -/
 lemma AlternatingPath_deg_step_even_ge_3 {M1' M2' : Finset (Sym2 V)} {u v w : V} {ws : List V}
     (he : Sym2.mk (u, v) ∈ M1')
@@ -844,7 +819,6 @@ lemma AlternatingPath_deg_step_even_ge_3 {M1' M2' : Finset (Sym2 V)} {u v w : V}
           rw [deg_insert_not_mem_x h_x_neq]
           exact h_x_internal.1
 
-omit [Fintype V] [LinearOrder V] in
 /-- Master Degree Helper -/
 lemma AlternatingPath_degrees_helper {M1 M2 : Finset (Sym2 V)} {P : List V}
     (h_alt : AlternatingPath M1 M2 P)
@@ -912,7 +886,6 @@ lemma AlternatingPath_degrees_helper {M1 M2 : Finset (Sym2 V)} {P : List V}
         exact AlternatingPath_deg_step_even_ge_3 he h_disjoint h_nodup h_tail_nonempty h_nonempty
           h_tail_M2_v h_tail_M1_v h_tail_M2_tail h_tail_M1_tail h_tail_internal
 
-omit [Fintype V] [LinearOrder V] in
 /-- Surgery Lemma 2.5: The degree of vertices in the alternating path. -/
 lemma AlternatingPath_degrees {M_U M_V : Finset (Sym2 V)} {P : List V}
     (h_alt : AlternatingPath M_U M_V P)
@@ -936,7 +909,6 @@ lemma AlternatingPath_degrees {M_U M_V : Finset (Sym2 V)} {P : List V}
 
 /-! ### Category 1: Symmetric Difference & Path Surgery -/
 
-omit [Fintype V] [LinearOrder V] in
 /-- Surgery Lemma 0.5: Perfect Matching Degree Equivalence.
     Converts the `∃!` definition of perfect matchings into simple degree counting.
     This makes proving symmetric difference vastly easier, as you just do arithmetic:
@@ -964,7 +936,6 @@ lemma IsPerfectMatchingOn_iff_degree (U : Finset V) (M : Finset (Sym2 V)) :
       subst heq
       exact h.2.2 u he
 
-omit [Fintype V] in
 /-- Surgery Lemma 0.6: Edge Degree under Symmetric Difference.
     Calculates the degree of a vertex in the new swapped matching.
     Because M and pathEdges P might overlap, the new degree is:
@@ -976,7 +947,6 @@ lemma degree_swapPathEdges (M : Finset (Sym2 V)) (P : List V) (v : V) :
   sorry
 
 
-omit [Fintype V] [LinearOrder V] in
 /-- Global Path Theorem: Extracts the internal degrees directly from the master lemma. -/
 lemma AlternatingPath_internal_degrees {M1 M2 : Finset (Sym2 V)} {P : List V}
     (h_alt : AlternatingPath M1 M2 P)
@@ -1007,7 +977,6 @@ lemma AlternatingPath_internal_degrees {M1 M2 : Finset (Sym2 V)} {P : List V}
   exact (h_internal hx_neq_head hx_neq_tail).1
 
 
-omit [Fintype V] [LinearOrder V] in
 /-- Topological Helper: A vertex not in the path has exactly degree 0 in the path. -/
 lemma pathEdges_deg_notin {P : List V} {v : V} (h_notin : v ∉ P) :
     ((pathEdges P).filter (fun e => v ∈ e)).card = 0 := by
@@ -1036,7 +1005,6 @@ lemma pathEdges_deg_notin {P : List V} {v : V} (h_notin : v ∉ P) :
     · exact False.elim (h_notin h_endpoints.1)
     · exact False.elim (h_notin h_endpoints.2)
 
-omit [Fintype V] [LinearOrder V] in
 /-- Helper: Inductive structural proof for paths of length >= 2. -/
 lemma pathEdges_deg_last_helper (a b : V) (tail : List V) (h_nodup : (a :: b :: tail).Nodup) :
     ((pathEdges (a :: b :: tail)).filter (fun e => (a :: b :: tail).getLast (by simp) ∈ e)).card = 1 := by
@@ -1107,7 +1075,6 @@ lemma pathEdges_deg_last_helper (a b : V) (tail : List V) (h_nodup : (a :: b :: 
     rw [h_filter_insert]
     exact ih_applied
 
-omit [Fintype V] [LinearOrder V] in
 /-- Topological Helper: The tail of a Nodup path has exactly degree 1 in the path. -/
 lemma pathEdges_deg_last {P : List V} (h_nodup : P.Nodup) (h_nonempty : P ≠ []) (h_len : 1 < P.length) :
     ((pathEdges P).filter (fun e => P.getLast h_nonempty ∈ e)).card = 1 := by
@@ -1121,7 +1088,6 @@ lemma pathEdges_deg_last {P : List V} (h_nodup : P.Nodup) (h_nonempty : P ≠ []
     | cons b tail2 =>
       exact pathEdges_deg_last_helper a b tail2 h_nodup
 
-omit [Fintype V] [LinearOrder V] in
 /-- Helper: Inductive structural proof for internal vertex degree.
     Uses the Equation Compiler to completely bypass `induction` tactic bugs. -/
 lemma pathEdges_internal_degree_helper :
@@ -1233,7 +1199,6 @@ lemma pathEdges_internal_degree_helper :
     -- Fire the recursive call natively using the function's own name!
     exact pathEdges_internal_degree_helper b c tail2 h_nodup_tail x hx_in_tail hx_b hx_neq_last_tail
 
-omit [Fintype V] [LinearOrder V] in
 /-- Topological Helper: An internal vertex of a simple path has exactly 2 edges in the path. -/
 lemma pathEdges_internal_degree {P : List V} (h_nodup : P.Nodup) (h_nonempty : P ≠ [])
     (x : V) (hx : x ∈ P) (hx_neq_head : x ≠ P.head h_nonempty) (hx_neq_last : x ≠ P.getLast h_nonempty) :
@@ -1275,7 +1240,7 @@ lemma pathEdges_internal_degree {P : List V} (h_nodup : P.Nodup) (h_nonempty : P
       -- Call the flawlessly-typed equation compiler lemma!
       exact pathEdges_internal_degree_helper a b tail2 h_nodup x hx hx_neq_a hx_neq_last_tail
 
-omit [Fintype V] [DecidableEq V] [LinearOrder V] in
+omit [DecidableEq V] in
 /-- Topological Helper: A path whose head is in U and tail is not in U must have length > 1. -/
 lemma path_length_gt_one_of_endpoints {P : List V} {U : Finset V} {t : V}
     (h_nonempty : P ≠ [])
@@ -1302,7 +1267,6 @@ lemma path_length_gt_one_of_endpoints {P : List V} {U : Finset V} {t : V}
       omega
 
 
-omit [Fintype V] in
 /-- Surgery Helper 2a: The degree of every vertex in the shifted U is exactly 1.
     Refactored to be purely topological. -/
 lemma perfectMatching_swap_M_U_degrees {U : Finset V} {M_U M_V : Finset (Sym2 V)} {P : List V}
@@ -1426,7 +1390,6 @@ lemma perfectMatching_swap_M_U_degrees {U : Finset V} {M_U M_V : Finset (Sym2 V)
       rw [h_MU_v, h_P_v, h_inter_v]
 
 
-omit [Fintype V] [LinearOrder V] in
 /-- Surgery Helper 2b.1: All edges in an alternating path belong to one of the two matchings. -/
 lemma AlternatingPath_edges_subset {M1 M2 : Finset (Sym2 V)} {P : List V}
     (h : AlternatingPath M1 M2 P) : pathEdges P ⊆ M1 ∪ M2 := by
@@ -1446,7 +1409,6 @@ lemma AlternatingPath_edges_subset {M1 M2 : Finset (Sym2 V)} {P : List V}
       · exact Or.inr h_M2
       · exact Or.inl h_M1
 
-omit [Fintype V] [LinearOrder V] in
 /-- Surgery Helper 2b.2: The first edge of an alternating path belongs to the starting matching. -/
 lemma AlternatingPath_first_edge {M1 M2 : Finset (Sym2 V)} {t v_star : V} {P : List V}
     (h_alt : AlternatingPath M1 M2 P)
@@ -1471,7 +1433,7 @@ lemma AlternatingPath_first_edge {M1 M2 : Finset (Sym2 V)} {t v_star : V} {P : L
     rw [← h1]
     exact Sym2.mem_mk_left _ _
 
-omit [DecidableEq V] [Fintype V] [LinearOrder V] in
+omit [DecidableEq V] in
 /-- Surgery Helper 2b.3: A vertex in a perfect matching is incident to exactly one edge. -/
 lemma IsPerfectMatchingOn_unique_edge {U : Finset V} {M : Finset (Sym2 V)}
     (h_perf : IsPerfectMatchingOn U M) {v : V} (hv : v ∈ U)
@@ -1484,7 +1446,7 @@ lemma IsPerfectMatchingOn_unique_edge {U : Finset V} {M : Finset (Sym2 V)}
 
 /-- Master Surgery Lemma: Shifting the alternating path preserves
 the perfect matching on the shifted vertex set. -/
-lemma perfectMatching_swap_M_U {t v_star : V} {U : Finset V}
+lemma perfectMatching_swap_M_U [Fintype V] {t v_star : V} {U : Finset V}
     {M_U M_V : Finset (Sym2 V)} {P : List V}
     (h_alt : AlternatingPath M_U M_V P) (h_odd : Odd P.length)
     (h_MU : M_U ∈ PM U)
