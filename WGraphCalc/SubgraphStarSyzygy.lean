@@ -128,6 +128,11 @@ noncomputable instance {s : V} : Fintype (TermData V C s) :=
 noncomputable def ValidTerms (s : V) (k : ℕ) : Finset (TermData V C s) :=
   (Finset.univ : Finset (TermData V C s)).filter (fun tau => IsValidTerm tau k)
 
+/-- The anchor vertex 's' is never in the alternating path. -/
+lemma anchor_notin_path {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k) :
+    s ∉ tau.P.val := by
+  sorry
+
 
 -- ============================================================================
 -- Phase 4: The Involution and Algebraic Evaluation
@@ -310,7 +315,7 @@ lemma Phi_Term_coloring_valid {s : V} (tau : TermData V C s) (k : ℕ) (h : IsVa
   have hs_not_P : s ∉ tau.P.val.toFinset := by
     intro hs_in
     rw [List.mem_toFinset] at hs_in
-    sorry -- (Trivial graph walk lemma: e ∈ P → endpoints ∈ N)
+    exact anchor_notin_path tau k h hs_in
 
   refine ⟨?h1, ?h2, ?h3, ?h4, ?h5⟩
 
@@ -482,11 +487,6 @@ lemma Phi_Term_valid {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm t
 
   case h_color =>
     exact Phi_Term_coloring_valid tau k h
-
-/-- The anchor vertex 's' is never in the alternating path. -/
-lemma anchor_notin_path {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k) :
-    s ∉ tau.P.val := by
-  sorry
 
 /-
 Pillar 2: The transformation is a strict involution.
