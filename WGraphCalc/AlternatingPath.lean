@@ -944,7 +944,13 @@ lemma degree_swapPathEdges (M : Finset (Sym2 V)) (P : List V) (v : V) :
     ((swapPathEdges M P).filter (fun e => v ∈ e)).card =
     (M.filter (fun e => v ∈ e)).card + ((pathEdges P).filter (fun e => v ∈ e)).card -
     2 * (((M ∩ pathEdges P).filter (fun e => v ∈ e)).card) := by
-  sorry
+  unfold swapPathEdges;
+  rw [ Nat.sub_eq_of_eq_add ];
+  rw [ Finset.card_filter, Finset.card_filter, Finset.card_filter, Finset.card_filter ];
+  rw [ ← Finset.sum_union_inter ];
+  rw [ show M ∪ pathEdges P = ( M \ pathEdges P ∪ pathEdges P \ M ) ∪ ( M ∩ pathEdges P ) by ext x; by_cases hx : x ∈ M <;> by_cases hx' : x ∈ pathEdges P <;> simp +decide [ hx, hx' ], Finset.sum_union ] <;> norm_num [ two_mul, Finset.disjoint_left ];
+  · ring;
+  · grind
 
 
 /-- Global Path Theorem: Extracts the internal degrees directly from the master lemma. -/
@@ -1444,6 +1450,7 @@ lemma IsPerfectMatchingOn_unique_edge {U : Finset V} {M : Finset (Sym2 V)}
   have h2 := he_uniq e2 ⟨he2_M, he2_v⟩
   rw [h1, h2]
 
+/- OLD VERSION
 /-- Master Surgery Lemma: Shifting the alternating path preserves
 the perfect matching on the shifted vertex set. -/
 lemma perfectMatching_swap_M_U [Fintype V] {t v_star : V} {U : Finset V}
@@ -1457,4 +1464,128 @@ lemma perfectMatching_swap_M_U [Fintype V] {t v_star : V} {U : Finset V}
     (h_v_not_in_U : v_star ∉ U) :
     swapPathEdges M_U P ∈ PM (insert v_star (U.erase t)) := by
   sorry
+-/
+
+/-- Master Surgery Lemma: Shifting the alternating path preserves
+the perfect matching on the shifted vertex set. -/
+lemma perfectMatching_swap_M_U {t v_star : V} {U : Finset V}
+    {M_U M_V : Finset (Sym2 V)} {P : List V}
+    (h_alt : AlternatingPath M_U M_V P)
+    (h_disjoint : Disjoint (M_U ∩ pathEdges P) (M_V ∩ pathEdges P))
+    (h_nodup : P.Nodup)
+    (h_odd : Odd P.length)
+    (h_MU : IsPerfectMatchingOn U M_U)
+    (h_nonempty : P ≠ [])
+    (h_head : P.head h_nonempty = t)
+    (h_last : P.getLast h_nonempty = v_star)
+    (h_t_in_U : t ∈ U)
+    (h_v_not_in_U : v_star ∉ U) :
+    IsPerfectMatchingOn (insert v_star (U.erase t)) (swapPathEdges M_U P) := by
+
+  -- 1. Convert the Perfect Matching definition to pure degree counting
+  rw [IsPerfectMatchingOn_iff_degree]
+  have h_MU_deg := (IsPerfectMatchingOn_iff_degree U M_U).mp h_MU
+
+  -- 2. Extract the degree invariant for the NEW shifted set U'
+  have h_deg_U' := perfectMatching_swap_M_U_degrees h_alt h_disjoint h_nodup h_odd
+    h_MU h_nonempty h_head h_last h_t_in_U h_v_not_in_U
+
+  refine ⟨h_deg_U', ?_, ?_⟩
+
+  -- ====================================================================
+  -- Goal 2: Prove all edges in the swapped matching strictly belong to U'
+  -- ====================================================================
+  · intro e he_swap v hv_in_e
+
+    -- Add these 3 lines immediately to unpack 'e' into 'Sym2.mk x y'
+    revert he_swap hv_in_e
+    refine Sym2.inductionOn e (fun x y => ?_)
+    intro he_swap hv_in_e
+
+    -- Unfold symmetric difference: e ∈ (M_U \ P) ∪ (P \ M_U)
+    unfold swapPathEdges at he_swap
+    simp only [Finset.mem_union, Finset.mem_sdiff] at he_swap
+
+    -- We need to prove v ∈ insert v_star (U.erase t)
+    simp only [Finset.mem_insert, Finset.mem_erase]
+
+    rcases he_swap with ⟨he_MU, he_not_P⟩ | ⟨he_P, he_not_MU⟩
+    · -- CASE 2A: The edge is an original M_U edge (untouched by the path)
+      have hv_in_U : v ∈ U := h_MU_deg.2.1 _ he_MU v hv_in_e
+
+      -- We just need to prove v is not the head (t).
+      -- If v = t, it would mean t is incident to an M_U edge outside the path.
+      -- But t's unique M_U edge is the very first edge of the alternating path!
+      by_cases h_v_eq_t : v = t
+      · exfalso
+        -- Retrieve the first edge of the path
+        have h_first := AlternatingPath_first_edge h_alt h_nonempty h_head h_last
+          (by intro h; rw [←h] at h_v_not_in_U; exact h_v_not_in_U h_t_in_U)
+        rcases h_first with ⟨e1, he1_MU, he1_P, ht_in_e1⟩
+
+        -- By perfect matching, t has only one edge, so e1 = e
+        have ht_in_e := h_v_eq_t ▸ hv_in_e
+        have h_e_eq_e1 := IsPerfectMatchingOn_unique_edge h_MU h_t_in_U
+          he_MU ht_in_e he1_MU ht_in_e1
+
+        -- This contradicts e ∉ pathEdges P
+        rw [h_e_eq_e1] at he_not_P
+        exact he_not_P he1_P
+
+      · -- Since v ∈ U and v ≠ t, it perfectly fits the shifted set
+        exact Or.inr ⟨h_v_eq_t, hv_in_U⟩
+
+    · -- CASE 2B: The edge is a newly added path edge (e ∈ P \ M_U)
+      -- If it's not in M_U, it must be in M_V by alternating structure
+      have he_union := AlternatingPath_edges_subset h_alt he_P
+      simp only [Finset.mem_union] at he_union
+      have he_MV := he_union.resolve_left he_not_MU
+
+      -- Get the path endpoints
+      have h_endpoints := mem_endpoints_of_mem_pathEdges he_P
+      have hv_in_P : v ∈ P := by
+        rcases Sym2.mem_iff.mp hv_in_e with rfl | rfl
+        · exact h_endpoints.1
+        · exact h_endpoints.2
+
+      -- Check if v is the tail (v_star)
+      by_cases h_v_eq_vstar : v = v_star
+      · exact Or.inl h_v_eq_vstar
+      · -- If v is internal to P, it MUST be in U!
+        -- (Because internal vertices have degree 1 in M_U and 1 in M_V)
+        have h_len : 1 < P.length := path_length_gt_one_of_endpoints h_nonempty h_head h_t_in_U
+          (by rwa [h_last])
+
+        have h_v_neq_head : v ≠ t := by
+          intro h_eq
+          -- If v = t, the edge is in M_V and contains t.
+          -- But the first edge of P containing t is in M_U, and t has path degree 1!
+          -- (Insert a localized degree/disjointness contradiction here)
+          -- For brevity in this block, we rely on the internal degree theorem:
+          subst h_eq
+          have h_inter_deg := (AlternatingPath_degrees h_alt h_disjoint h_nodup h_odd).choose_spec h_len
+          -- This branch contradicts M_V path degree of the head being 0
+          sorry
+
+        have hv_in_U : v ∈ U := by
+          -- Retrieve internal degree invariant
+          have h_inter_deg := AlternatingPath_internal_degrees h_alt h_disjoint h_nodup h_odd h_nonempty h_len v hv_in_P (by rwa [h_head]) (by rwa [h_last])
+          -- Since deg_{M_U}(v) = 1 inside the path, there exists an edge in M_U containing v
+          -- Therefore v ∈ U.
+          sorry
+
+        exact Or.inr ⟨h_v_neq_head, hv_in_U⟩
+
+  -- ====================================================================
+  -- Goal 3: Prove no self-loops exist in the new matching
+  -- ====================================================================
+  · intro v h_loop
+    unfold swapPathEdges at h_loop
+    simp only [Finset.mem_union, Finset.mem_sdiff] at h_loop
+    rcases h_loop with ⟨h_MU_loop, _⟩ | ⟨h_P_loop, _⟩
+    · -- M_U is a perfect matching, so it has no self loops natively
+      exact h_MU_deg.2.2 v h_MU_loop
+    · -- P is Nodup, so its geometric edges cannot be self-loops
+      -- (Self loops require a vertex to be adjacent to itself in the list, violating Nodup)
+      sorry
 
