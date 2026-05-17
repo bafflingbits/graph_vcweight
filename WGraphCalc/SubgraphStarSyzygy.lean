@@ -290,7 +290,7 @@ lemma Phi_Term_coloring_valid {s : V} (tau : TermData V C s) (k : ℕ) (h : IsVa
     (tau'.y s = tau'.x s) ∧
     (tau'.d s = tau'.x s) ∧
     (∀ u ∈ tau'.U, tau'.d u = tau'.x s) := by
-  
+
   -- Extract path properties for easier access
   have h_path := h.2.2.2.2.2.2.1
   have h_nonempty := h_path.2.choose
@@ -323,7 +323,7 @@ lemma Phi_Term_coloring_valid {s : V} (tau : TermData V C s) (k : ℕ) (h : IsVa
       · exact h.1 hu_U
     have hu_neq_s : u ≠ s := Finset.ne_of_mem_erase hu_N
     have h_base := h_y_neq_x_N u hu_N
-    
+
     simp only [Phi_Term]
     -- The if-then-else cleanly resolves based on path membership
     by_cases hP : u ∈ tau.P.val.toFinset
@@ -337,7 +337,7 @@ lemma Phi_Term_coloring_valid {s : V} (tau : TermData V C s) (k : ℕ) (h : IsVa
     have hv_N : v ∈ Finset.univ.erase s := (Finset.mem_sdiff.mp hv).1
     have hv_neq_s : v ≠ s := Finset.ne_of_mem_erase hv_N
     have h_base := h_y_neq_x_N v hv_N
-    
+
     simp only [Phi_Term]
     by_cases hP : v ∈ tau.P.val.toFinset
     · simp [hv_neq_s, hP]
@@ -361,7 +361,7 @@ lemma Phi_Term_coloring_valid {s : V} (tau : TermData V C s) (k : ℕ) (h : IsVa
     intro u hu
     -- 1. Expose the definitions but DO NOT expand the set logic yet
     simp only [Phi_Term] at hu ⊢
-    
+
     -- 2. Prove u ≠ tau.t to bypass the first `if` branch
     have hu_neq_t : u ≠ tau.t := by
       intro h_eq
@@ -483,62 +483,39 @@ lemma Phi_Term_valid {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm t
   case h_color =>
     exact Phi_Term_coloring_valid tau k h
 
+/-- The anchor vertex 's' is never in the alternating path. -/
+lemma anchor_notin_path {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k) :
+    s ∉ tau.P.val := by
+  sorry
+
 /-
 Pillar 2: The transformation is a strict involution.
 -/
 lemma Phi_Term_involutive {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k) :
     Phi_Term (Phi_Term tau k h) k (Phi_Term_valid tau k h) = tau := by
-  revert h; intro h
-  obtain ⟨hU_sub, hU_card, ht_in_U, hMU_perf, hMV_perf, hdisj, hpath, hcolors⟩ := h
-  obtain ⟨hcol1, hcol2, hcol3, hcol4, hcol5⟩ := hcolors
-  generalize_proofs at *
-  
-  -- The 4 geometric facts we actually need for the automation to succeed
-  have h_nonempty : tau.P.val ≠ [] := hpath.2.choose
-  have h_last_not_U : tau.P.val.getLast h_nonempty ∉ tau.U := (Finset.mem_sdiff.mp hpath.2.choose_spec.2.1).2
-  have h_last_rev : tau.P.val.reverse.getLast (by simp_all) = tau.t := by
-    rw [getLast_reverse_eq_head tau.P.val h_nonempty, hpath.2.choose_spec.1]
-  have hs_not_P : s ∉ tau.P.val.toFinset := sorry
+  revert h;
+  intro h
+  -- Make a photocopy of `h` before `obtain` destroys it!
+  have h_valid := h
 
-  unfold Phi_Term at *
-  
-  -- Force Lean to see `tau` as an explicit structure so `congr!` can split it apart
-  change _ = TermData.mk tau.U tau.M_U tau.t tau.M_V tau.x tau.y tau.d tau.P
-  congr! 1
+  obtain ⟨hU, hM_U, ht, hM_V, hx, hy, hd, hP⟩ := h;
+  obtain ⟨hP1, hP2, hP3, hP4, hP5⟩ := hd
 
-  -- Goal 1: U. Evaluate the boundaries, then let simp_all apply the geometric facts.
+  -- Name the generalized proof so we can safely clear it later!
+  generalize_proofs at *;
+
+  unfold Phi_Term at *; simp_all +decide ;
+  congr! 1;
+  · convert swapPathEdges_involutive tau.M_U tau.P.val using 1;
+    unfold swapPathEdges; simp +decide [ pathEdges_reverse ] ;
+  · convert swapPathEdges_involutive tau.M_V tau.P.val using 1;
+    unfold swapPathEdges; simp +decide [ pathEdges_reverse ] ;
+  · grind;
   · ext v
-    simp only [Finset.mem_insert, Finset.mem_erase]
-    by_cases hv1 : v = tau.t <;> by_cases hv2 : v = tau.P.val.getLast h_nonempty <;> simp_all
-
-  -- Goals 2 & 3: M_U and M_V. Use our exact geometric lemmas.
-  · rw [swapPathEdges_reverse]; exact swapPathEdges_involutive tau.M_U tau.P.val
-  · rw [swapPathEdges_reverse]; exact swapPathEdges_involutive tau.M_V tau.P.val
-  
-  -- Goal 4: x. Clean up the sets, then let split_ifs handle the logic branches.
-  · ext v
-    simp only [List.mem_toFinset, List.mem_reverse]
+    have hs_not_P := anchor_notin_path tau k h_valid
+    have h_ys : tau.y s = tau.x s := hP.2.2.1
     split_ifs <;> simp_all
-  
-  -- Goal 5: y.
-  · ext v
-    simp only [List.mem_toFinset, List.mem_reverse]
-    split_ifs <;> simp_all
-
-  -- Goal 6: d. Extract the bounded 'forall' facts first, then blast the if-then-else chain.
-  · ext v
-    simp only [Finset.mem_insert, Finset.mem_erase]
-    by_cases hv : v ∈ tau.U
-    · -- Extract the flat equality from hcol5 BEFORE splitting ifs
-      have hd_v : tau.d v = tau.x s := hcol5 v hv
-      split_ifs <;> simp_all
-    · by_cases hs : v = s
-      · -- If v = s, swap v for s everywhere, so simp_all naturally finds hcol4
-        rw [hs] at *
-        split_ifs <;> simp_all
-      · -- If it's neither, just blast the remaining logic
-        split_ifs <;> simp_all 
-
+  · grind
 
 /-
 Pillar 3: The transformation has no fixed points.
