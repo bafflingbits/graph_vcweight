@@ -128,34 +128,34 @@ noncomputable instance {s : V} : Fintype (TermData V C s) :=
 noncomputable def ValidTerms (s : V) (k : ℕ) : Finset (TermData V C s) :=
   (Finset.univ : Finset (TermData V C s)).filter (fun tau => IsValidTerm tau k)
 
-/--
-Constructs the formal algebraic monomial for a given `TermData` configuration.
-
-The evaluation factors into three distinct algebraic components:
-1. Z-Coefficient: Global variables from the anchor and R-edges.
-2. Lambda-Coefficient: Choice variables from T-edges and Star vertices.
-3. W-Coefficient: Graph edge weights from the anchor target, T-edges, R-edges, and M_V.
--/
-noncomputable def evalTerm {s : V} (tau : TermData V C s)
-    (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S) : S :=
+/-- 1. Z-Coefficient: Global variables from the anchor and R-edges. -/
+noncomputable def evalTerm_z {s : V} (tau : TermData V C s) (vars : SyzygyVars V C S) : S :=
   let N := Finset.univ.erase s
+  vars.z (tau.x s) * ∏ v ∈ N \ tau.U, vars.z (tau.d v)
 
-  -- 1. Z-Coefficient: Anchor z and Star z's
-  (vars.z (tau.x s) * ∏ v ∈ N \ tau.U, vars.z (tau.d v)) *
-
-  -- 2. Lambda-Coefficient: T-edge choices and Star choices
-  ((∏ e ∈ tau.M_U, Sym2.lift ⟨
+/-- 2. Lambda-Coefficient: Choice variables from T-edges and Star vertices. -/
+noncomputable def evalTerm_lambda {s : V} (tau : TermData V C s) (vars : SyzygyVars V C S) : S :=
+  let N := Finset.univ.erase s
+  (∏ e ∈ tau.M_U, Sym2.lift ⟨
       fun u v => vars.lam u (tau.x u) (tau.y u) * vars.lam v (tau.x v) (tau.y v),
       by intro u v; simp; ring⟩ e) *
-   (∏ v ∈ N \ tau.U, vars.lam v (tau.x v) (tau.y v))) *
+  (∏ v ∈ N \ tau.U, vars.lam v (tau.x v) (tau.y v))
 
-  -- 3. W-Coefficient: Anchor target, T-edges, R-edges, and M_V edges
-  (ι (G.w s tau.t (tau.x s) (tau.x tau.t)) *
-   (∏ e ∈ tau.M_U, Sym2.lift ⟨
+/-- 3. W-Coefficient: Anchor target, T-edges, R-edges, and M_V edges. -/
+noncomputable def evalTerm_w {s : V} (tau : TermData V C s)
+    (G : VCGraph V C R) (ι : R →+* S) : S :=
+  let N := Finset.univ.erase s
+  ι (G.w s tau.t (tau.x s) (tau.x tau.t)) *
+  (∏ e ∈ tau.M_U, Sym2.lift ⟨
       fun u v => ι (G.w u v (tau.y u) (tau.y v)),
       by intro u v; simp; rw [G.symm]⟩ e) *
-   (∏ v ∈ N \ tau.U, ι (G.w s v (tau.d v) (tau.y v))) *
-   (∏ e ∈ tau.M_V, ι (evalEdge G tau.x e)))
+  (∏ v ∈ N \ tau.U, ι (G.w s v (tau.d v) (tau.y v))) *
+  (∏ e ∈ tau.M_V, ι (evalEdge G tau.x e))
+
+/-- The composite algebraic term. -/
+noncomputable def evalTerm {s : V} (tau : TermData V C s)
+    (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S) : S :=
+  evalTerm_z tau vars * evalTerm_lambda tau vars * evalTerm_w tau G ι
 
 /-- Structural fact: The anchor vertex 's' is never in the alternating path. -/
 lemma anchor_notin_path {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k) :
@@ -533,56 +533,37 @@ lemma Phi_Term_fixed_point_free {s : V} (tau : TermData V C s) (k : ℕ) (h : Is
   grind +locals
 
 /-
-The Z-variable product is invariant under the involution.
+Pillar 4: The involution perfectly negates the algebraic weight.
 -/
+
 lemma evalTerm_z_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k)
     (vars : SyzygyVars V C S) :
-    let tau' := Phi_Term tau k h
-    let N := Finset.univ.erase s
-    (vars.z (tau'.d tau'.t) * vars.z (tau'.x s)) * (∏ v ∈ N \ tau'.U, vars.z (tau'.d v)) =
-    (vars.z (tau.d tau.t) * vars.z (tau.x s)) * (∏ v ∈ N \ tau.U, vars.z (tau.d v)) := by
+    evalTerm_z (Phi_Term tau k h) vars = evalTerm_z tau vars := by
   sorry
 
-/-- The weight products (graph weights) are invariant under the involution. -/
-lemma evalTerm_weights_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k)
-    (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S) :
-    let tau' := Phi_Term tau k h
-    let N := Finset.univ.erase s
-    (∏ e ∈ tau'.M_U, Sym2.lift ⟨fun u v =>
-      ι (G.w u v (tau'.y u) (tau'.y v)), by intro u v; simp only; rw [G.symm]⟩ e) *
-    (∏ v ∈ N \ tau'.U, ι (G.w s v (tau'.d v) (tau'.y v))) *
-    (∏ e ∈ tau'.M_V, ι (evalEdge G tau'.x e)) =
-    (∏ e ∈ tau.M_U, Sym2.lift ⟨fun u v =>
-      ι (G.w u v (tau.y u) (tau.y v)), by intro u v; simp only; rw [G.symm]⟩ e) *
-    (∏ v ∈ N \ tau.U, ι (G.w s v (tau.d v) (tau.y v))) *
-    (∏ e ∈ tau.M_V, ι (evalEdge G tau.x e)) := by
+lemma evalTerm_w_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k)
+    (G : VCGraph V C R) (ι : R →+* S) :
+    evalTerm_w (Phi_Term tau k h) G ι = evalTerm_w tau G ι := by
   sorry
 
-/-- The Lambda product picks up a factor of -1 under the involution.
-    This is the heart of the cancellation: each path vertex contributes a -1 from
-    lam_antisymm, and there are an odd number of path vertices. -/
 lemma evalTerm_lambda_sign_flip {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k)
     (vars : SyzygyVars V C S) :
-    let tau' := Phi_Term tau k h
-    let N := Finset.univ.erase s
-    (∏ e ∈ tau'.M_U, Sym2.lift ⟨fun u v =>
-      vars.lam u (tau'.x u) (tau'.y u) * vars.lam v (tau'.x v) (tau'.y v),
-      by intro u v; ring⟩ e) *
-    (∏ v ∈ N \ tau'.U, vars.lam v (tau'.x v) (tau'.y v)) =
-    - ((∏ e ∈ tau.M_U, Sym2.lift ⟨fun u v =>
-      vars.lam u (tau.x u) (tau.y u) * vars.lam v (tau.x v) (tau.y v),
-      by intro u v; ring⟩ e) *
-    (∏ v ∈ N \ tau.U, vars.lam v (tau.x v) (tau.y v))) := by
+    evalTerm_lambda (Phi_Term tau k h) vars = - (evalTerm_lambda tau vars) := by
   sorry
 
-/-
-Pillar 4: The involution perfectly negates the algebraic weight.
-This relies heavily on the odd length of the path generating a (-1) from lam_antisymm.
--/
 lemma Phi_Term_cancels {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k)
     (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S) :
     evalTerm (Phi_Term tau k h) G ι vars = - (evalTerm tau G ι vars) := by
-  sorry
+  -- 1. Unfold only the high-level composite definition
+  unfold evalTerm
+
+  -- 2. Substitute the invariant and sign-flip lemmas
+  rw [evalTerm_z_invariant tau k h vars]
+  rw [evalTerm_w_invariant tau k h G ι]
+  rw [evalTerm_lambda_sign_flip tau k h vars]
+
+  -- 3. Z * (-L) * W = -(Z * L * W)
+  ring
 
 -- ============================================================================
 -- Phase 5: The Expansion Partitioning
