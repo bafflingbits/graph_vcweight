@@ -1670,3 +1670,67 @@ lemma perfectMatching_swap_M_U {t v_star : V} {U : Finset V}
     have h_no_diag := swapPathEdges_no_selfloops h_MU h_nodup _ h_loop
     exact h_no_diag (Sym2.mk_isDiag_iff.mpr rfl)
 
+/-- Master Surgery Lemma, but now for M_V -/
+lemma perfectMatching_swap_M_V {t v_star : V} {N : Finset V}
+    {M_U M_V : Finset (Sym2 V)} {P : List V}
+    (h_alt : AlternatingPath M_U M_V P)
+    (h_disjoint : Disjoint (M_U ∩ pathEdges P) (M_V ∩ pathEdges P))
+    (h_nodup : P.Nodup)
+    (h_odd : Odd P.length)
+    (h_MV : IsPerfectMatchingOn (N.erase t) M_V)
+    (h_nonempty : P ≠ [])
+    (h_head : P.head h_nonempty = t)
+    (h_last : P.getLast h_nonempty = v_star)
+    (h_t_in_N : t ∈ N)
+    (h_v_in_N : v_star ∈ N)
+    (h_t_neq_vstar : t ≠ v_star) :
+    IsPerfectMatchingOn (N.erase v_star) (swapPathEdges M_V P) := by
+
+  -- 1. Reverse the path. Because it's odd, M_V becomes the starting matching!
+  have h_rev_alt := alternatingPath_reverse M_U M_V P h_alt h_odd
+  have h_rev_nodup := List.nodup_reverse.mpr h_nodup
+  have h_rev_nonempty : P.reverse ≠ [] := by simp [h_nonempty]
+
+  -- 2. Flip the head and tail using the lemmas you already proved
+  have h_rev_head : P.reverse.head h_rev_nonempty = v_star := by
+    rw [head_reverse_eq_getLast P h_nonempty, h_last]
+  have h_rev_last : P.reverse.getLast h_rev_nonempty = t := by
+    rw [getLast_reverse_eq_head P h_nonempty, h_head]
+
+  -- 3. Feed P.reverse into your Master Lemma for M_U!
+  -- Mapping: M_U ↦ M_V, U ↦ N.erase t, t ↦ v_star, v_star ↦ t
+  have h_swap := perfectMatching_swap_M_U
+    h_rev_alt
+    (by rw [pathEdges_reverse P]; exact h_disjoint.symm)
+    h_rev_nodup
+    (by rwa [List.length_reverse])
+    h_MV
+    h_rev_nonempty
+    h_rev_head
+    h_rev_last
+    (Finset.mem_erase_of_ne_of_mem h_t_neq_vstar.symm h_v_in_N) -- v_star is in N \ {t}
+    (by simp) -- t is obviously NOT in N \ {t}
+
+  -- 4. Clean up the set theory and path edges
+  rw [swapPathEdges_reverse] at h_swap
+
+  -- The M_U lemma outputs: insert t ((N.erase t).erase v_star)
+  -- This is definitionally equal to N.erase v_star
+  have h_set_eq : insert t ((N.erase t).erase v_star) = N.erase v_star := by
+    ext x
+    simp only [Finset.mem_insert, Finset.mem_erase]
+    constructor
+    · -- Left to Right
+      rintro (rfl | ⟨hx_neq_vstar, _, hx_in_N⟩)
+      · -- Case 1: x = t. We use our context variables!
+        exact ⟨h_t_neq_vstar, h_t_in_N⟩
+      · -- Case 2: x is in the erased set
+        exact ⟨hx_neq_vstar, hx_in_N⟩
+    · -- Right to Left
+      rintro ⟨hx_neq_vstar, hx_in_N⟩
+      by_cases hx_eq_t : x = t
+      · exact Or.inl hx_eq_t
+      · exact Or.inr ⟨hx_neq_vstar, hx_eq_t, hx_in_N⟩
+
+  rwa [h_set_eq] at h_swap
+
