@@ -1734,3 +1734,9 @@ lemma perfectMatching_swap_M_V {t v_star : V} {N : Finset V}
 
   rwa [h_set_eq] at h_swap
 
+/-- Surgery Helper 4: Symmetric difference preserves localized disjointness. -/
+lemma Disjoint_swapPathEdges {M_U M_V : Finset (Sym2 V)} {P : List V}
+    (h_disjoint : Disjoint (M_U ∩ pathEdges P) (M_V ∩ pathEdges P)) :
+    Disjoint (swapPathEdges M_U P ∩ pathEdges P) (swapPathEdges M_V P ∩ pathEdges P) := by
+  sorry
+

@@ -165,6 +165,19 @@ noncomputable def Phi_Term {s : V} (tau : TermData V C s) (k : ℕ)
       else tau.d v
     P := ⟨tau.P.val.reverse, List.nodup_reverse.mpr tau.P.property⟩ }
 
+/-- Isolates the List.reverse logic from the algebraic term validation. -/
+lemma DefinesAlternatingPath_Phi {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k) :
+    DefinesAlternatingPath (Phi_Term tau k h) := by sorry
+
+/-- Isolates the tedious if-then-else function evaluation mapping for colors. -/
+lemma Phi_Term_coloring_valid {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k) :
+    let tau' := Phi_Term tau k h
+    (∀ u ∈ tau'.U, tau'.y u ≠ tau'.x u) ∧
+    (∀ v ∈ (Finset.univ.erase s) \ tau'.U, tau'.y v ≠ tau'.x v) ∧
+    (tau'.y s = tau'.x s) ∧
+    (tau'.d s = tau'.x s) ∧
+    (∀ u ∈ tau'.U, tau'.d u = tau'.x s) := by sorry
+
 /-- Explicit calculation of the algebraic weight of a TermData configuration.
 
 The evaluation factors into:
@@ -188,12 +201,83 @@ noncomputable def evalTerm {s : V} (tau : TermData V C s)
   -- 4. M_V matching weights with x-coloring
   (∏ e ∈ tau.M_V, ι (evalEdge G tau.x e))
 
+
 /- The Pillar Lemmas for Finset.sum_involution -/
 
 /-- Pillar 1: The involution preserves the term's validity. -/
 lemma Phi_Term_valid {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k) :
     IsValidTerm (Phi_Term tau k h) k := by
-  sorry
+  -- 1. Unpack all validity hypotheses into the local context
+  have hU_sub := h.1
+  have hU_card := h.2.1
+  have ht_in_U := h.2.2.1
+  have hMU_perf := h.2.2.2.1
+  have hMV_perf := h.2.2.2.2.1
+  have hdisj := h.2.2.2.2.2.1
+  have hpath := h.2.2.2.2.2.2.1
+  
+  -- Unpack the path witness data
+  have hnonempty := hpath.2.choose
+  have hhead := hpath.2.choose_spec.1
+  have hlast := hpath.2.choose_spec.2.1
+  have hodd := hpath.2.choose_spec.2.2
+
+  let v_star := tau.P.val.getLast hnonempty
+
+  -- Extract set exclusions directly from sdiff definition
+  have hv_star_notin_U : v_star ∉ tau.U := (Finset.mem_sdiff.mp hlast).2
+  have hv_star_in_N : v_star ∈ Finset.univ.erase s := (Finset.mem_sdiff.mp hlast).1
+  have ht_in_N : tau.t ∈ Finset.univ.erase s := hU_sub ht_in_U
+
+  have h_t_neq_vstar : tau.t ≠ v_star := by
+    intro h_eq
+    rw [h_eq] at ht_in_U
+    exact hv_star_notin_U ht_in_U
+
+  -- 2. Break apart the goal into its core conjuncts
+  refine ⟨?h_U_sub, ?h_card, ?h_t_in, ?h_MU, ?h_MV, ?h_disj, ?h_path_def, ?h_color⟩
+
+  case h_U_sub =>
+    intro v hv
+    simp only [Phi_Term, Finset.mem_insert, Finset.mem_erase] at hv
+    rcases hv with rfl | ⟨_, hv_in_U⟩
+    · exact hv_star_in_N
+    · exact hU_sub hv_in_U
+
+  case h_card =>
+    simp only [Phi_Term]
+    rw [Finset.card_insert_of_notMem (by intro h_contra; exact hv_star_notin_U (Finset.mem_of_mem_erase h_contra))]
+    rw [Finset.card_erase_of_mem ht_in_U]
+    -- Give omega the context that card > 0 so it can safely do subtraction
+    have h_pos : 0 < tau.U.card := Finset.card_pos.mpr ⟨tau.t, ht_in_U⟩
+    omega
+
+  case h_t_in =>
+    simp only [Phi_Term]
+    exact Finset.mem_insert_self _ _
+
+  case h_MU =>
+    simp only [Phi_Term]
+    rw [mem_PM] at hMU_perf ⊢
+    exact perfectMatching_swap_M_U hpath.1 hdisj tau.P.property hodd hMU_perf 
+      hnonempty hhead rfl ht_in_U hv_star_notin_U
+
+  case h_MV =>
+    simp only [Phi_Term]
+    rw [mem_PM] at hMV_perf ⊢
+    exact perfectMatching_swap_M_V hpath.1 hdisj tau.P.property hodd hMV_perf 
+      hnonempty hhead rfl ht_in_N hv_star_in_N h_t_neq_vstar
+
+  case h_disj =>
+    simp only [Phi_Term]
+    rw [pathEdges_reverse]
+    exact Disjoint_swapPathEdges hdisj
+
+  case h_path_def =>
+    exact DefinesAlternatingPath_Phi tau k h
+
+  case h_color =>
+    exact Phi_Term_coloring_valid tau k h
 
 /-
 Pillar 2: The transformation is a strict involution.
