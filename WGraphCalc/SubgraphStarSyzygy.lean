@@ -385,7 +385,7 @@ lemma Phi_Term_valid {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm t
   case h_disj =>
     simp only [Phi_Term]
     rw [pathEdges_reverse]
-    exact Disjoint_swapPathEdges hdisj
+    exact Disjoint_swapPathEdges hpath.1
 
   case h_path_def =>
     exact DefinesAlternatingPath_Phi tau k h

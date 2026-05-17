@@ -1736,7 +1736,38 @@ lemma perfectMatching_swap_M_V {t v_star : V} {N : Finset V}
 
 /-- Surgery Helper 4: Symmetric difference preserves localized disjointness. -/
 lemma Disjoint_swapPathEdges {M_U M_V : Finset (Sym2 V)} {P : List V}
-    (h_disjoint : Disjoint (M_U ∩ pathEdges P) (M_V ∩ pathEdges P)) :
+    (h_alt : AlternatingPath M_U M_V P) :
     Disjoint (swapPathEdges M_U P ∩ pathEdges P) (swapPathEdges M_V P ∩ pathEdges P) := by
-  sorry
+  -- Disjoint A B means ∀ e ∈ A, e ∉ B
+  rw [Finset.disjoint_left]
+  intro e he_U he_V
+
+  -- Unpack the intersections
+  simp only [Finset.mem_inter] at he_U he_V
+  have he_P : e ∈ pathEdges P := he_U.2
+
+  -- Unfold the symmetric differences
+  unfold swapPathEdges at he_U he_V
+  simp only [Finset.mem_union, Finset.mem_sdiff] at he_U he_V
+
+  -- If e is in the swap intersection, it must have come from P \ M_U (since e ∈ P)
+  have he_not_MU : e ∉ M_U := by
+    rcases he_U.1 with ⟨_, h_not_P⟩ | ⟨_, h_not_MU⟩
+    · exact False.elim (h_not_P he_P)
+    · exact h_not_MU
+
+  -- Similarly, it must have come from P \ M_V
+  have he_not_MV : e ∉ M_V := by
+    rcases he_V.1 with ⟨_, h_not_P⟩ | ⟨_, h_not_MV⟩
+    · exact False.elim (h_not_P he_P)
+    · exact h_not_MV
+
+  -- But because P is an alternating path, every edge MUST belong to M_U or M_V!
+  have he_union := AlternatingPath_edges_subset h_alt he_P
+  rw [Finset.mem_union] at he_union
+
+  -- We extract the contradiction depending on which matching the edge actually belonged to
+  rcases he_union with h_MU | h_MV
+  · exact he_not_MU h_MU
+  · exact he_not_MV h_MV
 
