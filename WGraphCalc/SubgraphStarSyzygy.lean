@@ -128,10 +128,41 @@ noncomputable instance {s : V} : Fintype (TermData V C s) :=
 noncomputable def ValidTerms (s : V) (k : ℕ) : Finset (TermData V C s) :=
   (Finset.univ : Finset (TermData V C s)).filter (fun tau => IsValidTerm tau k)
 
-/-- The anchor vertex 's' is never in the alternating path. -/
+/--
+Constructs the formal algebraic monomial for a given `TermData` configuration.
+
+The evaluation factors into three distinct algebraic components:
+1. Z-Coefficient: Global variables from the anchor and R-edges.
+2. Lambda-Coefficient: Choice variables from T-edges and Star vertices.
+3. W-Coefficient: Graph edge weights from the anchor target, T-edges, R-edges, and M_V.
+-/
+noncomputable def evalTerm {s : V} (tau : TermData V C s)
+    (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S) : S :=
+  let N := Finset.univ.erase s
+
+  -- 1. Z-Coefficient: Anchor z and Star z's
+  (vars.z (tau.x s) * ∏ v ∈ N \ tau.U, vars.z (tau.d v)) *
+
+  -- 2. Lambda-Coefficient: T-edge choices and Star choices
+  ((∏ e ∈ tau.M_U, Sym2.lift ⟨
+      fun u v => vars.lam u (tau.x u) (tau.y u) * vars.lam v (tau.x v) (tau.y v),
+      by intro u v; simp; ring⟩ e) *
+   (∏ v ∈ N \ tau.U, vars.lam v (tau.x v) (tau.y v))) *
+
+  -- 3. W-Coefficient: Anchor target, T-edges, R-edges, and M_V edges
+  (ι (G.w s tau.t (tau.x s) (tau.x tau.t)) *
+   (∏ e ∈ tau.M_U, Sym2.lift ⟨
+      fun u v => ι (G.w u v (tau.y u) (tau.y v)),
+      by intro u v; simp; rw [G.symm]⟩ e) *
+   (∏ v ∈ N \ tau.U, ι (G.w s v (tau.d v) (tau.y v))) *
+   (∏ e ∈ tau.M_V, ι (evalEdge G tau.x e)))
+
+/-- Structural fact: The anchor vertex 's' is never in the alternating path. -/
 lemma anchor_notin_path {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k) :
     s ∉ tau.P.val := by
-  sorry
+  rcases h with ⟨ hU, hP, hP' ⟩
+  rcases hP'.2.2.2.2.1 with ⟨ hP₁, hP₂ ⟩
+  grind +suggestions
 
 
 -- ============================================================================
@@ -387,29 +418,6 @@ lemma Phi_Term_coloring_valid {s : V} (tau : TermData V C s) (k : ℕ) (h : IsVa
     simp only [if_true, if_neg hu_neq_t, if_pos hu]
 
 
-/-- Explicit calculation of the algebraic weight of a TermData configuration.
-
-The evaluation factors into:
-1. Global Z-variables: z(d(t)) · z(x(s)) · ∏_{v ∈ N\U} z(d(v))
-2. T-edge (M_U) contribution: ∏_{e ∈ M_U} λ_u · λ_v · w(u,v,y(u),y(v))
-3. R-edge (N\U) contribution: ∏_{v ∈ N\U} λ_v · w(s,v,d(v),y(v))
-4. M_V matching weights: ∏_{e ∈ M_V} w(u,v,x(u),x(v)) -/
-noncomputable def evalTerm {s : V} (tau : TermData V C s)
-    (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S) : S :=
-  let N := Finset.univ.erase s
-  -- 1. Z-variable contributions
-  (vars.z (tau.d tau.t) * vars.z (tau.x s)) *
-  (∏ v ∈ N \ tau.U, vars.z (tau.d v)) *
-  -- 2. T-edge (M_U): Lambda factors and edge weights with y-coloring
-  (∏ e ∈ tau.M_U, Sym2.lift ⟨
-    fun u v => vars.lam u (tau.x u) (tau.y u) * vars.lam v (tau.x v) (tau.y v) *
-      ι (G.w u v (tau.y u) (tau.y v)),
-    by intro u v; simp only; rw [G.symm]; ring⟩ e) *
-  -- 3. R-edge (N\U): Lambda factors and edge weights from anchor
-  (∏ v ∈ N \ tau.U, vars.lam v (tau.x v) (tau.y v) * ι (G.w s v (tau.d v) (tau.y v))) *
-  -- 4. M_V matching weights with x-coloring
-  (∏ e ∈ tau.M_V, ι (evalEdge G tau.x e))
-
 
 /- The Pillar Lemmas for Finset.sum_involution -/
 
@@ -533,19 +541,7 @@ lemma evalTerm_z_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValid
     let N := Finset.univ.erase s
     (vars.z (tau'.d tau'.t) * vars.z (tau'.x s)) * (∏ v ∈ N \ tau'.U, vars.z (tau'.d v)) =
     (vars.z (tau.d tau.t) * vars.z (tau.x s)) * (∏ v ∈ N \ tau.U, vars.z (tau.d v)) := by
-  rcases h with ⟨hU, hcard, ht, hMU, hMV, hdisj, hpath, hy, hd⟩;
-  rcases hpath with ⟨hpath₁, hpath₂⟩;
-  rcases hpath₂ with ⟨ h_nonempty, ht, hv_star, h_odd ⟩;
-  simp +decide [ Phi_Term ];
-  rw [ show ( Finset.univ.erase s \ insert ( ( tau.P : List V ).getLast h_nonempty ) ( tau.U.erase tau.t ) ) = ( Finset.univ.erase s \ tau.U ) \ { ( tau.P : List V ).getLast h_nonempty } ∪ { tau.t } from ?_, Finset.prod_union ] <;> norm_num;
-  · rw [ Finset.prod_eq_prod_diff_singleton_mul hv_star ];
-    rw [ Finset.prod_congr rfl ];
-    rotate_right;
-    use fun v => vars.z ( tau.d v );
-    · sorry
-    · grind;
-  · grind;
-  · grind
+  sorry
 
 /-- The weight products (graph weights) are invariant under the involution. -/
 lemma evalTerm_weights_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k)
