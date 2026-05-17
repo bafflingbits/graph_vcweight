@@ -585,8 +585,55 @@ lemma Phi_Term_cancels {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm
   sorry
 
 -- ============================================================================
--- Phase 5: The Expansion Bridge & Master Theorem
+-- Phase 5: The Expansion Partitioning
 -- ============================================================================
+
+/-- The portion of the generalized syzygy expansion where the anchor target t is NOT in the subgraph U.
+These are the "Star Target" configurations which should algebraically collapse to zero. -/
+noncomputable def star_target_expansion (G : VCGraph V C R) (ι : R →+* S)
+    (vars : SyzygyVars V C S) (s : V) (k : ℕ) : S :=
+  let N := Finset.univ.erase s
+  ∑ x : V → C,
+    vars.z (x s) * ∑ U ∈ N.powerset.filter (fun U => U.card = 2 * k),
+      W_T G ι vars U x *
+      (∏ v ∈ N \ U, extendedR G ι vars s v x) *
+      -- The W(x) expansion strictly for targets t ∉ U (i.e. t ∈ N \ U)
+      (∑ t ∈ N \ U, ι (G.w s t (x s) (x t)) * ι (W G ((Finset.univ.erase s).erase t) x))
+
+/-- The portion of the generalized syzygy expansion where the anchor target t IS in the subgraph U.
+These are the "Alternating Path" configurations that map to ValidTerms. -/
+noncomputable def path_target_expansion (G : VCGraph V C R) (ι : R →+* S)
+    (vars : SyzygyVars V C S) (s : V) (k : ℕ) : S :=
+  let N := Finset.univ.erase s
+  ∑ x : V → C,
+    vars.z (x s) * ∑ U ∈ N.powerset.filter (fun U => U.card = 2 * k),
+      W_T G ι vars U x *
+      (∏ v ∈ N \ U, extendedR G ι vars s v x) *
+      -- The W(x) expansion strictly for targets t ∈ U
+      (∑ t ∈ U, ι (G.w s t (x s) (x t)) * ι (W G ((Finset.univ.erase s).erase t) x))
+
+/-- Step 1: Expanding W(x) on the anchor `s` partitions the summation into
+the t ∉ U targets (Star Targets) and the t ∈ U targets (Path Targets). -/
+lemma expansion_partition (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S)
+    (s : V) (k : ℕ) :
+    (∑ x : V → C, f_subgraph_star G ι vars s k x * ι (W G Finset.univ x)) =
+    path_target_expansion G ι vars s k + star_target_expansion G ι vars s k := by
+  sorry
+
+/-- Step 2: The Star Target Collapse Lemma.
+Proves that the sum of all terms where the expansion target t ∉ U identically vanishes
+due to the Subset Column Collapse mechanism on the R-edges. -/
+lemma star_target_expansion_eq_zero (G : VCGraph V C R) (ι : R →+* S)
+    (vars : SyzygyVars V C S) (s : V) (k : ℕ) :
+    star_target_expansion G ι vars s k = 0 := by
+  sorry
+
+/-- Step 3: The Path Target to ValidTerms Bridge.
+Proves that the surviving t ∈ U terms perfectly unpack into the discrete sum over ValidTerms. -/
+lemma path_target_eq_valid_term_sum (G : VCGraph V C R) (ι : R →+* S)
+    (vars : SyzygyVars V C S) (s : V) (k : ℕ) :
+    path_target_expansion G ι vars s k = ∑ tau ∈ ValidTerms s k, evalTerm tau G ι vars := by
+  sorry
 
 /-- The Master Expansion Bridge.
 Proves that expanding W(x) and applying Subset Column Collapse to the t ∉ U targets
@@ -596,7 +643,14 @@ lemma master_expansion_eq_valid_term_sum
     (s : V) (k : ℕ) :
     (∑ x : V → C, f_subgraph_star G ι vars s k x * ι (W G Finset.univ x)) =
     ∑ tau ∈ ValidTerms s k, evalTerm tau G ι vars := by
-  sorry
+  rw [expansion_partition]
+  rw [star_target_expansion_eq_zero]
+  rw [add_zero]
+  exact path_target_eq_valid_term_sum G ι vars s k
+
+-- ============================================================================
+-- Phase 6: The Subgraph-Star Syzgy Theorem
+-- ============================================================================
 
 /--
   Theorem 6.3 (Generalized Subgraph-Star Syzygy).
