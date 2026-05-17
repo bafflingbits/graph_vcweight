@@ -1458,131 +1458,173 @@ lemma pathEdges_no_selfloops {P : List V} (h_nodup : P.Nodup) :
   · simp +decide [ pathEdges ];
   · cases P <;> simp_all +decide [ pathEdges ]
 
-/-- Helper: edge containment for swapPathEdges -/
-lemma swapPathEdges_edges_closed {t v_star : V} {U : Finset V}
-    {M_U M_V : Finset (Sym2 V)} {P : List V}
+/-
+In a NoDup alternating path, the head vertex t only appears at position 0,
+    so the only path edge incident to t is the first edge s(t, P[1]),
+    which is in M_U. Therefore no edge in pathEdges P \ M_U is incident to t.
+-/
+lemma pathEdges_sdiff_not_incident_head {M_U M_V : Finset (Sym2 V)} {P : List V}
+    (h_alt : AlternatingPath M_U M_V P) (h_nodup : P.Nodup)
+    (h_nonempty : P ≠ []) (h_len : 1 < P.length) (t : V)
+    (h_head : P.head h_nonempty = t) :
+    ∀ e ∈ pathEdges P \ M_U, t ∉ e := by
+  intro e he h_in_e
+  have h_not_in_P : t ∉ P.tail := by
+    rcases P with ( _ | ⟨ x, _ | ⟨ y, P ⟩ ⟩ ) <;> simp_all +decide
+  rcases P with ( _ | ⟨ u, _ | ⟨ v, vs ⟩ ⟩ ) <;> simp_all +decide
+  rcases e with ⟨ ⟨ a, b ⟩ ⟩ ; simp_all +decide
+  rcases h_in_e with ( rfl | rfl ) <;> simp_all +decide [ pathEdges ]
+  · rcases he.1 with ( rfl | he );
+    · exact he.2 ( alternatingPath_first_edge h_alt )
+    · have := mem_endpoints_of_mem_pathEdges he; simp_all +decide
+  · rcases he.1 with ( rfl | he ) <;> simp_all +decide
+    · exact he ( by simpa [ Sym2.eq_swap ] using alternatingPath_first_edge h_alt )
+    · have := mem_endpoints_of_mem_pathEdges he; aesop
+
+/-- Every vertex on the path except possibly head and last is an endpoint of some M_U edge. -/
+lemma interior_vertex_in_U {M_U M_V : Finset (Sym2 V)} {P : List V} {U : Finset V}
     (h_alt : AlternatingPath M_U M_V P)
     (h_disjoint : Disjoint (M_U ∩ pathEdges P) (M_V ∩ pathEdges P))
-    (h_nodup : P.Nodup)
     (h_odd : Odd P.length)
     (h_MU_perf : IsPerfectMatchingOn U M_U)
+    (h_nodup : P.Nodup) (h_nonempty : P ≠ [])
+    (h_len : 1 < P.length) (v : V)
+    (hv : v ∈ P) (hv_head : v ≠ P.head h_nonempty) (hv_last : v ≠ P.getLast h_nonempty) :
+    v ∈ U := by
+  -- Retrieve internal degree invariant
+  have h_inter_deg := AlternatingPath_internal_degrees h_alt h_disjoint h_nodup h_odd h_nonempty h_len v hv hv_head hv_last
+
+  -- Because the degree is 1, the filtered set is strictly non-empty
+  have h_pos : 0 < ((M_U ∩ pathEdges P).filter (fun k => v ∈ k)).card := by omega
+
+  -- Extract the specific edge e' from that non-empty set
+  obtain ⟨e', he'⟩ := Finset.card_pos.mp h_pos
+
+  -- Unpack the filter and intersection
+  simp only [Finset.mem_filter, Finset.mem_inter] at he'
+  rcases he' with ⟨⟨he_MU_e', _⟩, hv_in_e'⟩
+
+  -- Feed this edge directly into the perfect matching closure property
+  have h_MU_deg := (IsPerfectMatchingOn_iff_degree U M_U).mp h_MU_perf
+  exact h_MU_deg.2.1 _ he_MU_e' v hv_in_e'
+
+-- Helper: edge containment case 1: edges from M_U \ pathEdges P
+lemma swap_edges_closed_MU {t v_star : V} {U : Finset V}
+    {M_U M_V : Finset (Sym2 V)} {P : List V}
+    (h_alt : AlternatingPath M_U M_V P)
+    (h_MU_perf : IsPerfectMatchingOn U M_U)
+    --(h_nodup : P.Nodup)
     (h_nonempty : P ≠ [])
     (h_head : P.head h_nonempty = t)
     (h_last : P.getLast h_nonempty = v_star)
     (h_t_in_U : t ∈ U)
     (h_v_not_in_U : v_star ∉ U) :
-    ∀ e ∈ swapPathEdges M_U P, ∀ v, v ∈ e → v ∈ insert v_star (U.erase t) := by
+    ∀ e ∈ M_U \ pathEdges P, ∀ w, w ∈ e → w ∈ insert v_star (U.erase t) := by
+  intro e he w hw
 
-  -- 1. Extract the degree/closure constraints from the perfect matching
+  -- Unpack the set difference
+  simp only [Finset.mem_sdiff] at he
+  rcases he with ⟨he_MU, he_not_P⟩
+
+  -- The edge is in M_U, so its vertices are in U
   have h_MU_deg := (IsPerfectMatchingOn_iff_degree U M_U).mp h_MU_perf
+  have hw_in_U : w ∈ U := h_MU_deg.2.1 _ he_MU w hw
 
-  intro e he_swap v hv_in_e
+  simp only [Finset.mem_insert, Finset.mem_erase]
+  by_cases h_w_eq_t : w = t
+  · exfalso
+    -- Retrieve the first edge of the path
+    have h_first := AlternatingPath_first_edge h_alt h_nonempty h_head h_last
+      (by intro h; rw [←h] at h_v_not_in_U; exact h_v_not_in_U h_t_in_U)
+    rcases h_first with ⟨e1, he1_MU, he1_P, ht_in_e1⟩
 
-  -- 2. Unpack 'e' into 'Sym2.mk (x, y)' to prevent type mismatch errors later
-  revert he_swap hv_in_e
-  refine Sym2.inductionOn e (fun x y => ?_)
-  intro he_swap hv_in_e
+    -- Substitute w for t
+    have ht_in_e := h_w_eq_t ▸ hw
 
-  -- Unfold symmetric difference: e ∈ (M_U \ P) ∪ (P \ M_U)
-  unfold swapPathEdges at he_swap
-  simp only [Finset.mem_union, Finset.mem_sdiff] at he_swap
+    -- By perfect matching, t has only one edge, so e1 = the current edge
+    have h_e_eq_e1 := IsPerfectMatchingOn_unique_edge h_MU_perf h_t_in_U
+      he_MU ht_in_e he1_MU ht_in_e1
 
-  -- We need to prove v ∈ insert v_star (U.erase t)
+    -- This contradicts e ∉ pathEdges P
+    rw [h_e_eq_e1] at he_not_P
+    exact he_not_P he1_P
+
+  · -- Since w ∈ U and w ≠ t, it perfectly fits the shifted set
+    exact Or.inr ⟨h_w_eq_t, hw_in_U⟩
+
+-- Helper: edge containment case 2: edges from pathEdges P \ M_U
+lemma swap_edges_closed_path {t v_star : V} {U : Finset V}
+    {M_U M_V : Finset (Sym2 V)} {P : List V}
+    (h_alt : AlternatingPath M_U M_V P)
+    (h_disjoint : Disjoint (M_U ∩ pathEdges P) (M_V ∩ pathEdges P))
+    (h_odd : Odd P.length)
+    (h_MU_perf : IsPerfectMatchingOn U M_U)
+    (h_nodup : P.Nodup)
+    (h_nonempty : P ≠ [])
+    (h_head : P.head h_nonempty = t)
+    (h_last : P.getLast h_nonempty = v_star)
+    (h_t_in_U : t ∈ U)
+    (h_v_not_in_U : v_star ∉ U) :
+    ∀ e ∈ pathEdges P \ M_U, ∀ w, w ∈ e → w ∈ insert v_star (U.erase t) := by
+  intro e he w hw
+
+  simp only [Finset.mem_sdiff] at he
+  rcases he with ⟨he_P, he_not_MU⟩
+
   simp only [Finset.mem_insert, Finset.mem_erase]
 
-  rcases he_swap with ⟨he_MU, he_not_P⟩ | ⟨he_P, he_not_MU⟩
-  · -- CASE 2A: The edge is an original M_U edge (untouched by the path)
-    have hv_in_U : v ∈ U := h_MU_deg.2.1 _ he_MU v hv_in_e
+  -- Unpack 'e' into 'Sym2.mk (x, y)' to extract path endpoints safely
+  -- Reverting he_P and he_not_MU ensures they also get unpacked
+  revert hw he_P he_not_MU
+  refine Sym2.inductionOn e (fun x y => ?_)
+  intro hw he_P he_not_MU
 
-    by_cases h_v_eq_t : v = t
-    · exfalso
-      -- Retrieve the first edge of the path
-      have h_first := AlternatingPath_first_edge h_alt h_nonempty h_head h_last
-        (by intro h; rw [←h] at h_v_not_in_U; exact h_v_not_in_U h_t_in_U)
-      rcases h_first with ⟨e1, he1_MU, he1_P, ht_in_e1⟩
+  have hw_in_P : w ∈ P := by
+    rcases Sym2.mem_iff.mp hw with rfl | rfl
+    · exact (mem_endpoints_of_mem_pathEdges he_P).1
+    · exact (mem_endpoints_of_mem_pathEdges he_P).2
 
-      -- Substitute v for t
-      have ht_in_e := h_v_eq_t ▸ hv_in_e
+  by_cases h_w_eq_vstar : w = v_star
+  · exact Or.inl h_w_eq_vstar
+  · have h_len : 1 < P.length := path_length_gt_one_of_endpoints h_nonempty h_head h_t_in_U (by rwa [h_last])
 
-      -- By perfect matching, t has only one edge, so e1 = the current edge
-      have h_e_eq_e1 := IsPerfectMatchingOn_unique_edge h_MU_perf h_t_in_U
-        he_MU ht_in_e he1_MU ht_in_e1
+    have h_w_neq_head : w ≠ t := by
+      intro h_eq
+      have h_not_t := pathEdges_sdiff_not_incident_head h_alt h_nodup h_nonempty h_len t h_head
+      have h_t_in_e : t ∈ Sym2.mk (x, y) := h_eq ▸ hw
+      have he_sdiff : Sym2.mk (x, y) ∈ pathEdges P \ M_U := Finset.mem_sdiff.mpr ⟨he_P, he_not_MU⟩
+      exact h_not_t (Sym2.mk (x, y)) he_sdiff h_t_in_e
 
-      -- This contradicts e ∉ pathEdges P
-      rw [h_e_eq_e1] at he_not_P
-      exact he_not_P he1_P
+    have hw_in_U : w ∈ U := interior_vertex_in_U h_alt h_disjoint h_odd h_MU_perf h_nodup h_nonempty h_len w hw_in_P (by rwa [h_head]) (by rwa [h_last])
+    exact Or.inr ⟨h_w_neq_head, hw_in_U⟩
 
-    · -- Since v ∈ U and v ≠ t, it perfectly fits the shifted set
-      exact Or.inr ⟨h_v_eq_t, hv_in_U⟩
+/-- Combined edge containment -/
+lemma swapPathEdges_edges_closed {t v_star : V} {U : Finset V}
+    {M_U M_V : Finset (Sym2 V)} {P : List V}
+    (h_alt : AlternatingPath M_U M_V P)
+    (h_disjoint : Disjoint (M_U ∩ pathEdges P) (M_V ∩ pathEdges P))
+    (h_odd : Odd P.length)
+    (h_MU_perf : IsPerfectMatchingOn U M_U)
+    (h_nodup : P.Nodup)
+    (h_nonempty : P ≠ [])
+    (h_head : P.head h_nonempty = t)
+    (h_last : P.getLast h_nonempty = v_star)
+    (h_t_in_U : t ∈ U)
+    (h_v_not_in_U : v_star ∉ U) :
+    ∀ e ∈ swapPathEdges M_U P, ∀ w, w ∈ e → w ∈ insert v_star (U.erase t) := by
+  intro e he w hw
 
-  · -- CASE 2B: The edge is a newly added path edge (e ∈ P \ M_U)
-    -- If it's not in M_U, it must be in M_V by alternating structure
-    have he_union := AlternatingPath_edges_subset h_alt he_P
-    simp only [Finset.mem_union] at he_union
-    have he_MV := he_union.resolve_left he_not_MU
+  -- Unfold the symmetric difference definition
+  unfold swapPathEdges at he
+  simp only [Finset.mem_union] at he
 
-    -- Get the path endpoints
-    have h_endpoints := mem_endpoints_of_mem_pathEdges he_P
-    have hv_in_P : v ∈ P := by
-      rcases Sym2.mem_iff.mp hv_in_e with rfl | rfl
-      · exact h_endpoints.1
-      · exact h_endpoints.2
+  -- Route to the appropriate helper based on which side of the union the edge is in
+  rcases he with he_MU | he_P
+  · -- Case 1: Edge is from M_U \ pathEdges P
+    exact swap_edges_closed_MU h_alt h_MU_perf h_nonempty h_head h_last h_t_in_U h_v_not_in_U e he_MU w hw
 
-    -- Check if v is the tail (v_star)
-    by_cases h_v_eq_vstar : v = v_star
-    · exact Or.inl h_v_eq_vstar
-    · -- If v is internal to P, it MUST be in U!
-      have h_len : 1 < P.length := path_length_gt_one_of_endpoints h_nonempty h_head h_t_in_U
-        (by rwa [h_last])
-
-      have h_v_neq_head : v ≠ t := by
-        intro h_eq
-
-        -- Extract the degree master theorem for the path
-        have h_inter_deg := (AlternatingPath_degrees h_alt h_disjoint h_nodup h_odd).choose_spec h_len
-
-        -- Extract the specific fact: deg_{M_V}(head) = 0
-        have h_deg_MV_head := h_inter_deg.1.2
-
-        -- We know head = t (from h_head) and v = t (from h_eq).
-        -- By chaining rewrites, we replace 'head' with 'v' in our degree fact safely.
-        have h_head_eq_v : P.head h_nonempty = v := by rw [h_head, ← h_eq]
-        rw [h_head_eq_v] at h_deg_MV_head
-
-        -- FORCE Lean to evaluate the lambda so the syntax perfectly matches for omega!
-        change ((M_V ∩ pathEdges P).filter (fun k => v ∈ k)).card = 0 at h_deg_MV_head
-
-        -- Prove that our current edge belongs to this set.
-        -- We explicitly tell Lean the edge is Sym2.mk (x, y)
-        have he_inter : Sym2.mk (x, y) ∈ (M_V ∩ pathEdges P).filter (fun k => v ∈ k) := by
-          simp only [Finset.mem_filter, Finset.mem_inter]
-          exact ⟨⟨he_MV, he_P⟩, hv_in_e⟩
-
-        -- If a set contains an element, its cardinality must be strictly greater than 0
-        have h_card_pos := Finset.card_pos.mpr ⟨Sym2.mk (x, y), he_inter⟩
-
-        -- Now omega clearly sees `card = 0` and `card > 0` and easily spots the contradiction.
-        omega
-
-      have hv_in_U : v ∈ U := by
-        -- Retrieve internal degree invariant
-        have h_inter_deg := AlternatingPath_internal_degrees h_alt h_disjoint h_nodup h_odd h_nonempty h_len v hv_in_P (by rwa [h_head]) (by rwa [h_last])
-
-        -- Because the degree is 1, the filtered set is strictly non-empty (cardinality > 0)
-        have h_pos : 0 < ((M_U ∩ pathEdges P).filter (fun k => v ∈ k)).card := by omega
-
-        -- Extract the specific edge e' from that non-empty set
-        obtain ⟨e', he'⟩ := Finset.card_pos.mp h_pos
-
-        -- Unpack the filter and intersection to get the exact membership proofs
-        simp only [Finset.mem_filter, Finset.mem_inter] at he'
-        rcases he' with ⟨⟨he_MU_e', _⟩, hv_in_e'⟩
-
-        -- Feed this edge directly into the perfect matching closure property!
-        -- (h_MU_deg.2.1 states: ∀ e ∈ M_U, ∀ v ∈ e, v ∈ U)
-        exact h_MU_deg.2.1 _ he_MU_e' v hv_in_e'
-
-      exact Or.inr ⟨h_v_neq_head, hv_in_U⟩
+  · -- Case 2: Edge is from pathEdges P \ M_U
+    exact swap_edges_closed_path h_alt h_disjoint h_odd h_MU_perf h_nodup h_nonempty h_head h_last h_t_in_U h_v_not_in_U e he_P w hw
 
 /-- no self-loops in swapPathEdges -/
 lemma swapPathEdges_no_selfloops {U : Finset V}
@@ -1621,12 +1663,11 @@ lemma perfectMatching_swap_M_U {t v_star : V} {U : Finset V}
   · exact perfectMatching_swap_M_U_degrees h_alt h_disjoint h_nodup h_odd
       h_MU h_nonempty h_head h_last h_t_in_U h_v_not_in_U
 
-  -- 2. Prove the edges strictly belong to the shifted set (Aristotle's Helper 1)
-  · exact swapPathEdges_edges_closed h_alt h_disjoint h_nodup h_odd h_MU h_nonempty h_head h_last h_t_in_U h_v_not_in_U
+  -- 2. Prove the edges strictly belong to the shifted set
+  · exact swapPathEdges_edges_closed h_alt h_disjoint h_odd h_MU h_nodup h_nonempty h_head h_last h_t_in_U h_v_not_in_U
 
-  -- 3. Prove there are no self-loops (Aristotle's Helper 2)
+  -- 3. Prove there are no self-loops
   · intro v h_loop
-    -- Aristotle's helper uses `IsDiag`, so we just bridge it to `Sym2.mk (v, v)`
     have h_no_diag := swapPathEdges_no_selfloops h_MU h_nodup _ h_loop
     exact h_no_diag (Sym2.mk_isDiag_iff.mpr rfl)
 
