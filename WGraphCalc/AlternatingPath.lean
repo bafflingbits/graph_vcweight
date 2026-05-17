@@ -966,18 +966,18 @@ lemma AlternatingPath_internal_degrees {M1 M2 : Finset (Sym2 V)} {P : List V}
   -- Extract the master alternating degrees tuple natively
   have h_master := AlternatingPath_degrees h_alt h_disjoint h_nodup h_odd
   rcases h_master with ⟨h_master_nonempty, h_implication⟩
-  
-  -- Align the local non-empty proofs 
+
+  -- Align the local non-empty proofs
   have h_head_eq : P.head h_master_nonempty = P.head h_nonempty := rfl
   have h_tail_eq : P.getLast h_master_nonempty = P.getLast h_nonempty := rfl
-  
+
   -- Feed the length proof to unlock the degree implications
   have h_internal := (h_implication h_len).2.2 x hx
-  
+
   -- Rewrite the inequalities to match the master lemma's exact bindings
   rw [← h_head_eq] at hx_neq_head
   rw [← h_tail_eq] at hx_neq_tail
-  
+
   -- Extract the M1 degree (which is the left side of the AND)
   exact (h_internal hx_neq_head hx_neq_tail).1
 
@@ -1297,10 +1297,10 @@ lemma perfectMatching_swap_M_U_degrees {U : Finset V} {M_U M_V : Finset (Sym2 V)
   have h_MU_deg := (IsPerfectMatchingOn_iff_degree U M_U).mp h_MU_perf
 
   -- Hoist the length proof to the top so both CASE 1 and CASE 2 can use it!
-  have h_last_notin_U : P.getLast h_nonempty ∉ U := by 
+  have h_last_notin_U : P.getLast h_nonempty ∉ U := by
     rw [h_last]
     exact h_vstar_notin_U
-  have h_len : 1 < P.length := 
+  have h_len : 1 < P.length :=
     path_length_gt_one_of_endpoints h_nonempty h_head h_t_in_U h_last_notin_U
 
   rcases hv with hv_eq | ⟨hv_neq_t, hv_in_U⟩
@@ -1347,12 +1347,12 @@ lemma perfectMatching_swap_M_U_degrees {U : Finset V} {M_U M_V : Finset (Sym2 V)
       have h_v_neq_head : v ≠ P.head h_nonempty := by
         rw [h_head]
         exact hv_neq_t
-      
+
       have h_v_neq_last : v ≠ P.getLast h_nonempty := by
         intro h_eq
         rw [h_eq, h_last] at hv_in_U
         exact h_vstar_notin_U hv_in_U
-      
+
       have h_P_v : ((pathEdges P).filter (fun e => v ∈ e)).card = 2 :=
         pathEdges_internal_degree h_nodup h_nonempty v h_v_in_P h_v_neq_head h_v_neq_last
 
@@ -1385,7 +1385,7 @@ lemma perfectMatching_swap_M_U_degrees {U : Finset V} {M_U M_V : Finset (Sym2 V)
 
           have he_P : Sym2.mk (x, y) ∈ pathEdges P := (Finset.mem_inter.mp he).2
           have h_endpoints := mem_endpoints_of_mem_pathEdges he_P
-          
+
           rcases Sym2.mem_iff.mp he_v with rfl | rfl
           · exact h_v_in_P h_endpoints.1
           · exact h_v_in_P h_endpoints.2
