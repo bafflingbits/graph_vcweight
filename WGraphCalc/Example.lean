@@ -22,6 +22,9 @@ def myEdges : List (EdgeData 4 2 ℚ) :=
 -- Lean infers R = ℚ from the list. The symmetry proof is handled invisibly.
 def myGraph := buildGraph myEdges
 
+/-
+-- ==== explicit calculation tests
+
 -- Let's test the basic weight lookups:
 #eval myGraph.w 0 1 0 0  -- Returns 2
 #eval myGraph.w 1 0 0 0  -- Returns 2 (Symmetry works!)
@@ -44,6 +47,7 @@ Total Sum should be 41.
 -/
 #eval W_eval myGraph myColoring  -- Returns 41
 
+-/
 
 
 /-- Define the data for an explicit 4-vertex, 3-color graph construction. -/
@@ -68,7 +72,7 @@ def monoGraph : VCGraph (Fin 4) (Fin 3) ℚ := buildGraph monoEdges
 lemma finRange_complete {m : ℕ} (c : Fin m) : c ∈ List.finRange m := by
   exact List.mem_finRange c
 
-theorem exists_monochromatic_graph :
+theorem exists_monochromatic_graph_V4_C3 :
     ∃ G : VCGraph (Fin 4) (Fin 3) ℚ, IsMonochromaticGraph G := by
   use monoGraph
 
