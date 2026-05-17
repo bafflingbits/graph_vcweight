@@ -160,7 +160,7 @@ noncomputable def Phi_Term {s : V} (tau : TermData V C s) (k : ℕ)
       else tau.y v
     d := fun v =>
       if v = tau.t then tau.x s
-      else if v = v_star then tau.d tau.t
+      else if v ∈ insert v_star (tau.U.erase tau.t) then tau.d v_star
       else if v = s then tau.d v_star
       else tau.d v
     P := ⟨tau.P.val.reverse, List.nodup_reverse.mpr tau.P.property⟩ }
@@ -283,14 +283,104 @@ lemma DefinesAlternatingPath_Phi {s : V} (tau : TermData V C s) (k : ℕ) (h : I
     rw [List.length_reverse]
     exact h_odd
 
-/-- Isolates the tedious if-then-else function evaluation mapping for colors. -/
 lemma Phi_Term_coloring_valid {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k) :
     let tau' := Phi_Term tau k h
     (∀ u ∈ tau'.U, tau'.y u ≠ tau'.x u) ∧
     (∀ v ∈ (Finset.univ.erase s) \ tau'.U, tau'.y v ≠ tau'.x v) ∧
     (tau'.y s = tau'.x s) ∧
     (tau'.d s = tau'.x s) ∧
-    (∀ u ∈ tau'.U, tau'.d u = tau'.x s) := by sorry
+    (∀ u ∈ tau'.U, tau'.d u = tau'.x s) := by
+  
+  -- Extract path properties for easier access
+  have h_path := h.2.2.2.2.2.2.1
+  have h_nonempty := h_path.2.choose
+  let v_star := tau.P.val.getLast h_nonempty
+  have hv_star_sdiff := h_path.2.choose_spec.2.1
+  have hv_star_N : v_star ∈ Finset.univ.erase s := (Finset.mem_sdiff.mp hv_star_sdiff).1
+  have ht_N : tau.t ∈ Finset.univ.erase s := h.1 h.2.2.1
+
+  -- Centralize the fact that y ≠ x for ALL vertices in N
+  have h_y_neq_x_N : ∀ v ∈ Finset.univ.erase s, tau.y v ≠ tau.x v := by
+    intro v hv
+    by_cases h_in : v ∈ tau.U
+    · exact h.2.2.2.2.2.2.2.1 v h_in
+    · exact h.2.2.2.2.2.2.2.2.1 v (Finset.mem_sdiff.mpr ⟨hv, h_in⟩)
+
+  -- Topologically, s cannot be in P because all P vertices are in N
+  have hs_not_P : s ∉ tau.P.val.toFinset := by
+    intro hs_in
+    rw [List.mem_toFinset] at hs_in
+    sorry -- (Trivial graph walk lemma: e ∈ P → endpoints ∈ N)
+
+  refine ⟨?h1, ?h2, ?h3, ?h4, ?h5⟩
+
+  case h1 =>
+    intro u hu
+    have hu_N : u ∈ Finset.univ.erase s := by
+      simp only [Phi_Term, Finset.mem_insert, Finset.mem_erase] at hu
+      rcases hu with rfl | ⟨_, hu_U⟩
+      · exact hv_star_N
+      · exact h.1 hu_U
+    have hu_neq_s : u ≠ s := Finset.ne_of_mem_erase hu_N
+    have h_base := h_y_neq_x_N u hu_N
+    
+    simp only [Phi_Term]
+    -- The if-then-else cleanly resolves based on path membership
+    by_cases hP : u ∈ tau.P.val.toFinset
+    · simp [hu_neq_s, hP]
+      exact Ne.symm h_base
+    · simp [hu_neq_s, hP]
+      exact h_base
+
+  case h2 =>
+    intro v hv
+    have hv_N : v ∈ Finset.univ.erase s := (Finset.mem_sdiff.mp hv).1
+    have hv_neq_s : v ≠ s := Finset.ne_of_mem_erase hv_N
+    have h_base := h_y_neq_x_N v hv_N
+    
+    simp only [Phi_Term]
+    by_cases hP : v ∈ tau.P.val.toFinset
+    · simp [hv_neq_s, hP]
+      exact Ne.symm h_base
+    · simp [hv_neq_s, hP]
+      exact h_base
+
+  case h3 =>
+    simp only [Phi_Term]
+    simp [hs_not_P]
+
+  case h4 =>
+    simp only [Phi_Term]
+    -- Finset.mem_erase.mp gives us (tau.t ≠ s ∧ tau.t ∈ univ).
+    -- We just extract the first half (.1) and flip it!
+    have hs_neq_t : s ≠ tau.t := Ne.symm (Finset.mem_erase.mp ht_N).1
+    have hs_neq_vstar : s ≠ v_star := Ne.symm (Finset.mem_erase.mp hv_star_N).1
+    simp [hs_neq_t]
+
+  case h5 =>
+    intro u hu
+    -- 1. Expose the definitions but DO NOT expand the set logic yet
+    simp only [Phi_Term] at hu ⊢
+    
+    -- 2. Prove u ≠ tau.t to bypass the first `if` branch
+    have hu_neq_t : u ≠ tau.t := by
+      intro h_eq
+      rw [h_eq] at hu
+      simp only [Finset.mem_insert, Finset.mem_erase] at hu
+      rcases hu with h_vstar | ⟨h_neq, _⟩
+      · have ht_in_U := h.2.2.1
+        have hv_star_notin_U : v_star ∉ tau.U := (Finset.mem_sdiff.mp hv_star_sdiff).2
+        have h_in := ht_in_U
+        rw [h_vstar] at h_in
+        exact hv_star_notin_U h_in
+      · exact h_neq rfl
+
+    -- 3. Force Lean to step through the exact if-then-else paths we want:
+    --    - eq_self_iff_true resolves `if s = s` on the RHS to true
+    --    - if_neg bypasses the `if u = tau.t` on the LHS
+    --    - if_pos triggers the `if u ∈ U'` on the LHS
+    simp only [if_true, if_neg hu_neq_t, if_pos hu]
+
 
 /-- Explicit calculation of the algebraic weight of a TermData configuration.
 
@@ -400,18 +490,59 @@ lemma Phi_Term_involutive {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidT
     Phi_Term (Phi_Term tau k h) k (Phi_Term_valid tau k h) = tau := by
   revert h;
   intro h
-  obtain ⟨hU, hM_U, ht, hM_V, hx, hy, hd, hP⟩ := h;
-  obtain ⟨hP1, hP2, hP3, hP4, hP5⟩ := hd
-  generalize_proofs at *;
+  -- Unpack with descriptive names to prevent type cross-wiring!
+  obtain ⟨hU_sub, hU_card, ht_in_U, hMU_perf, hMV_perf, hdisj, hpath, hcolors⟩ := h
+  obtain ⟨hcol1, hcol2, hcol3, hcol4, hcol5⟩ := hcolors
+  generalize_proofs at *
+  
+  -- Setup geometric boundary facts for the if-then-else evaluations
+  have h_nonempty : tau.P.val ≠ [] := hpath.2.choose
+  let v_star := tau.P.val.getLast h_nonempty
+  have hv_star_notin_U : v_star ∉ tau.U := (Finset.mem_sdiff.mp hpath.2.choose_spec.2.1).2
+  have h_t_neq_vstar : tau.t ≠ v_star := by intro h_eq; rw [h_eq] at ht_in_U; exact hv_star_notin_U ht_in_U
+  have h_vstar_neq_t : v_star ≠ tau.t := Ne.symm h_t_neq_vstar
+  
+  -- Expose the reversed path properties so `simp_all` knows how to evaluate tau''.d
+  have h_rev_nonempty : tau.P.val.reverse ≠ [] := by simp_all
+  have h_last_rev : tau.P.val.reverse.getLast h_rev_nonempty = tau.t := by
+    rw [getLast_reverse_eq_head tau.P.val h_nonempty, hpath.2.choose_spec.1]
+
   unfold Phi_Term at *; simp_all +decide ;
   congr! 1;
-  · convert swapPathEdges_involutive tau.M_U tau.P.val using 1;
-    unfold swapPathEdges; simp +decide [ pathEdges_reverse ] ;
-  · convert swapPathEdges_involutive tau.M_V tau.P.val using 1;
-    unfold swapPathEdges; simp +decide [ pathEdges_reverse ] ;
-  · grind;
-  · grind +locals;
-  · grind
+
+  -- Goal 1: Prove tau''.U = tau.U
+  · ext v
+    simp only [Finset.mem_insert, Finset.mem_erase]
+    by_cases hv1 : v = tau.t <;> by_cases hv2 : v = tau.P.val.getLast h_nonempty <;> simp_all 
+
+  -- Goal 2: Prove tau''.M_U = tau.M_U
+  · rw [swapPathEdges_reverse]
+    exact swapPathEdges_involutive tau.M_U tau.P.val
+
+  -- Goal 3: Prove tau''.M_V = tau.M_V
+  · rw [swapPathEdges_reverse]
+    exact swapPathEdges_involutive tau.M_V tau.P.val
+  
+  -- Goal 4: Prove tau''.y v = tau.y v
+  · ext v
+    simp only [List.mem_toFinset, List.mem_reverse, Finset.mem_insert, Finset.mem_erase]
+    by_cases hv1 : v ∈ tau.P.val.toFinset <;> by_cases hv2 : v = s <;> simp_all
+  
+  -- Goal 5: Prove tau''.d v = tau.d v
+  · ext v
+    simp only [List.mem_toFinset, List.mem_reverse, Finset.mem_insert, Finset.mem_erase]
+    by_cases hv1 : v = v_star
+    · simp_all
+    · by_cases hv2 : v ∈ tau.U
+      · -- If v ∈ U, we use the constraint that tau.d v = tau.x s
+        have hd_v : tau.d v = tau.x s := hcol5 v hv2
+        simp_all
+      · by_cases hv3 : v = s
+        · -- If v = s, we use the constraint that tau.d s = tau.x s
+          have hd_s : tau.d s = tau.x s := hcol4
+          simp_all
+        · simp_all
+
 
 /-
 Pillar 3: The transformation has no fixed points.
