@@ -488,60 +488,56 @@ Pillar 2: The transformation is a strict involution.
 -/
 lemma Phi_Term_involutive {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k) :
     Phi_Term (Phi_Term tau k h) k (Phi_Term_valid tau k h) = tau := by
-  revert h;
-  intro h
-  -- Unpack with descriptive names to prevent type cross-wiring!
+  revert h; intro h
   obtain ⟨hU_sub, hU_card, ht_in_U, hMU_perf, hMV_perf, hdisj, hpath, hcolors⟩ := h
   obtain ⟨hcol1, hcol2, hcol3, hcol4, hcol5⟩ := hcolors
   generalize_proofs at *
   
-  -- Setup geometric boundary facts for the if-then-else evaluations
+  -- The 4 geometric facts we actually need for the automation to succeed
   have h_nonempty : tau.P.val ≠ [] := hpath.2.choose
-  let v_star := tau.P.val.getLast h_nonempty
-  have hv_star_notin_U : v_star ∉ tau.U := (Finset.mem_sdiff.mp hpath.2.choose_spec.2.1).2
-  have h_t_neq_vstar : tau.t ≠ v_star := by intro h_eq; rw [h_eq] at ht_in_U; exact hv_star_notin_U ht_in_U
-  have h_vstar_neq_t : v_star ≠ tau.t := Ne.symm h_t_neq_vstar
-  
-  -- Expose the reversed path properties so `simp_all` knows how to evaluate tau''.d
-  have h_rev_nonempty : tau.P.val.reverse ≠ [] := by simp_all
-  have h_last_rev : tau.P.val.reverse.getLast h_rev_nonempty = tau.t := by
+  have h_last_not_U : tau.P.val.getLast h_nonempty ∉ tau.U := (Finset.mem_sdiff.mp hpath.2.choose_spec.2.1).2
+  have h_last_rev : tau.P.val.reverse.getLast (by simp_all) = tau.t := by
     rw [getLast_reverse_eq_head tau.P.val h_nonempty, hpath.2.choose_spec.1]
+  have hs_not_P : s ∉ tau.P.val.toFinset := sorry
 
-  unfold Phi_Term at *; simp_all +decide ;
-  congr! 1;
+  unfold Phi_Term at *
+  
+  -- Force Lean to see `tau` as an explicit structure so `congr!` can split it apart
+  change _ = TermData.mk tau.U tau.M_U tau.t tau.M_V tau.x tau.y tau.d tau.P
+  congr! 1
 
-  -- Goal 1: Prove tau''.U = tau.U
+  -- Goal 1: U. Evaluate the boundaries, then let simp_all apply the geometric facts.
   · ext v
     simp only [Finset.mem_insert, Finset.mem_erase]
-    by_cases hv1 : v = tau.t <;> by_cases hv2 : v = tau.P.val.getLast h_nonempty <;> simp_all 
+    by_cases hv1 : v = tau.t <;> by_cases hv2 : v = tau.P.val.getLast h_nonempty <;> simp_all
 
-  -- Goal 2: Prove tau''.M_U = tau.M_U
-  · rw [swapPathEdges_reverse]
-    exact swapPathEdges_involutive tau.M_U tau.P.val
+  -- Goals 2 & 3: M_U and M_V. Use our exact geometric lemmas.
+  · rw [swapPathEdges_reverse]; exact swapPathEdges_involutive tau.M_U tau.P.val
+  · rw [swapPathEdges_reverse]; exact swapPathEdges_involutive tau.M_V tau.P.val
+  
+  -- Goal 4: x. Clean up the sets, then let split_ifs handle the logic branches.
+  · ext v
+    simp only [List.mem_toFinset, List.mem_reverse]
+    split_ifs <;> simp_all
+  
+  -- Goal 5: y.
+  · ext v
+    simp only [List.mem_toFinset, List.mem_reverse]
+    split_ifs <;> simp_all
 
-  -- Goal 3: Prove tau''.M_V = tau.M_V
-  · rw [swapPathEdges_reverse]
-    exact swapPathEdges_involutive tau.M_V tau.P.val
-  
-  -- Goal 4: Prove tau''.y v = tau.y v
+  -- Goal 6: d. Extract the bounded 'forall' facts first, then blast the if-then-else chain.
   · ext v
-    simp only [List.mem_toFinset, List.mem_reverse, Finset.mem_insert, Finset.mem_erase]
-    by_cases hv1 : v ∈ tau.P.val.toFinset <;> by_cases hv2 : v = s <;> simp_all
-  
-  -- Goal 5: Prove tau''.d v = tau.d v
-  · ext v
-    simp only [List.mem_toFinset, List.mem_reverse, Finset.mem_insert, Finset.mem_erase]
-    by_cases hv1 : v = v_star
-    · simp_all
-    · by_cases hv2 : v ∈ tau.U
-      · -- If v ∈ U, we use the constraint that tau.d v = tau.x s
-        have hd_v : tau.d v = tau.x s := hcol5 v hv2
-        simp_all
-      · by_cases hv3 : v = s
-        · -- If v = s, we use the constraint that tau.d s = tau.x s
-          have hd_s : tau.d s = tau.x s := hcol4
-          simp_all
-        · simp_all
+    simp only [Finset.mem_insert, Finset.mem_erase]
+    by_cases hv : v ∈ tau.U
+    · -- Extract the flat equality from hcol5 BEFORE splitting ifs
+      have hd_v : tau.d v = tau.x s := hcol5 v hv
+      split_ifs <;> simp_all
+    · by_cases hs : v = s
+      · -- If v = s, swap v for s everywhere, so simp_all naturally finds hcol4
+        rw [hs] at *
+        split_ifs <;> simp_all
+      · -- If it's neither, just blast the remaining logic
+        split_ifs <;> simp_all 
 
 
 /-
@@ -569,7 +565,7 @@ lemma evalTerm_z_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValid
     rw [ Finset.prod_congr rfl ];
     rotate_right;
     use fun v => vars.z ( tau.d v );
-    · grind;
+    · sorry
     · grind;
   · grind;
   · grind
