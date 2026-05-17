@@ -1,7 +1,6 @@
 
 import WGraphCalc.Basic
 import WGraphCalc.PerfectMatching
-import WGraphCalc.StarSyzygy
 
 open Classical
 open Finset Sym2
