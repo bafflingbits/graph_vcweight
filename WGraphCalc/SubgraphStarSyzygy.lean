@@ -165,9 +165,123 @@ noncomputable def Phi_Term {s : V} (tau : TermData V C s) (k : ℕ)
       else tau.d v
     P := ⟨tau.P.val.reverse, List.nodup_reverse.mpr tau.P.property⟩ }
 
-/-- Isolates the List.reverse logic from the algebraic term validation. -/
+omit [Fintype V] [LinearOrder V] in
+/-- Helper: Alternating paths are structurally preserved under valid edge supersets. -/
+lemma AlternatingPath_mono {A B A' B' : Finset (Sym2 V)} {P : List V}
+    (h_alt : AlternatingPath A B P)
+    (hA : ∀ e ∈ pathEdges P, e ∈ A → e ∈ A')
+    (hB : ∀ e ∈ pathEdges P, e ∈ B → e ∈ B') :
+    AlternatingPath A' B' P := by
+  -- Tell Lean to allow A' and B' to swap during the recursion
+  induction h_alt generalizing A' B' with
+  | singleton M1 M2 v =>
+    exact AlternatingPath.singleton A' B' v
+  | step M1 M2 u v vs he hrest ih =>
+    have h_edges : pathEdges (u :: v :: vs) = insert (Sym2.mk (u, v)) (pathEdges (v :: vs)) := rfl
+    apply AlternatingPath.step
+    · apply hA (Sym2.mk (u, v)) (by rw [h_edges]; exact Finset.mem_insert_self _ _) he
+    · -- Lean will now automatically instantiate ih with B' and A' swapped!
+      apply ih
+      · intro e he_P he_B
+        apply hB e (by rw [h_edges]; exact Finset.mem_insert_of_mem he_P) he_B
+      · intro e he_P he_A
+        apply hA e (by rw [h_edges]; exact Finset.mem_insert_of_mem he_P) he_A
+
+/-- Proves the Involution strictly yields a valid Alternating Path. -/
 lemma DefinesAlternatingPath_Phi {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k) :
-    DefinesAlternatingPath (Phi_Term tau k h) := by sorry
+    DefinesAlternatingPath (Phi_Term tau k h) := by
+  -- Unpack tau's path properties
+  have h_path := h.2.2.2.2.2.2.1
+  have h_alt := h_path.1
+  have h_nonempty := h_path.2.choose
+  have h_head := h_path.2.choose_spec.1
+  have h_last := h_path.2.choose_spec.2.1
+  have h_odd := h_path.2.choose_spec.2.2
+  have h_disj := h.2.2.2.2.2.1
+
+  let tau' := Phi_Term tau k h
+  let v_star := tau.P.val.getLast h_nonempty
+
+  -- The reversed path is trivially non-empty if the original was non-empty
+  have h_rev_nonempty : tau'.P.val ≠ [] := by
+    change tau.P.val.reverse ≠ []
+    intro h_nil
+    exact h_nonempty (List.reverse_eq_nil_iff.mp h_nil)
+
+  -- Break down DefinesAlternatingPath into its 5 structural components
+  refine ⟨?h_alt_new, h_rev_nonempty, ?h_head_new, ?h_last_new, ?h_odd_new⟩
+
+  case h_alt_new =>
+    change AlternatingPath tau'.M_U tau'.M_V tau.P.val.reverse
+
+    -- Because P was odd, reversing it flawlessly swaps the starting matchings!
+    have h_rev_alt := alternatingPath_reverse tau.M_U tau.M_V tau.P.val h_alt h_odd
+
+    -- Now we just use our monotonic helper to upgrade the edge affiliations
+    apply AlternatingPath_mono h_rev_alt
+    · intro e he_P he_MV
+      -- Expose the definition of M_U inside Phi_Term
+      change e ∈ swapPathEdges tau.M_U tau.P.val
+      unfold swapPathEdges
+      rw [Finset.mem_union]
+      right
+      rw [Finset.mem_sdiff] -- Expand the sdiff AFTER choosing the right branch
+      have h_e_P : e ∈ pathEdges tau.P.val := by
+        rwa [pathEdges_reverse] at he_P
+      refine ⟨h_e_P, ?_⟩
+      intro he_MU
+      -- If e is in M_U, it violates disjointness of (M_U ∩ P) and (M_V ∩ P)
+      have h1 : e ∈ tau.M_U ∩ pathEdges tau.P.val := Finset.mem_inter.mpr ⟨he_MU, h_e_P⟩
+      have h2 : e ∈ tau.M_V ∩ pathEdges tau.P.val := Finset.mem_inter.mpr ⟨he_MV, h_e_P⟩
+      exact Finset.disjoint_left.mp h_disj h1 h2
+
+    · intro e he_P he_MU
+      -- Expose the definition of M_V inside Phi_Term
+      change e ∈ swapPathEdges tau.M_V tau.P.val
+      unfold swapPathEdges
+      rw [Finset.mem_union]
+      right
+      rw [Finset.mem_sdiff] -- Expand the sdiff AFTER choosing the right branch
+      have h_e_P : e ∈ pathEdges tau.P.val := by
+        rwa [pathEdges_reverse] at he_P
+      refine ⟨h_e_P, ?_⟩
+      intro he_MV
+      have h1 : e ∈ tau.M_U ∩ pathEdges tau.P.val := Finset.mem_inter.mpr ⟨he_MU, h_e_P⟩
+      have h2 : e ∈ tau.M_V ∩ pathEdges tau.P.val := Finset.mem_inter.mpr ⟨he_MV, h_e_P⟩
+      exact Finset.disjoint_left.mp h_disj h1 h2
+
+  case h_head_new =>
+    change tau.P.val.reverse.head h_rev_nonempty = v_star
+    exact head_reverse_eq_getLast tau.P.val h_nonempty
+
+  case h_last_new =>
+    have h_t_in_U := h.2.2.1
+    have h_U_sub := h.1
+    have h_t_in_N : tau.t ∈ Finset.univ.erase s := h_U_sub h_t_in_U
+
+    have h_last_val : tau'.P.val.getLast h_rev_nonempty = tau.t := by
+      change tau.P.val.reverse.getLast h_rev_nonempty = tau.t
+      rw [getLast_reverse_eq_head tau.P.val h_nonempty]
+      exact h_head
+
+    rw [h_last_val]
+    rw [Finset.mem_sdiff]
+    refine ⟨h_t_in_N, ?_⟩
+    intro h_in
+    change tau.t ∈ insert v_star (tau.U.erase tau.t) at h_in
+    rw [Finset.mem_insert, Finset.mem_erase] at h_in
+    rcases h_in with h_eq | ⟨h_neq, _⟩
+    · -- If tau.t = v_star, we extract a contradiction from our initial conditions
+      have hv_star_notin_U : v_star ∉ tau.U := (Finset.mem_sdiff.mp h_last).2
+      rw [← h_eq] at hv_star_notin_U
+      exact hv_star_notin_U h_t_in_U
+    · -- If tau.t ≠ tau.t
+      exact h_neq rfl
+
+  case h_odd_new =>
+    change Odd tau.P.val.reverse.length
+    rw [List.length_reverse]
+    exact h_odd
 
 /-- Isolates the tedious if-then-else function evaluation mapping for colors. -/
 lemma Phi_Term_coloring_valid {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k) :
@@ -215,7 +329,7 @@ lemma Phi_Term_valid {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm t
   have hMV_perf := h.2.2.2.2.1
   have hdisj := h.2.2.2.2.2.1
   have hpath := h.2.2.2.2.2.2.1
-  
+
   -- Unpack the path witness data
   have hnonempty := hpath.2.choose
   have hhead := hpath.2.choose_spec.1
@@ -259,13 +373,13 @@ lemma Phi_Term_valid {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm t
   case h_MU =>
     simp only [Phi_Term]
     rw [mem_PM] at hMU_perf ⊢
-    exact perfectMatching_swap_M_U hpath.1 hdisj tau.P.property hodd hMU_perf 
+    exact perfectMatching_swap_M_U hpath.1 hdisj tau.P.property hodd hMU_perf
       hnonempty hhead rfl ht_in_U hv_star_notin_U
 
   case h_MV =>
     simp only [Phi_Term]
     rw [mem_PM] at hMV_perf ⊢
-    exact perfectMatching_swap_M_V hpath.1 hdisj tau.P.property hodd hMV_perf 
+    exact perfectMatching_swap_M_V hpath.1 hdisj tau.P.property hodd hMV_perf
       hnonempty hhead rfl ht_in_N hv_star_in_N h_t_neq_vstar
 
   case h_disj =>
