@@ -312,6 +312,54 @@ lemma endpoint_not_s {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm t
     have h_contra := h_N_t_sub h_in_N_t
     exact False.elim ((Finset.mem_erase.mp h_contra).1 rfl)
 
+/-- Set theory helper: The Star Edges domain trades v_star for t. -/
+lemma N_sdiff_Phi_U_eq {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k) :
+    let h_nonempty := h.2.2.2.2.2.2.1.2.choose
+    let v_star := tau.P.val.getLast h_nonempty
+    (Finset.univ.erase s) \ (insert v_star (tau.U.erase tau.t)) =
+    insert tau.t (((Finset.univ.erase s) \ tau.U).erase v_star) := by
+  intro h_nonempty v_star
+  ext x
+  simp only [Finset.mem_sdiff, Finset.mem_insert, Finset.mem_erase, Finset.mem_univ, and_true]
+
+  -- Extract known facts from validity
+  have ht_in_U := h.2.2.1
+  have ht_neq_s : tau.t ≠ s := Finset.ne_of_mem_erase (h.1 ht_in_U)
+  have hlast := h.2.2.2.2.2.2.1.2.choose_spec.2.1
+  have hv_star_in_N : v_star ∈ Finset.univ.erase s := (Finset.mem_sdiff.mp hlast).1
+  have hv_star_notin_U : v_star ∉ tau.U := (Finset.mem_sdiff.mp hlast).2
+
+  have ht_neq_vstar : tau.t ≠ v_star := by
+    intro h_eq
+    rw [h_eq] at ht_in_U
+    exact hv_star_notin_U ht_in_U
+
+  constructor
+  · -- Left to Right
+    intro ⟨hx_neq_s, hx_not_U_prime⟩
+    push_neg at hx_not_U_prime
+    by_cases hx_t : x = tau.t
+    · exact Or.inl hx_t
+    · refine Or.inr ⟨hx_not_U_prime.1, hx_neq_s, ?_⟩
+      exact hx_not_U_prime.2 hx_t
+  · -- Right to Left
+    intro h_RHS
+    rcases h_RHS with hx_t | ⟨hx_neq_vstar, hx_neq_s, hx_notin_U⟩
+    · rw [hx_t]
+      refine ⟨ht_neq_s, ?_⟩
+      push_neg
+      refine ⟨ht_neq_vstar, ?_⟩
+      intro h_contra
+      -- h_contra is already `tau.t ≠ tau.t`, so we just feed it rfl!
+      exact False.elim (h_contra rfl)
+    · refine ⟨hx_neq_s, ?_⟩
+      push_neg
+      refine ⟨hx_neq_vstar, ?_⟩
+      -- The goal here is `x ≠ tau.t → x ∉ tau.U`, so we introduce the inequality
+      -- and pass the `hx_notin_U` fact we already have!
+      intro _
+      exact hx_notin_U
+
 -- ============================================================================
 -- Phase 4: The Involution and Algebraic Evaluation
 -- ============================================================================
