@@ -168,7 +168,7 @@ lemma anchor_notin_path {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTer
   rcases hP'.2.2.2.2.1 with ⟨ hP₁, hP₂ ⟩
   grind +suggestions
 
--- omit [Fintype V] [LinearOrder V] in
+omit [Fintype V] [LinearOrder V] in
 /-- If an edge is in M_U but not in the alternating path, its endpoints are strictly disjoint from the path. -/
 lemma edge_sdiff_path_disjoint_vertices_MU {U : Finset V} {M_U M_V : Finset (Sym2 V)} {P : List V}
     (h_perf : IsPerfectMatchingOn U M_U)
@@ -182,8 +182,6 @@ lemma edge_sdiff_path_disjoint_vertices_MU {U : Finset V} {M_U M_V : Finset (Sym
     {e : Sym2 V} (he : e ∈ M_U \ pathEdges P)
     {v : V} (hv : v ∈ e) :
     v ∉ P := by
-  sorry
-/-
   intro hvP
   -- 1. Extract membership facts
   have he_MU : e ∈ M_U := (Finset.mem_sdiff.mp he).1
@@ -222,9 +220,8 @@ lemma edge_sdiff_path_disjoint_vertices_MU {U : Finset V} {M_U M_V : Finset (Sym
   have h_eq : e = e' := IsPerfectMatchingOn_unique_edge h_perf hvU he_MU hv he'_MU hv_in_e'
   rw [h_eq] at he_not_P
   exact he_not_P he'_P
--/
 
--- omit [Fintype V] [LinearOrder V] in
+omit [Fintype V] [LinearOrder V] in
 /-- If an edge is in M_V but not in the alternating path, its endpoints are strictly disjoint from the path. -/
 lemma edge_sdiff_path_disjoint_vertices_MV {N : Finset V} {M_U M_V : Finset (Sym2 V)} {P : List V}
     {t : V}
@@ -239,8 +236,6 @@ lemma edge_sdiff_path_disjoint_vertices_MV {N : Finset V} {M_U M_V : Finset (Sym
     {e : Sym2 V} (he : e ∈ M_V \ pathEdges P)
     {v : V} (hv : v ∈ e) :
     v ∉ P := by
-  sorry
-/-
   intro hvP
   have he_MV : e ∈ M_V := (Finset.mem_sdiff.mp he).1
   have he_not_P : e ∉ pathEdges P := (Finset.mem_sdiff.mp he).2
@@ -274,7 +269,6 @@ lemma edge_sdiff_path_disjoint_vertices_MV {N : Finset V} {M_U M_V : Finset (Sym
   have h_eq : e = e' := IsPerfectMatchingOn_unique_edge h_perf hvN he_MV hv he'_MV hv_in_e'
   rw [h_eq] at he_not_P
   exact he_not_P he'_P
--/
 
 /-- Set theory helper: (P \ A) = B ∩ P when P ⊆ A ∪ B and they are disjoint on P. -/
 lemma sdiff_eq_inter_of_subset_union {α : Type*} [DecidableEq α] {A B P : Finset α}
