@@ -1771,3 +1771,35 @@ lemma Disjoint_swapPathEdges {M_U M_V : Finset (Sym2 V)} {P : List V}
   · exact he_not_MU h_MU
   · exact he_not_MV h_MV
 
+/--
+Splits an algebraic product over the geometric symmetric difference of a matching `M`
+and an alternating path `P`.
+
+**Mathematical Context:**
+The set `swapPathEdges M P` represents the edges of `M` after an alternating path
+surgery, defined strictly as `(M \ P) ∪ (P \ M)`. This lemma distributes a product
+over this union into two distinct factors:
+1. The untouched edges: `M \ P`
+2. The newly swapped edges: `P \ M`
+
+**Architectural Purpose:**
+This lemma serves as the strict API boundary ("firewall") between the geometric
+set theory of graphs and the commutative algebra of the syzygy evaluation. By
+absorbing the `Finset.disjoint_sdiff_sdiff` proof internally, it allows higher-level
+algebraic proofs (like `evalTerm_w_invariant`) to split products without leaking
+set-theoretic disjointness goals into the tactic state.
+-/
+lemma prod_swapPathEdges {V : Type*} [DecidableEq V]
+    {β : Type*} [CommMonoid β]
+    (M : Finset (Sym2 V)) (P : List V) (f : Sym2 V → β) :
+    ∏ e ∈ swapPathEdges M P, f e =
+    (∏ e ∈ M \ pathEdges P, f e) * (∏ e ∈ pathEdges P \ M, f e) := by
+  unfold swapPathEdges
+  exact Finset.prod_union (by
+    -- A completely generic, set-theory proof for Disjoint (A \ B) (B \ A)
+    rw [Finset.disjoint_left]
+    intro e h_left h_right
+    simp only [Finset.mem_sdiff] at h_left h_right
+    exact h_left.2 h_right.1
+  )
+
