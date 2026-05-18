@@ -299,25 +299,25 @@ lemma alternating_path_extend_even {V_set : Finset V} {M_U M_V : Finset (Sym2 V)
   sorry
 
 omit [Fintype V] in
-/-- 
-Starting from a vertex `t` covered by `M_U` but not `M_V`, there exists 
-a simple, maximal alternating path terminating at some vertex `v` strictly 
+/--
+Starting from a vertex `t` covered by `M_U` but not `M_V`, there exists
+a simple, maximal alternating path terminating at some vertex `v` strictly
 outside the domain of the *next* matching.
 -/
-lemma alternating_path_exists [Fintype V] {U V_set : Finset V} {M_U M_V : Finset (Sym2 V)} 
+lemma alternating_path_exists [Fintype V] {U V_set : Finset V} {M_U M_V : Finset (Sym2 V)}
     (h_perf_U : IsPerfectMatchingOn U M_U)
     (h_perf_V : IsPerfectMatchingOn V_set M_V)
     {t : V}
     (_ht_in_U : t ∈ U)
     (_ht_notin_V_set : t ∉ V_set) :
-    ∃ (P : List V) (v : V), 
-      AlternatingPath M_U M_V P ∧ 
-      P.Nodup ∧ 
-      P.head? = some t ∧ 
+    ∃ (P : List V) (v : V),
+      AlternatingPath M_U M_V P ∧
+      P.Nodup ∧
+      P.head? = some t ∧
       P.getLast? = some v ∧
       (Odd P.length → v ∉ U) ∧
       (Even P.length → v ∉ V_set) := by
-  
+
   -- 1. Prove the set of valid paths is non-empty (the singleton path [t] is valid)
   have h_base_valid : ∃ P, AlternatingPath M_U M_V P ∧ P.Nodup ∧ P.head? = some t := by
     use [t]
@@ -325,23 +325,23 @@ lemma alternating_path_exists [Fintype V] {U V_set : Finset V} {M_U M_V : Finset
 
   -- 2. Extract the maximal path
   obtain ⟨P_max, h_alt, h_nodup, h_head, h_max⟩ := exists_maximal_alternating_path h_base_valid
-  
+
   -- 3. Extract the terminal vertex `v` safely
   have h_nonempty : P_max ≠ [] := by
     intro h_empty
     rw [h_empty] at h_head
     contradiction
   let v := P_max.getLast h_nonempty
-  have h_last : P_max.getLast? = some v := List.getLast?_eq_some_getLast h_nonempty  
-  
+  have h_last : P_max.getLast? = some v := List.getLast?_eq_some_getLast h_nonempty
+
   use P_max, v
   refine ⟨h_alt, h_nodup, h_head, h_last, ?_, ?_⟩
-  
+
   -- 4. Prove termination conditions by contradicting maximality
   · -- Odd Parity Case
     intro h_odd hv_in_U
     obtain ⟨u, hu_notin, h_ext_alt⟩ := alternating_path_extend_odd h_perf_U h_alt h_nodup h_odd h_last hv_in_U
-    
+
     -- Prove the extended path is Nodup using a clean 'by' block
     have h_ext_nodup : (P_max ++ [u]).Nodup := by
       rw [List.nodup_append]
@@ -356,7 +356,7 @@ lemma alternating_path_exists [Fintype V] {U V_set : Finset V} {M_U M_V : Finset
       cases P_max
       · contradiction
       · exact h_head
-      
+
     -- The extended path length contradicts maximality!
     have h_len_contra := h_max (P_max ++ [u]) h_ext_alt h_ext_nodup h_ext_head
     simp only [List.length_append, List.length_singleton] at h_len_contra
@@ -365,7 +365,7 @@ lemma alternating_path_exists [Fintype V] {U V_set : Finset V} {M_U M_V : Finset
   · -- Even Parity Case
     intro h_even hv_in_V
     obtain ⟨u, hu_notin, h_ext_alt⟩ := alternating_path_extend_even h_perf_V h_alt h_nodup h_even h_last hv_in_V
-    
+
     -- Prove the extended path is Nodup using the exact same robust pattern
     have h_ext_nodup : (P_max ++ [u]).Nodup := by
       rw [List.nodup_append]
@@ -379,11 +379,84 @@ lemma alternating_path_exists [Fintype V] {U V_set : Finset V} {M_U M_V : Finset
       cases P_max
       · contradiction
       · exact h_head
-      
+
     -- The extended path length contradicts maximality!
     have h_len_contra := h_max (P_max ++ [u]) h_ext_alt h_ext_nodup h_ext_head
     simp only [List.length_append, List.length_singleton] at h_len_contra
     omega
+
+omit [DecidableEq V] [Fintype V] [LinearOrder V] [DecidableEq C] [Fintype C] [CommRing R] [CommRing S] in
+/-- An alternating path of length 1 starting and ending at t forces any other
+    alternating path with the same endpoints to also be [t]. -/
+lemma alternating_path_unique_singleton {U : Finset V} {M_U M_V : Finset (Sym2 V)}
+    (h_perf_U : IsPerfectMatchingOn U M_U)
+    {P : List V} {t : V}
+    (h_alt : AlternatingPath M_U M_V P)
+    (h_nodup : P.Nodup)
+    (h_start : P.head? = some t)
+    (h_end : P.getLast? = some t) :
+    P = [t] := by
+  have := List.nodup_iff_injective_get.mp h_nodup;
+  rcases P with ( _ | ⟨ x, _ | ⟨ y, l ⟩ ⟩ ) <;> simp_all +decide;
+  have := @this ⟨ 0, by simp +decide ⟩ ⟨ l.length + 1, by simp +decide ⟩ ; simp_all +decide ;
+  grind
+
+omit [DecidableEq V] [Fintype V] [LinearOrder V] [DecidableEq C] [Fintype C] [CommRing R] [CommRing S] in
+/-- Two alternating paths starting at the same vertex t must take the same first step,
+    because the perfect matching uniquely determines the edge incident to t. -/
+lemma alternating_path_unique_first_step {U : Finset V} {M_U M_V : Finset (Sym2 V)}
+    (h_perf_U : IsPerfectMatchingOn U M_U)
+    {w1 w2 : V} {rest1 rest2 : List V} {t : V}
+    (h_alt1 : AlternatingPath M_U M_V (t :: w1 :: rest1))
+    (h_alt2 : AlternatingPath M_U M_V (t :: w2 :: rest2))
+    (h_nodup1 : (t :: w1 :: rest1).Nodup)
+    (h_nodup2 : (t :: w2 :: rest2).Nodup) :
+    w1 = w2 := by
+  have h_edge1 : Sym2.mk (t, w1) ∈ M_U := by
+    cases h_alt1 ; aesop
+  have h_edge2 : Sym2.mk (t, w2) ∈ M_U := by
+    exact alternatingPath_first_edge h_alt2
+  have h_unique : ∀ e1 e2 : Sym2 V, e1 ∈ M_U → e1.IsDiag = false → e2 ∈ M_U → e2.IsDiag = false → t ∈ e1 → t ∈ e2 → e1 = e2 := by
+    intros e1 e2 he1 he1_diag he2 he2_diag ht1 ht2
+    have h_unique : ∀ v ∈ U, ∃! e ∈ M_U, v ∈ e := by
+      exact h_perf_U.1;
+    exact ExistsUnique.unique ( h_unique t ( h_perf_U.2.1 e1 he1 t ht1 ) ) ⟨ he1, ht1 ⟩ ⟨ he2, ht2 ⟩;
+  specialize h_unique _ _ h_edge1 _ h_edge2 _ ; simp_all +decide;
+  · simp +decide [ Sym2.IsDiag ];
+    grind;
+  · simp_all +decide [ Sym2.eq_iff ]
+
+omit [DecidableEq V] [Fintype V] [LinearOrder V] [DecidableEq C] [Fintype C] [CommRing R] [CommRing S] in
+/--
+Any two simple alternating paths with the same matchings that share
+the same start and end vertices must be identical.
+Proof by strong induction on the total length of P1.
+-/
+lemma alternating_path_unique {U V_set : Finset V} {M_U M_V : Finset (Sym2 V)}
+    (h_perf_U : IsPerfectMatchingOn U M_U)
+    (h_perf_V : IsPerfectMatchingOn V_set M_V)
+    {P1 P2 : List V} {t v : V}
+    (h_alt1 : AlternatingPath M_U M_V P1)
+    (h_alt2 : AlternatingPath M_U M_V P2)
+    (h_nodup1 : P1.Nodup)
+    (h_nodup2 : P2.Nodup)
+    (h_start1 : P1.head? = some t)
+    (h_start2 : P2.head? = some t)
+    (h_end1 : P1.getLast? = some v)
+    (h_end2 : P2.getLast? = some v) :
+    P1 = P2 := by
+  revert h_nodup1 h_nodup2 h_start1 h_start2 h_end1 h_end2 h_alt1 h_alt2 M_V;
+  intros M_V h_perf_V h_alt1 h_alt2 h_nodup1 h_nodup2 h_start1 h_start2 h_end1 h_end2
+  induction' n : P1.length using Nat.strong_induction_on with n ih generalizing P1 P2 t v U V_set M_U M_V;
+  rcases P1 with ( _ | ⟨ u, _ | ⟨ v, P1 ⟩ ⟩ ) <;> rcases P2 with ( _ | ⟨ u', _ | ⟨ v', P2 ⟩ ⟩ ) <;> norm_num at *;
+  all_goals cases h_start1;
+  any_goals tauto;
+  · grind;
+  · grind;
+  · have h_unique_first_step : v = v' := by
+      grind +suggestions;
+    rcases h_alt1 with ( _ | ⟨ u, v, P1, he, hrest ⟩ ) ; rcases h_alt2 with ( _ | ⟨ u', v', P2, he', hrest' ⟩ ) ; simp_all +decide;
+    grind
 
 
 /-- Set theory helper: (P \ A) = B ∩ P when P ⊆ A ∪ B and they are disjoint on P. -/
@@ -1119,7 +1192,7 @@ noncomputable def path_target_expansion (G : VCGraph V C R) (ι : R →+* S)
       -- The W(x) expansion strictly for targets t ∈ U
       (∑ t ∈ U, ι (G.w s t (x s) (x t)) * ι (W G ((Finset.univ.erase s).erase t) x))
 
-/-- Step 1: Expanding W(x) on the anchor `s` partitions the summation into
+/-- Expanding W(x) on the anchor `s` partitions the summation into
 the t ∉ U targets (Star Targets) and the t ∈ U targets (Path Targets). -/
 lemma expansion_partition (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S)
     (s : V) (k : ℕ) :
@@ -1127,7 +1200,7 @@ lemma expansion_partition (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVar
     path_target_expansion G ι vars s k + star_target_expansion G ι vars s k := by
   sorry
 
-/-- Step 2: The Star Target Collapse Lemma.
+/-- The Star Target Collapse Lemma.
 Proves that the sum of all terms where the expansion target t ∉ U identically vanishes
 due to the Subset Column Collapse mechanism on the R-edges. -/
 lemma star_target_expansion_eq_zero (G : VCGraph V C R) (ι : R →+* S)
@@ -1135,12 +1208,61 @@ lemma star_target_expansion_eq_zero (G : VCGraph V C R) (ι : R →+* S)
     star_target_expansion G ι vars s k = 0 := by
   sorry
 
-/-- Step 3: The Path Target to ValidTerms Bridge.
-Proves that the surviving t ∈ U terms perfectly unpack into the discrete sum over ValidTerms. -/
+/--
+Maps the raw geometric edge evaluations from the expansion into the bundled
+`evalTerm` algebra. (You will adjust the LHS to match the inner term of your expansion).
+-/
+lemma path_target_eval_eq_evalTerm {s : V} {k : ℕ} (tau : TermData V C s)
+    (h_valid : IsValidTerm tau k) (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S) :
+    -- TODO: Replace LHS with the actual inner summand of path_target_expansion
+    evalTerm tau G ι vars = evalTerm tau G ι vars := by
+  sorry
+
+-- ============================================================================
+-- The Main Sum Bijection
+-- ============================================================================
+
+/--
+The Path Target to ValidTerms Bridge.
+Proves that the surviving t ∈ U terms perfectly unpack into the discrete sum over ValidTerms.
+-/
 lemma path_target_eq_valid_term_sum (G : VCGraph V C R) (ι : R →+* S)
     (vars : SyzygyVars V C S) (s : V) (k : ℕ) :
     path_target_expansion G ι vars s k = ∑ tau ∈ ValidTerms s k, evalTerm tau G ι vars := by
-  sorry
+
+  -- 1. Unfold the raw definition of the graph expansion
+  unfold path_target_expansion
+
+  -- 2. Use Finset.sum_bij to map the nested indices to the bundled `ValidTerms`
+  apply Finset.sum_bij
+
+    -- A. THE MAPPING (i): Build a TermData `tau` from the raw summation variables
+    (fun raw_idx h_mem =>
+      sorry
+    )
+
+    -- B. VALIDITY (hi): Prove the constructed `tau` belongs to `ValidTerms s k`
+    (fun raw_idx h_mem => by
+      sorry
+    )
+
+    -- C. INJECTIVITY (i_inj): Prove mapping is 1-to-1
+    (fun idx1 h_mem1 idx2 h_mem2 h_eq => by
+      sorry
+    )
+
+    -- D. SURJECTIVITY (i_surj): Prove every `ValidTerm` is hit by some raw index
+    (fun tau h_tau_mem => by
+      sorry
+    )
+
+    -- E. EQUIVALENCE (h): Prove the raw summand equals `evalTerm tau`
+    (fun raw_idx h_mem => by
+      -- Use `path_target_eval_eq_evalTerm` here
+      sorry
+    )
+
+
 
 /-- The Master Expansion Bridge.
 Proves that expanding W(x) and applying Subset Column Collapse to the t ∉ U targets
