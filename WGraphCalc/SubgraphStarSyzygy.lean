@@ -943,18 +943,16 @@ lemma evalTerm_w_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValid
       exact List.mem_toFinset.mpr (List.head_mem h_nonempty)
     simp [ht_neq_s, ht_in_P]
 
-  -- Apply all congruences!
-  rw [h_MU_untouched, h_MV_untouched, h_crossed_MV, h_crossed_MU, h_star_untouched, h_new_anchor, h_new_star]
-  ring_nf
-
   -- 6. Evaluate Discrete Points and Reorder (CommRing handles this automatically)
- 
-  -- Apply all congruences to the LHS!
+
+  -- Apply all congruences!
   rw [h_MU_untouched, h_MV_untouched, h_crossed_MV, h_crossed_MU, h_star_untouched, h_new_anchor, h_new_star]
   
   -- Split the RHS matchings so they structurally match the LHS pieces
   rw [prod_split_inter tau.M_U (pathEdges tau.P.val)]
   rw [prod_split_inter tau.M_V (pathEdges tau.P.val)]
+
+  -- The LHS and RHS now contain the exact same 7 algebraic factors. Let the CommRing sort them out!
   ring
 
 lemma evalTerm_lambda_sign_flip {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k)
