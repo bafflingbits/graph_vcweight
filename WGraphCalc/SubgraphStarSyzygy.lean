@@ -368,11 +368,13 @@ lemma prod_split_inter {α β : Type*} [DecidableEq α] [CommMonoid β] (A B : F
     ext x
     simp only [Finset.mem_union, Finset.mem_sdiff, Finset.mem_inter]
     tauto
-  rw [h, Finset.prod_union]
-  rw [Finset.disjoint_left]
-  intro x h1 h2
-  simp only [Finset.mem_sdiff, Finset.mem_inter] at h1 h2
-  exact h1.2 h2.2
+  conv_lhs => rw [h]
+  exact Finset.prod_union (by
+    rw [Finset.disjoint_left]
+    intro x h1 h2
+    simp only [Finset.mem_sdiff, Finset.mem_inter] at h1 h2
+    exact h1.2 h2.2
+  )
 
 -- ============================================================================
 -- Phase 4: The Involution and Algebraic Evaluation
@@ -795,7 +797,7 @@ lemma evalTerm_w_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValid
 
   -- 3. Deploy the Star Edge Domain Firewall
   rw [N_sdiff_Phi_U_eq tau k h]
-  
+
   -- Pull `tau.t` out of the new LHS product
   have h_t_notin : tau.t ∉ ((Finset.univ.erase s) \ tau.U).erase v_star := by
     simp only [Finset.mem_erase, Finset.mem_sdiff, not_and]
@@ -806,7 +808,7 @@ lemma evalTerm_w_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValid
   -- Pull `v_star` out of the old RHS product
   have hv_star_in : v_star ∈ (Finset.univ.erase s) \ tau.U := by
     exact Finset.mem_sdiff.mpr ⟨(Finset.mem_sdiff.mp h_last).1, hv_star_notin_U⟩
-  
+
   have h_rhs_star_prod : ∏ v ∈ (Finset.univ.erase s) \ tau.U, ι (G.w s v (tau.d v) (tau.y v)) =
     ι (G.w s v_star (tau.d v_star) (tau.y v_star)) * ∏ v ∈ ((Finset.univ.erase s) \ tau.U).erase v_star, ι (G.w s v (tau.d v) (tau.y v)) := by
     rw [← Finset.mul_prod_erase _ _ hv_star_in]
@@ -947,7 +949,7 @@ lemma evalTerm_w_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValid
 
   -- Apply all congruences!
   rw [h_MU_untouched, h_MV_untouched, h_crossed_MV, h_crossed_MU, h_star_untouched, h_new_anchor, h_new_star]
-  
+
   -- Split the RHS matchings so they structurally match the LHS pieces
   rw [prod_split_inter tau.M_U (pathEdges tau.P.val)]
   rw [prod_split_inter tau.M_V (pathEdges tau.P.val)]
