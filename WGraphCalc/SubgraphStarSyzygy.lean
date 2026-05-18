@@ -882,6 +882,7 @@ lemma evalTerm_w_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValid
       simp [hv_not_s, h_eps.2]
     rw [evalEdge_mk]
     rw [hu_eval, hv_eval]
+    rfl
 
   -- E: Untouched Star Edges
   have h_star_untouched :
@@ -897,10 +898,14 @@ lemma evalTerm_w_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValid
     have hv_notin_insert : v ∉ insert v_star (tau.U.erase tau.t) := by
       simp only [Finset.mem_insert, Finset.mem_erase, not_or, not_and]
       refine ⟨hv_neq_vstar, fun _ => hv_notin_U⟩
-    
+
     have hv_not_P : v ∉ tau.P.val := by
       intro h_in
-      have h_in_U := interior_vertex_in_U h_alt h_disj h_odd h_perf_U h_nodup h_nonempty h_len v h_in (by rwa [h_head]) (by rwa [h_last])
+      have hv_neq_head : v ≠ tau.P.val.head h_nonempty := by
+        intro h_eq
+        rw [h_head] at h_eq
+        exact hv_neq_t h_eq
+      have h_in_U := interior_vertex_in_U h_alt h_disj h_odd h_perf_U h_nodup h_nonempty h_len v h_in hv_neq_head hv_neq_vstar
       exact hv_notin_U h_in_U
     simp [hv_neq_t, hv_notin_insert, hv_neq_s, hv_not_P]
 
