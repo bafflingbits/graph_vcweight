@@ -37,6 +37,11 @@ of `disconnectedVertices G s` within `Finset.univ.erase s`.
 def connectedNeighbors {R : Type*} [CommRing R] (G : VCGraph V C R) (s : V) : Finset V :=
   (Finset.univ.erase s) \ disconnectedVertices G s
 
+-- old def
+noncomputable def nonEmptyNeighbors {R : Type*} [CommRing R]
+    (G : VCGraph V C R) (s : V) : Finset V :=
+  (Finset.univ.erase s) \ disconnectedVertices G s
+
 /-- A monochromatic coloring: every vertex receives color `c`. -/
 def monoColoring (c : C) : V → C := fun _ => c
 
@@ -48,7 +53,7 @@ lemma monochrome_monoColoring (c : C) : Monochrome (monoColoring (V := V) c) :=
 Membership characterization for `connectedNeighbors`:
 `v ∈ connectedNeighbors G s ↔ v ≠ s ∧ ∃ a b, G.w s v a b ≠ 0`.
 -/
-lemma mem_connectedNeighbors_iff {R : Type*} [CommRing R]
+lemma mem_connectedNeighbors_iff {R : Type*} [CommRing R] [Nontrivial R]
     (G : VCGraph V C R) (s v : V) :
     v ∈ connectedNeighbors G s ↔ v ≠ s ∧ ∃ a b : C, G.w s v a b ≠ 0 := by
   unfold connectedNeighbors;
@@ -134,7 +139,7 @@ perfect matching must use the edge `(s, v)`, so `W(x)` factors as
 If s has at most one non-empty neighbor v, then W(x) = w(s,v,x(s),x(v)) · W(V\{s,v}, x)
 -/
 lemma W_factor_single_neighbor
-    [LinearOrder V]
+    [LinearOrder V] {R : Type*} [CommRing R]
     (G : VCGraph V C R) (s v : V) (hsv : s ≠ v)
     (h_disc : ∀ u : V, u ≠ s → u ≠ v → ∀ a b : C, G.w s u a b = 0)
     (x : V → C) :
@@ -146,7 +151,7 @@ lemma W_factor_single_neighbor
 /-
 In a monochromatic graph, s has at least one non-empty neighbor.
 -/
-lemma nonEmptyNeighbors_nonempty
+lemma nonEmptyNeighbors_nonempty {R : Type*} [CommRing R] [Nontrivial R]
     (G : VCGraph V C R) (hG : IsMonochromaticGraph G)
     [Nonempty C] (s : V) :
     (nonEmptyNeighbors G s).Nonempty := by
@@ -158,7 +163,7 @@ lemma nonEmptyNeighbors_nonempty
 /-
 If two colorings agree on a vertex set U, then W G U gives the same result.
 -/
-lemma W_congr_coloring [LinearOrder V]
+lemma W_congr_coloring [LinearOrder V] {R : Type*} [CommRing R]
     (G : VCGraph V C R) (U : Finset V) (x y : V → C)
     (h : ∀ v ∈ U, x v = y v) :
     W G U x = W G U y := by
@@ -166,14 +171,14 @@ lemma W_congr_coloring [LinearOrder V]
   -- Since $e \in PM U$, we know that both endpoints of $e$ are in $U$.
   have heU : ∀ v ∈ e, v ∈ U := by
     exact ( Finset.mem_filter.mp hM ).2.2.1 e he;
-  exact?
+  exact evalEdge_congr G e x y fun v a => h v (heU v a)
 
 /-
 In a monochromatic graph where s has a single non-empty neighbor v,
    the residual matching amplitude W(V\{s,v}, c,...,c) is nonzero
    for any monochrome color c, provided w(s,v,c,c) ≠ 0.
 -/
-lemma W_residual_monochrome_ne_zero [LinearOrder V]
+lemma W_residual_monochrome_ne_zero [LinearOrder V] {R : Type*} [CommRing R] [IsDomain R]
     (G : VCGraph V C R) (hG : IsMonochromaticGraph G)
     (s v : V) (hsv : s ≠ v) (c : C)
     (h_disc : ∀ u : V, u ≠ s → u ≠ v → ∀ a b : C, G.w s u a b = 0) :
@@ -182,7 +187,7 @@ lemma W_residual_monochrome_ne_zero [LinearOrder V]
     convert W_factor_single_neighbor G s v hsv h_disc _;
   have := hG.1 ( fun _ => c ) ⟨ c, fun _ => rfl ⟩ ; aesop;
 
-theorem no_single_nonEmpty_neighbor
+theorem no_single_nonEmpty_neighbor {R : Type*} [CommRing R] [IsDomain R]
     (G : VCGraph V C R) (hG : IsMonochromaticGraph G)
     (hC : Fintype.card C > 1) (hV : Fintype.card V ≥ 4)
     (s : V) :
@@ -404,7 +409,7 @@ neighbor `v` has a witness color `y_of(v) ≠ c` with some nonzero weight.
 Case analysis on whether `y_of` is mixed or constant, combined with
 `prod_P_zero_for_mixed_sigma` and `prod_linear_ne_zero_of_all_nonzero`,
 yields a contradiction. -/
-lemma endpoint_pure_vertex_exists {R S : Type*} [CommRing R] [NoZeroDivisors R] [Nontrivial R]
+lemma endpoint_pure_vertex_exists {R S : Type*} [CommRing R] [IsDomain R]
     [CommRing S] [NoZeroDivisors S]
     (G : VCGraph V C R) (ι : R →+* S)
     (h_mono : IsMonochromaticGraph G)
@@ -426,7 +431,7 @@ The proof uses `endpoint_pure_vertex_exists` to find a connected neighbor
 `v₀` with an endpoint-pure edge for color `c`. The R-edge factor at `v₀`
 then vanishes because all weights `w(s, v₀, d, y) = 0` for `y ≠ c`, making
 the product in `f_mono_eval` zero. -/
-theorem algebraic_separation {R S : Type*} [CommRing R] [NoZeroDivisors R] [Nontrivial R]
+theorem algebraic_separation {R S : Type*} [CommRing R] [IsDomain R]
     [CommRing S] [NoZeroDivisors S]
     (G : VCGraph V C R) (ι : R →+* S)
     (h_mono : IsMonochromaticGraph G)
