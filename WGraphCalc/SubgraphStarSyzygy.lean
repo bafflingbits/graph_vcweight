@@ -157,13 +157,166 @@ noncomputable def evalTerm {s : V} (tau : TermData V C s)
     (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S) : S :=
   evalTerm_z tau vars * evalTerm_lambda tau vars * evalTerm_w tau G ι
 
-/-- Structural fact: The anchor vertex 's' is never in the alternating path. -/
+-- ============================================================================
+-- Structural Algebra Helpers
+-- ============================================================================
+
+/-- The anchor vertex 's' is never in the alternating path. -/
 lemma anchor_notin_path {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k) :
     s ∉ tau.P.val := by
   rcases h with ⟨ hU, hP, hP' ⟩
   rcases hP'.2.2.2.2.1 with ⟨ hP₁, hP₂ ⟩
   grind +suggestions
 
+-- omit [Fintype V] [LinearOrder V] in
+/-- If an edge is in M_U but not in the alternating path, its endpoints are strictly disjoint from the path. -/
+lemma edge_sdiff_path_disjoint_vertices_MU {U : Finset V} {M_U M_V : Finset (Sym2 V)} {P : List V}
+    (h_perf : IsPerfectMatchingOn U M_U)
+    (h_alt : AlternatingPath M_U M_V P)
+    (h_disjoint : Disjoint (M_U ∩ pathEdges P) (M_V ∩ pathEdges P))
+    (h_nodup : P.Nodup)
+    (h_odd : Odd P.length)
+    (h_nonempty : P ≠ [])
+    (h_len : 1 < P.length)
+    (h_tail_notin_U : P.getLast h_nonempty ∉ U)
+    {e : Sym2 V} (he : e ∈ M_U \ pathEdges P)
+    {v : V} (hv : v ∈ e) :
+    v ∉ P := by
+  sorry
+/-
+  intro hvP
+  -- 1. Extract membership facts
+  have he_MU : e ∈ M_U := (Finset.mem_sdiff.mp he).1
+  have he_not_P : e ∉ pathEdges P := (Finset.mem_sdiff.mp he).2
+  have hvU : v ∈ U := h_perf.2.1 e he_MU v hv
+
+  -- 2. Since v ∈ U and tail ∉ U, v cannot be the tail
+  have hv_neq_tail : v ≠ P.getLast h_nonempty := by
+    intro h_eq
+    rw [h_eq] at hvU
+    exact h_tail_notin_U hvU
+
+  -- 3. Retrieve the topological degrees of the path
+  have h_deg_master := AlternatingPath_degrees h_alt h_disjoint h_nodup h_odd
+  rcases h_deg_master with ⟨h_ne, h_deg_impl⟩
+  have h_head_eq : P.head h_ne = P.head h_nonempty := rfl
+  have h_last_eq : P.getLast h_ne = P.getLast h_nonempty := rfl
+  have h_deg := h_deg_impl h_len
+
+  -- 4. Prove that v must have exactly degree 1 in M_U ∩ P
+  have h_deg_v : ((M_U ∩ pathEdges P).filter (fun e => v ∈ e)).card = 1 := by
+    by_cases hv_head : v = P.head h_nonempty
+    · rw [hv_head, ← h_head_eq]
+      exact h_deg.1.1
+    · rw [← h_head_eq] at hv_head
+      rw [← h_last_eq] at hv_neq_tail
+      exact (h_deg.2.2 v hvP hv_head hv_neq_tail).1
+
+  -- 5. Extract the existing path edge e' that contains v
+  have h_pos : 0 < ((M_U ∩ pathEdges P).filter (fun e => v ∈ e)).card := by omega
+  obtain ⟨e', he'⟩ := Finset.card_pos.mp h_pos
+  simp only [Finset.mem_filter, Finset.mem_inter] at he'
+  rcases he' with ⟨⟨he'_MU, he'_P⟩, hv_in_e'⟩
+
+  -- 6. Contradiction: Perfect matchings cannot have two distinct edges sharing v
+  have h_eq : e = e' := IsPerfectMatchingOn_unique_edge h_perf hvU he_MU hv he'_MU hv_in_e'
+  rw [h_eq] at he_not_P
+  exact he_not_P he'_P
+-/
+
+-- omit [Fintype V] [LinearOrder V] in
+/-- If an edge is in M_V but not in the alternating path, its endpoints are strictly disjoint from the path. -/
+lemma edge_sdiff_path_disjoint_vertices_MV {N : Finset V} {M_U M_V : Finset (Sym2 V)} {P : List V}
+    {t : V}
+    (h_perf : IsPerfectMatchingOn (N.erase t) M_V)
+    (h_alt : AlternatingPath M_U M_V P)
+    (h_disjoint : Disjoint (M_U ∩ pathEdges P) (M_V ∩ pathEdges P))
+    (h_nodup : P.Nodup)
+    (h_odd : Odd P.length)
+    (h_nonempty : P ≠ [])
+    (h_len : 1 < P.length)
+    (h_head_eq_t : P.head h_nonempty = t)
+    {e : Sym2 V} (he : e ∈ M_V \ pathEdges P)
+    {v : V} (hv : v ∈ e) :
+    v ∉ P := by
+  sorry
+/-
+  intro hvP
+  have he_MV : e ∈ M_V := (Finset.mem_sdiff.mp he).1
+  have he_not_P : e ∉ pathEdges P := (Finset.mem_sdiff.mp he).2
+  have hvN : v ∈ N.erase t := h_perf.2.1 e he_MV v hv
+
+  have hv_neq_head : v ≠ P.head h_nonempty := by
+    intro h_eq
+    rw [h_head_eq_t] at h_eq
+    have h_not_t : v ≠ t := Finset.ne_of_mem_erase hvN
+    exact h_not_t h_eq
+
+  have h_deg_master := AlternatingPath_degrees h_alt h_disjoint h_nodup h_odd
+  rcases h_deg_master with ⟨h_ne, h_deg_impl⟩
+  have h_head_eq : P.head h_ne = P.head h_nonempty := rfl
+  have h_last_eq : P.getLast h_ne = P.getLast h_nonempty := rfl
+  have h_deg := h_deg_impl h_len
+
+  have h_deg_v : ((M_V ∩ pathEdges P).filter (fun e => v ∈ e)).card = 1 := by
+    by_cases hv_tail : v = P.getLast h_nonempty
+    · rw [hv_tail, ← h_last_eq]
+      exact h_deg.2.1.2
+    · rw [← h_head_eq] at hv_neq_head
+      rw [← h_last_eq] at hv_tail
+      exact (h_deg.2.2 v hvP hv_neq_head hv_tail).2
+
+  have h_pos : 0 < ((M_V ∩ pathEdges P).filter (fun e => v ∈ e)).card := by omega
+  obtain ⟨e', he'⟩ := Finset.card_pos.mp h_pos
+  simp only [Finset.mem_filter, Finset.mem_inter] at he'
+  rcases he' with ⟨⟨he'_MV, he'_P⟩, hv_in_e'⟩
+
+  have h_eq : e = e' := IsPerfectMatchingOn_unique_edge h_perf hvN he_MV hv he'_MV hv_in_e'
+  rw [h_eq] at he_not_P
+  exact he_not_P he'_P
+-/
+
+/-- Set theory helper: (P \ A) = B ∩ P when P ⊆ A ∪ B and they are disjoint on P. -/
+lemma sdiff_eq_inter_of_subset_union {α : Type*} [DecidableEq α] {A B P : Finset α}
+    (h_sub : P ⊆ A ∪ B) (h_disj : Disjoint (A ∩ P) (B ∩ P)) :
+    P \ A = B ∩ P := by
+  ext x
+  simp only [Finset.mem_sdiff, Finset.mem_inter]
+  constructor
+  · intro ⟨hxP, hxA⟩
+    have hx_union := h_sub hxP
+    simp only [Finset.mem_union] at hx_union
+    rcases hx_union with hA | hB
+    · exact False.elim (hxA hA)
+    · exact ⟨hB, hxP⟩
+  · intro ⟨hxB, hxP⟩
+    refine ⟨hxP, ?_⟩
+    intro hxA
+    have h1 : x ∈ A ∩ P := Finset.mem_inter.mpr ⟨hxA, hxP⟩
+    have h2 : x ∈ B ∩ P := Finset.mem_inter.mpr ⟨hxB, hxP⟩
+    exact Finset.disjoint_left.mp h_disj h1 h2
+
+/-- Endpoint helper: Matchings do not contain the anchor `s`. -/
+lemma endpoint_not_s {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k)
+    (e : Sym2 V) (he : e ∈ tau.M_U ∪ tau.M_V) (v : V) (hv : v ∈ e) :
+    v ≠ s := by
+  intro hvs
+  -- Safely replace v with s in `hv` without deleting `s` from the local context
+  rw [hvs] at hv
+
+  -- Explicitly convert the PM memberships to IsPerfectMatchingOn
+  have hMU_perf := mem_PM.mp h.2.2.2.1
+  have hMV_perf := mem_PM.mp h.2.2.2.2.1
+
+  rcases Finset.mem_union.mp he with heU | heV
+  · have h_in_U := (IsPerfectMatchingOn_iff_degree _ _).mp hMU_perf |>.2.1 e heU s hv
+    have h_contra := h.1 h_in_U
+    exact False.elim ((Finset.mem_erase.mp h_contra).1 rfl)
+  · have h_in_N_t := (IsPerfectMatchingOn_iff_degree _ _).mp hMV_perf |>.2.1 e heV s hv
+    have h_N_t_sub : (Finset.univ.erase s).erase tau.t ⊆ Finset.univ.erase s :=
+      Finset.erase_subset tau.t (Finset.univ.erase s)
+    have h_contra := h_N_t_sub h_in_N_t
+    exact False.elim ((Finset.mem_erase.mp h_contra).1 rfl)
 
 -- ============================================================================
 -- Phase 4: The Involution and Algebraic Evaluation
@@ -417,6 +570,18 @@ lemma Phi_Term_coloring_valid {s : V} (tau : TermData V C s) (k : ℕ) (h : IsVa
     --    - if_pos triggers the `if u ∈ U'` on the LHS
     simp only [if_true, if_neg hu_neq_t, if_pos hu]
 
+/-- Vertex color mapping logic on matchings based on path membership. -/
+lemma x_eval_matching {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k)
+    (v : V) (hv_not_s : v ≠ s) :
+    (Phi_Term tau k h).x v = if v ∈ tau.P.val.toFinset then tau.y v else tau.x v := by
+  unfold Phi_Term
+  simp only [hv_not_s, if_false]
+
+lemma y_eval_matching {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k)
+    (v : V) (hv_not_s : v ≠ s) :
+    (Phi_Term tau k h).y v = if v ∈ tau.P.val.toFinset then tau.x v else tau.y v := by
+  unfold Phi_Term
+  simp only [hv_not_s, if_false]
 
 
 /- The Pillar Lemmas for Finset.sum_involution -/
@@ -544,7 +709,25 @@ lemma evalTerm_z_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValid
 lemma evalTerm_w_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k)
     (G : VCGraph V C R) (ι : R →+* S) :
     evalTerm_w (Phi_Term tau k h) G ι = evalTerm_w tau G ι := by
+
+  -- 1. Unfold the evaluation function
+  unfold evalTerm_w
+
+  -- 2. Expose the swapped matchings inside Phi_Term, but don't explode the whole state
+  -- We just want Lean to see `swapPathEdges tau.M_U tau.P.val`
+  simp only [Phi_Term]
+
+  -- 3. Deploy the firewall
+  -- Split the M_U product into (Untouched M_U edges) * (New edges from P)
+  rw [prod_swapPathEdges tau.M_U tau.P.val]
+  -- Split the M_V product into (Untouched M_V edges) * (New edges from P)
+  rw [prod_swapPathEdges tau.M_V tau.P.val]
+
+  -- At this exact point, the tactic state is entirely free of set-theoretic unions or differences.
+  -- What remains is an algebraic equation with factors that perfectly align.
+
   sorry
+
 
 lemma evalTerm_lambda_sign_flip {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k)
     (vars : SyzygyVars V C S) :
