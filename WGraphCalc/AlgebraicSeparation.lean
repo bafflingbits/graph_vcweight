@@ -386,7 +386,7 @@ The proof constructs hyperplane subspaces `ker(z_c)` and `ker(L_v)`, shows
 each is proper (using the nonzero-coefficient witnesses), and applies
 a covering argument to find a `z` avoiding all kernels,
 contradicting the vanishing hypothesis. -/
-lemma prod_linear_ne_zero_of_all_nonzero {S : Type*} [CommRing S] [NoZeroDivisors S]
+lemma prod_linear_ne_zero_of_all_nonzero {S : Type*} [CommRing S] [IsDomain S]
     (T : Finset V) (a : V → C → S) (c : C)
     (h_nonzero : ∀ v ∈ T, ∃ m : C, a v m ≠ 0)
     (h_prod_zero : ∀ z : C → S,

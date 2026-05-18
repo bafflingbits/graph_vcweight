@@ -271,6 +271,121 @@ lemma edge_sdiff_path_disjoint_vertices_MV {N : Finset V} {M_U M_V : Finset (Sym
   rw [h_eq] at he_not_P
   exact he_not_P he'_P
 
+/-- Because V is finite, there exists a Nodup alternating path of maximum length. -/
+lemma exists_maximal_alternating_path [Fintype V] {M_U M_V : Finset (Sym2 V)} {t : V}
+    (ht_valid_start : ∃ P, AlternatingPath M_U M_V P ∧ P.Nodup ∧ P.head? = some t) :
+    ∃ (P : List V), AlternatingPath M_U M_V P ∧ P.Nodup ∧ P.head? = some t ∧
+    (∀ P' : List V, AlternatingPath M_U M_V P' → P'.Nodup → P'.head? = some t → P'.length ≤ P.length) := by
+  sorry
+
+/-- Degree/Cycle Helper 1: If an Odd-length path ends in U, we can extend it via M_U. -/
+lemma alternating_path_extend_odd {U : Finset V} {M_U M_V : Finset (Sym2 V)}
+    (h_perf_U : IsPerfectMatchingOn U M_U)
+    {P : List V} {v : V}
+    (h_alt : AlternatingPath M_U M_V P) (h_nodup : P.Nodup)
+    (h_odd : Odd P.length) (h_last : P.getLast? = some v)
+    (hv_in_U : v ∈ U) :
+    ∃ (u : V), u ∉ P ∧ AlternatingPath M_U M_V (P ++ [u]) := by
+  sorry
+
+/-- Degree/Cycle Helper 2: If an Even-length path ends in V_set, we can extend it via M_V. -/
+lemma alternating_path_extend_even {V_set : Finset V} {M_U M_V : Finset (Sym2 V)}
+    (h_perf_V : IsPerfectMatchingOn V_set M_V)
+    {P : List V} {v : V}
+    (h_alt : AlternatingPath M_U M_V P) (h_nodup : P.Nodup)
+    (h_even : Even P.length) (h_last : P.getLast? = some v)
+    (hv_in_V : v ∈ V_set) :
+    ∃ (u : V), u ∉ P ∧ AlternatingPath M_U M_V (P ++ [u]) := by
+  sorry
+
+omit [Fintype V] in
+/-- 
+Starting from a vertex `t` covered by `M_U` but not `M_V`, there exists 
+a simple, maximal alternating path terminating at some vertex `v` strictly 
+outside the domain of the *next* matching.
+-/
+lemma alternating_path_exists [Fintype V] {U V_set : Finset V} {M_U M_V : Finset (Sym2 V)} 
+    (h_perf_U : IsPerfectMatchingOn U M_U)
+    (h_perf_V : IsPerfectMatchingOn V_set M_V)
+    {t : V}
+    (_ht_in_U : t ∈ U)
+    (_ht_notin_V_set : t ∉ V_set) :
+    ∃ (P : List V) (v : V), 
+      AlternatingPath M_U M_V P ∧ 
+      P.Nodup ∧ 
+      P.head? = some t ∧ 
+      P.getLast? = some v ∧
+      (Odd P.length → v ∉ U) ∧
+      (Even P.length → v ∉ V_set) := by
+  
+  -- 1. Prove the set of valid paths is non-empty (the singleton path [t] is valid)
+  have h_base_valid : ∃ P, AlternatingPath M_U M_V P ∧ P.Nodup ∧ P.head? = some t := by
+    use [t]
+    refine ⟨AlternatingPath.singleton M_U M_V t, List.nodup_singleton t, rfl⟩
+
+  -- 2. Extract the maximal path
+  obtain ⟨P_max, h_alt, h_nodup, h_head, h_max⟩ := exists_maximal_alternating_path h_base_valid
+  
+  -- 3. Extract the terminal vertex `v` safely
+  have h_nonempty : P_max ≠ [] := by
+    intro h_empty
+    rw [h_empty] at h_head
+    contradiction
+  let v := P_max.getLast h_nonempty
+  have h_last : P_max.getLast? = some v := List.getLast?_eq_some_getLast h_nonempty  
+  
+  use P_max, v
+  refine ⟨h_alt, h_nodup, h_head, h_last, ?_, ?_⟩
+  
+  -- 4. Prove termination conditions by contradicting maximality
+  · -- Odd Parity Case
+    intro h_odd hv_in_U
+    obtain ⟨u, hu_notin, h_ext_alt⟩ := alternating_path_extend_odd h_perf_U h_alt h_nodup h_odd h_last hv_in_U
+    
+    -- Prove the extended path is Nodup using a clean 'by' block
+    have h_ext_nodup : (P_max ++ [u]).Nodup := by
+      rw [List.nodup_append]
+      refine ⟨h_nodup, List.nodup_singleton u, ?_⟩
+      intro x hx_in_P y hy_in_u h_eq
+      simp only [List.mem_singleton] at hy_in_u
+      -- Substitute the equalities to turn 'x ∈ P_max' into 'u ∈ P_max'
+      rw [h_eq, hy_in_u] at hx_in_P
+      exact hu_notin hx_in_P
+
+    have h_ext_head : (P_max ++ [u]).head? = some t := by
+      cases P_max
+      · contradiction
+      · exact h_head
+      
+    -- The extended path length contradicts maximality!
+    have h_len_contra := h_max (P_max ++ [u]) h_ext_alt h_ext_nodup h_ext_head
+    simp only [List.length_append, List.length_singleton] at h_len_contra
+    omega
+
+  · -- Even Parity Case
+    intro h_even hv_in_V
+    obtain ⟨u, hu_notin, h_ext_alt⟩ := alternating_path_extend_even h_perf_V h_alt h_nodup h_even h_last hv_in_V
+    
+    -- Prove the extended path is Nodup using the exact same robust pattern
+    have h_ext_nodup : (P_max ++ [u]).Nodup := by
+      rw [List.nodup_append]
+      refine ⟨h_nodup, List.nodup_singleton u, ?_⟩
+      intro x hx_in_P y hy_in_u h_eq
+      simp only [List.mem_singleton] at hy_in_u
+      rw [h_eq, hy_in_u] at hx_in_P
+      exact hu_notin hx_in_P
+
+    have h_ext_head : (P_max ++ [u]).head? = some t := by
+      cases P_max
+      · contradiction
+      · exact h_head
+      
+    -- The extended path length contradicts maximality!
+    have h_len_contra := h_max (P_max ++ [u]) h_ext_alt h_ext_nodup h_ext_head
+    simp only [List.length_append, List.length_singleton] at h_len_contra
+    omega
+
+
 /-- Set theory helper: (P \ A) = B ∩ P when P ⊆ A ∪ B and they are disjoint on P. -/
 lemma sdiff_eq_inter_of_subset_union {α : Type*} [DecidableEq α] {A B P : Finset α}
     (h_sub : P ⊆ A ∪ B) (h_disj : Disjoint (A ∩ P) (B ∩ P)) :
