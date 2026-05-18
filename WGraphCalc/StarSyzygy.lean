@@ -183,7 +183,7 @@ lemma sum_fiber_eq {β : Type*} [AddCommMonoid β] (v : V) (f : (V → C) → β
 If g depends only on x(s) and x(u), K doesn't depend on x(s) or x(u),
     and ∑_{c,i} g(c,i) = 0, then ∑_x g(x s, x u) * K(x) = 0.
 -/
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 300000 in -- actually just barely above the default, needs ~ 210k
 lemma sum_independent_factor_vanishes
     (s u : V) (hsu : s ≠ u)
     (g : C → C → S) (K : (V → C) → S)
