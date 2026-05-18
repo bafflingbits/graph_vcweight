@@ -361,6 +361,19 @@ lemma N_sdiff_Phi_U_eq {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm
       intro _
       exact hx_notin_U
 
+/-- Set theory helper: A product over A splits into A \ B and A ∩ B. -/
+lemma prod_split_inter {α β : Type*} [DecidableEq α] [CommMonoid β] (A B : Finset α) (f : α → β) :
+    ∏ x ∈ A, f x = (∏ x ∈ A \ B, f x) * (∏ x ∈ A ∩ B, f x) := by
+  have h : A = (A \ B) ∪ (A ∩ B) := by
+    ext x
+    simp only [Finset.mem_union, Finset.mem_sdiff, Finset.mem_inter]
+    tauto
+  rw [h, Finset.prod_union]
+  rw [Finset.disjoint_left]
+  intro x h1 h2
+  simp only [Finset.mem_sdiff, Finset.mem_inter] at h1 h2
+  exact h1.2 h2.2
+
 -- ============================================================================
 -- Phase 4: The Involution and Algebraic Evaluation
 -- ============================================================================
@@ -817,7 +830,7 @@ lemma evalTerm_w_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValid
 
   -- A: Untouched M_U
   have h_MU_untouched :
-    (∏ e ∈ tau.M_U \ pathEdges tau.P.val, Sym2.lift ⟨fun u v => ι (G.w u v (if u ∈ tau.P.val.toFinset then tau.x u else tau.y u) (if v ∈ tau.P.val.toFinset then tau.x v else tau.y v)), by intro u v; simp; rw [G.symm]⟩ e) =
+    (∏ e ∈ tau.M_U \ pathEdges tau.P.val, Sym2.lift ⟨fun u v => ι (G.w u v (if u ∈ tau.P.val.toFinset then tau.x u else if u = s then tau.d v_star else tau.y u) (if v ∈ tau.P.val.toFinset then tau.x v else if v = s then tau.d v_star else tau.y v)), by intro u v; simp; rw [G.symm]⟩ e) =
     (∏ e ∈ tau.M_U \ pathEdges tau.P.val, Sym2.lift ⟨fun u v => ι (G.w u v (tau.y u) (tau.y v)), by intro u v; simp; rw [G.symm]⟩ e) := by
     apply Finset.prod_congr rfl
     intro e he
@@ -826,7 +839,9 @@ lemma evalTerm_w_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValid
     intro he
     have hu_not_P := edge_sdiff_path_disjoint_vertices_MU h_perf_U h_alt h_disj h_nodup h_odd h_nonempty h_len hv_star_notin_U he (Sym2.mem_mk_left u v)
     have hv_not_P := edge_sdiff_path_disjoint_vertices_MU h_perf_U h_alt h_disj h_nodup h_odd h_nonempty h_len hv_star_notin_U he (Sym2.mem_mk_right u v)
-    simp [hu_not_P, hv_not_P]
+    have hu_not_s := endpoint_not_s tau k h _ (Finset.mem_union_left _ ((Finset.mem_sdiff.mp he).1)) u (Sym2.mem_mk_left u v)
+    have hv_not_s := endpoint_not_s tau k h _ (Finset.mem_union_left _ ((Finset.mem_sdiff.mp he).1)) v (Sym2.mem_mk_right u v)
+    simp [hu_not_P, hv_not_P, hu_not_s, hv_not_s]
 
   -- B: Untouched M_V
   have h_MV_untouched :
@@ -850,7 +865,7 @@ lemma evalTerm_w_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValid
 
   -- C: Crossed M_V (New M_U edges)
   have h_crossed_MV :
-    (∏ e ∈ tau.M_V ∩ pathEdges tau.P.val, Sym2.lift ⟨fun u v => ι (G.w u v (if u ∈ tau.P.val.toFinset then tau.x u else tau.y u) (if v ∈ tau.P.val.toFinset then tau.x v else tau.y v)), by intro u v; simp; rw [G.symm]⟩ e) =
+    (∏ e ∈ tau.M_V ∩ pathEdges tau.P.val, Sym2.lift ⟨fun u v => ι (G.w u v (if u ∈ tau.P.val.toFinset then tau.x u else if u = s then tau.d v_star else tau.y u) (if v ∈ tau.P.val.toFinset then tau.x v else if v = s then tau.d v_star else tau.y v)), by intro u v; simp; rw [G.symm]⟩ e) =
     (∏ e ∈ tau.M_V ∩ pathEdges tau.P.val, ι (evalEdge G tau.x e)) := by
     apply Finset.prod_congr rfl
     intro e he
@@ -859,13 +874,15 @@ lemma evalTerm_w_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValid
     intro he
     have he_P := (Finset.mem_inter.mp he).2
     have h_eps := mem_endpoints_of_mem_pathEdges he_P
-    simp [h_eps.1, h_eps.2]
+    have hu_not_s := endpoint_not_s tau k h _ (Finset.mem_union_right _ ((Finset.mem_inter.mp he).1)) u (Sym2.mem_mk_left u v)
+    have hv_not_s := endpoint_not_s tau k h _ (Finset.mem_union_right _ ((Finset.mem_inter.mp he).1)) v (Sym2.mem_mk_right u v)
+    simp [h_eps.1, h_eps.2, hu_not_s, hv_not_s]
     change ι (G.w u v (tau.x u) (tau.x v)) = ι (evalEdge G tau.x s(u, v))
     rfl
 
   -- D: Crossed M_U (New M_V edges)
   have h_crossed_MU :
-    (∏ e ∈ tau.M_U ∩ pathEdges tau.P.val, ι (evalEdge G (fun v => if v = s then tau.d v_star else if v ∈ tau.P.val then tau.y v else tau.x v) e)) =
+    (∏ e ∈ tau.M_U ∩ pathEdges tau.P.val, ι (evalEdge G (fun v => if v = s then tau.d v_star else if v ∈ tau.P.val.toFinset then tau.y v else tau.x v) e)) =
     (∏ e ∈ tau.M_U ∩ pathEdges tau.P.val, Sym2.lift ⟨fun u v => ι (G.w u v (tau.y u) (tau.y v)), by intro u v; simp; rw [G.symm]⟩ e) := by
     apply Finset.prod_congr rfl
     intro e he
@@ -876,9 +893,9 @@ lemma evalTerm_w_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValid
     have h_eps := mem_endpoints_of_mem_pathEdges he_P
     have hu_not_s := endpoint_not_s tau k h _ (Finset.mem_union_left _ ((Finset.mem_inter.mp he).1)) u (Sym2.mem_mk_left u v)
     have hv_not_s := endpoint_not_s tau k h _ (Finset.mem_union_left _ ((Finset.mem_inter.mp he).1)) v (Sym2.mem_mk_right u v)
-    have hu_eval : (if u = s then tau.d v_star else if u ∈ tau.P.val then tau.y u else tau.x u) = tau.y u := by
+    have hu_eval : (if u = s then tau.d v_star else if u ∈ tau.P.val.toFinset then tau.y u else tau.x u) = tau.y u := by
       simp [hu_not_s, h_eps.1]
-    have hv_eval : (if v = s then tau.d v_star else if v ∈ tau.P.val then tau.y v else tau.x v) = tau.y v := by
+    have hv_eval : (if v = s then tau.d v_star else if v ∈ tau.P.val.toFinset then tau.y v else tau.x v) = tau.y v := by
       simp [hv_not_s, h_eps.2]
     rw [evalEdge_mk]
     rw [hu_eval, hv_eval]
@@ -886,7 +903,7 @@ lemma evalTerm_w_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValid
 
   -- E: Untouched Star Edges
   have h_star_untouched :
-    (∏ v ∈ ((Finset.univ.erase s) \ tau.U).erase v_star, ι (G.w s v (if v = tau.t then tau.x s else if v ∈ insert v_star (tau.U.erase tau.t) then tau.d v_star else if v = s then tau.d v_star else tau.d v) (if v ∈ tau.P.val.toFinset then tau.x v else tau.y v))) =
+    (∏ v ∈ ((Finset.univ.erase s) \ tau.U).erase v_star, ι (G.w s v (if v = tau.t then tau.x s else if v ∈ insert v_star (tau.U.erase tau.t) then tau.d v_star else if v = s then tau.d v_star else tau.d v) (if v ∈ tau.P.val.toFinset then tau.x v else if v = s then tau.d v_star else tau.y v))) =
     (∏ v ∈ ((Finset.univ.erase s) \ tau.U).erase v_star, ι (G.w s v (tau.d v) (tau.y v))) := by
     apply Finset.prod_congr rfl
     intro v hv
@@ -898,7 +915,6 @@ lemma evalTerm_w_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValid
     have hv_notin_insert : v ∉ insert v_star (tau.U.erase tau.t) := by
       simp only [Finset.mem_insert, Finset.mem_erase, not_or, not_and]
       refine ⟨hv_neq_vstar, fun _ => hv_notin_U⟩
-
     have hv_not_P : v ∉ tau.P.val := by
       intro h_in
       have hv_neq_head : v ≠ tau.P.val.head h_nonempty := by
@@ -909,28 +925,36 @@ lemma evalTerm_w_invariant {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValid
       exact hv_notin_U h_in_U
     simp [hv_neq_t, hv_notin_insert, hv_neq_s, hv_not_P]
 
-  -- Apply all congruences
-  rw [h_MU_untouched, h_MV_untouched, h_crossed_MV, h_crossed_MU, h_star_untouched]
+  -- F: Evaluate Transposed Anchor Target
+  have h_new_anchor :
+    ι (G.w s v_star (if s = s then tau.d v_star else if s ∈ tau.P.val.toFinset then tau.y s else tau.x s) (if v_star = s then tau.d v_star else if v_star ∈ tau.P.val.toFinset then tau.y v_star else tau.x v_star)) =
+    ι (G.w s v_star (tau.d v_star) (tau.y v_star)) := by
+    have hv_star_in_P : v_star ∈ tau.P.val.toFinset := List.mem_toFinset.mpr (List.getLast_mem h_nonempty)
+    have hv_star_neq_s : v_star ≠ s := Finset.ne_of_mem_erase (Finset.mem_sdiff.mp h_last).1
+    simp [hv_star_in_P, hv_star_neq_s]
+
+  -- G: Evaluate Transposed Star Edge
+  have h_new_star :
+    ι (G.w s tau.t (if tau.t = tau.t then tau.x s else if tau.t ∈ insert v_star (tau.U.erase tau.t) then tau.d v_star else if tau.t = s then tau.d v_star else tau.d tau.t) (if tau.t ∈ tau.P.val.toFinset then tau.x tau.t else if tau.t = s then tau.d v_star else tau.y tau.t)) =
+    ι (G.w s tau.t (tau.x s) (tau.x tau.t)) := by
+    have ht_neq_s : tau.t ≠ s := Finset.ne_of_mem_erase (h.1 ht_in_U)
+    have ht_in_P : tau.t ∈ tau.P.val.toFinset := by
+      rw [← h_head]
+      exact List.mem_toFinset.mpr (List.head_mem h_nonempty)
+    simp [ht_neq_s, ht_in_P]
+
+  -- Apply all congruences!
+  rw [h_MU_untouched, h_MV_untouched, h_crossed_MV, h_crossed_MU, h_star_untouched, h_new_anchor, h_new_star]
+  ring_nf
 
   -- 6. Evaluate Discrete Points and Reorder (CommRing handles this automatically)
+ 
+  -- Apply all congruences to the LHS!
+  rw [h_MU_untouched, h_MV_untouched, h_crossed_MV, h_crossed_MU, h_star_untouched, h_new_anchor, h_new_star]
   
-  -- The LHS evaluated discretely at the swapped targets gives the exact terms 
-  -- needed to match the RHS target edges.
-  change
-    ι (G.w s v_star (tau.d v_star) (tau.y v_star)) *
-    ((∏ e ∈ tau.M_U \ pathEdges tau.P.val, Sym2.lift ⟨fun u v => ι (G.w u v (tau.y u) (tau.y v)), _⟩ e) *
-     (∏ e ∈ tau.M_V ∩ pathEdges tau.P.val, ι (evalEdge G tau.x e))) *
-    (ι (G.w s tau.t (tau.x s) (tau.x tau.t)) * ∏ v ∈ ((Finset.univ.erase s) \ tau.U).erase v_star, ι (G.w s v (tau.d v) (tau.y v))) *
-    ((∏ e ∈ tau.M_V \ pathEdges tau.P.val, ι (evalEdge G tau.x e)) *
-     (∏ e ∈ tau.M_U ∩ pathEdges tau.P.val, Sym2.lift ⟨fun u v => ι (G.w u v (tau.y u) (tau.y v)), _⟩ e)) =
-    ι (G.w s tau.t (tau.x s) (tau.x tau.t)) *
-    ((∏ e ∈ tau.M_U \ pathEdges tau.P.val, Sym2.lift ⟨fun u v => ι (G.w u v (tau.y u) (tau.y v)), _⟩ e) *
-     (∏ e ∈ tau.M_U ∩ pathEdges tau.P.val, Sym2.lift ⟨fun u v => ι (G.w u v (tau.y u) (tau.y v)), _⟩ e)) *
-    (ι (G.w s v_star (tau.d v_star) (tau.y v_star)) * ∏ v ∈ ((Finset.univ.erase s) \ tau.U).erase v_star, ι (G.w s v (tau.d v) (tau.y v))) *
-    ((∏ e ∈ tau.M_V \ pathEdges tau.P.val, ι (evalEdge G tau.x e)) *
-     (∏ e ∈ tau.M_V ∩ pathEdges tau.P.val, ι (evalEdge G tau.x e)))
-  
-  -- The factors are now perfectly identical across the equals sign. Let the ring engine reorder them.
+  -- Split the RHS matchings so they structurally match the LHS pieces
+  rw [prod_split_inter tau.M_U (pathEdges tau.P.val)]
+  rw [prod_split_inter tau.M_V (pathEdges tau.P.val)]
   ring
 
 lemma evalTerm_lambda_sign_flip {s : V} (tau : TermData V C s) (k : ℕ) (h : IsValidTerm tau k)
