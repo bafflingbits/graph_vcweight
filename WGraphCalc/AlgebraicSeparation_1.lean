@@ -1,3 +1,26 @@
+
+/- --------------------------------------------------------------------------
+ from subg5conv
+  conversion of defs/lemma statements from previous
+  then filled in by Aristotle
+  one issue is that previous formalization uses complex numbers
+    and prod_linear_ne_zero_of_all_nonzero is actually false for finite fields
+  example: x(1+x) = 0 is true in F_2, but no linear factor is zero.
+    Said another way, in a domain prod A_i = 0 means some A_i = 0,
+    but it doesn't necessarily mean mean it is the same A_i for all values of x,
+    and thus we cannot say A_i = 0 as a polynomial identity.
+  Solution found by Aristotle reverses the argument and proves an endpoint pure
+    edge exists -> therefore the separation is true. This is actually closer to
+    how I originally came across the result, but is not as convenient as having
+    the result packaged as some linear factor = 0 as a polynomial identity.
+
+  prod_linear_ne_zero_of_all_nonzero
+    implemented with S infinite, and internally uses MvPolynomial.
+    Aristotle also supplied three algebra helpers for use with this.
+    I decided to repackage this for use in the main proof files.
+
+ ---------------------------------------------------------------------------- -/
+
 /-
   WGraphCalc/AlgebraicSeparation.lean
 
