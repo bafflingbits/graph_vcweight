@@ -537,9 +537,7 @@ lemma alternating_path_unique {U V_set : Finset V} {M_U M_V : Finset (Sym2 V)}
     rcases h_alt1 with ( _ | ⟨ u, v, P1, he, hrest ⟩ ) ; rcases h_alt2 with ( _ | ⟨ u', v', P2, he', hrest' ⟩ ) ; simp_all +decide;
     grind
 
-open List
 
---omit [DecidableEq V] [Fintype V] [LinearOrder V] [DecidableEq C] [Fintype C] [CommRing R] [CommRing S] in
 /-- Two alternating paths starting at the same vertex must be prefixes of one another. -/
 lemma alternating_path_isPrefixOf {U N : Finset V} {M_U M_V : Finset (Sym2 V)}
     (h_perf_U : IsPerfectMatchingOn U M_U)
@@ -552,7 +550,6 @@ lemma alternating_path_isPrefixOf {U N : Finset V} {M_U M_V : Finset (Sym2 V)}
     P1 <+: P2 ∨ P2 <+: P1 := by
   sorry
 
---omit [DecidableEq V] [Fintype V] [LinearOrder V] [DecidableEq C] [Fintype C] [CommRing R] [CommRing S] in
 /-- An odd-length alternating path ending outside U cannot be strictly extended. -/
 lemma alternating_path_maximal {U N : Finset V} {M_U M_V : Finset (Sym2 V)}
     (h_perf_U : IsPerfectMatchingOn U M_U)
@@ -1610,6 +1607,41 @@ noncomputable def raw_path_eval {V C R S : Type*} [CommRing R] [CommRing S]
       by intro u v; simp; rw [G.symm]⟩ e) *
    (∏ v ∈ N \ data.U, ι (G.w s v (data.d v) (data.y v))) *
    (∏ e ∈ data.M_V, ι (evalEdge G data.x e)))
+
+/-- Distributes the local 'y' color choices out of the T-edge product over a perfect matching. -/
+lemma W_T_flatten (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S)
+    (U : Finset V) (x : V → C) (M_U : Finset (Sym2 V)) (hM : IsPerfectMatchingOn U M_U) :
+    (∏ e ∈ M_U, extendedT G ι vars x e) =
+    ∑ y_U ∈ (Finset.univ : Finset (V → C)).filter (fun y => ∀ u ∈ U, y u ≠ x u),
+      -- The remaining product uses the extracted global y_U function
+      (∏ e ∈ M_U, Sym2.lift ⟨fun u v =>
+        vars.lam u (x u) (y_U u) * vars.lam v (x v) (y_U v) * ι (G.w u v (y_U u) (y_U v)),
+        by intro u v; simp; rw [G.symm]; ring⟩ e) := by
+  sorry
+
+/-- Distributes the 'y' and 'd' choices out of the R-edge product on the star vertices. -/
+lemma extendedR_prod_flatten (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S)
+    (s : V) (U : Finset V) (x : V → C) :
+    let N := Finset.univ.erase s
+    (∏ v ∈ N \ U, extendedR G ι vars s v x) =
+    ∑ y_star ∈ (Finset.univ : Finset (V → C)).filter (fun y => ∀ v ∈ N \ U, y v ≠ x v),
+      ∑ d_star : V → C,
+        ∏ v ∈ N \ U, vars.z (d_star v) * vars.lam v (x v) (y_star v) * ι (G.w s v (d_star v) (y_star v)) := by
+  sorry
+
+/-- Maps the expanded 7-deep nested sums directly to the RawPathIndices Finset. -/
+lemma nested_sum_eq_raw_path_indices (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S) (s : V) (k : ℕ)
+    (F : (V → C) → Finset V → Finset (Sym2 V) → V → Finset (Sym2 V) → (V → C) → (V → C) → S) :
+    (∑ x : V → C,
+      ∑ U ∈ (Finset.univ.erase s).powerset.filter (fun U => U.card = 2 * k),
+        ∑ M_U ∈ PM U,
+          ∑ t ∈ U,
+            ∑ M_V ∈ PM ((Finset.univ.erase s).erase t),
+              ∑ y ∈ (Finset.univ : Finset (V → C)).filter (fun y => (∀ u ∈ U, y u ≠ x u) ∧ (∀ v ∈ (Finset.univ.erase s) \ U, y v ≠ x v) ∧ y s = x s),
+                ∑ d ∈ (Finset.univ : Finset (V → C)).filter (fun d => d s = x s ∧ ∀ u ∈ U, d u = x s),
+                  F x U M_U t M_V y d) =
+    ∑ data ∈ RawPathIndices s k, F data.x data.U data.M_U data.t data.M_V data.y data.d := by
+  sorry
 
 /-- FLATTENING LEMMA: The nested path_target_expansion is exactly equal to a single flat sum over RawPathData. -/
 lemma path_target_expansion_eq_flat {V C R S : Type*} [CommRing R] [CommRing S]
