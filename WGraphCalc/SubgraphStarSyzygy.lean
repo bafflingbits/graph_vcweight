@@ -1635,21 +1635,20 @@ noncomputable def raw_path_eval {V C R S : Type*} [CommRing R] [CommRing S]
 lemma extendedT_prod_eq_filtered_sum (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S)
     (x : V → C) (U : Finset V) (M_U : Finset (Sym2 V)) (hPM : IsPerfectMatchingOn U M_U) :
     (∏ e ∈ M_U, extendedT G ι vars x e) =
-    (∑ y_U ∈ (Finset.univ : Finset (V → C)).filter (fun y => ∀ u ∈ U, y u ≠ x u),
+    ∑ y_U ∈ (Finset.univ : Finset (V → C)).filter (fun y => (∀ u ∈ U, y u ≠ x u) ∧ ∀ v ∉ U, y v = x v),
       ∏ e ∈ M_U, Sym2.lift ⟨fun u v =>
         vars.lam u (x u) (y_U u) * vars.lam v (x v) (y_U v) * ι (G.w u v (y_U u) (y_U v)),
-        by intro u v; simp; rw [G.symm]; ring⟩ e) := by
+        by intro u v; simp; rw [G.symm]; ring⟩ e := by
   -- To prove this, you will use `pm_edge_prod_eq_vertex_prod` to convert the RHS
   -- edge product into a vertex product, which perfectly mirrors the expansion of extendedT.
   sorry
 
 lemma extendedR_prod_eq_filtered_sum (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S)
     (s : V) (x : V → C) (U : Finset V) :
-    let N := Finset.univ.erase s
-    (∏ v ∈ N \ U, extendedR G ι vars s v x) =
-    (∑ y_N ∈ (Finset.univ : Finset (V → C)).filter (fun y => ∀ v ∈ N \ U, y v ≠ x v),
-      ∑ d_N ∈ (Finset.univ : Finset (V → C)).filter (fun d => ∀ v ∈ U ∪ {s}, d v = x s),
-        ∏ v ∈ N \ U, vars.z (d_N v) * vars.lam v (x v) (y_N v) * ι (G.w s v (d_N v) (y_N v))) := by
+    (∏ v ∈ (Finset.univ.erase s) \ U, extendedR G ι vars s v x) =
+    ∑ y_N ∈ (Finset.univ : Finset (V → C)).filter (fun y => (∀ v ∈ (Finset.univ.erase s) \ U, y v ≠ x v) ∧ ∀ v ∉ (Finset.univ.erase s) \ U, y v = x v),
+      ∑ d ∈ (Finset.univ : Finset (V → C)).filter (fun d => d s = x s ∧ ∀ u ∈ U, d u = x s),
+        ∏ v ∈ (Finset.univ.erase s) \ U, vars.z (d v) * vars.lam v (x v) (y_N v) * ι (G.w s v (d v) (y_N v)) := by
   sorry
 
 /-
@@ -1774,6 +1773,9 @@ lemma y_d_sum_eq_prods (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V
   -- 4. Rewrite the LHS using the stitcher
   rw [h_stitch]
 
+  -- 4.5. Unfold the local `let` bindings so `rw` can see the underlying products!
+  dsimp only [F, H]
+
   -- 5. The two resulting sums are EXACTLY the RHS of our T and R helpers.
   -- We just rewrite them backwards to collapse into the final extended products!
   rw [← extendedT_prod_eq_filtered_sum G ι vars x U M_U hPM]
@@ -1829,7 +1831,7 @@ lemma nested_sum_eq_raw_path_indices (G : VCGraph V C R) (ι : R →+* S) (vars 
   · grind;
   · simp +decide [ IsValidRawPath ];
     exact fun b hb₁ hb₂ hb₃ hb₄ hb₅ hb₆ hb₇ hb₈ hb₉ hb₁₀ => ⟨ b.x, b.U, b.M_U, b.t, b.M_V, b.y, b.d, ⟨ ⟨ hb₁, hb₂ ⟩, hb₃, hb₄, hb₅, ⟨ hb₆, hb₇, hb₈ ⟩, hb₉, hb₁₀ ⟩, rfl ⟩;
-  · exact?
+  · exact fun a ha => (congrArg (F a.fst a.snd.fst a.snd.snd.fst a.snd.snd.snd.fst a.snd.snd.snd.snd.fst a.snd.snd.snd.snd.snd.fst) ∘ congrFun rfl) s
 
 /-- FLATTENING LEMMA: The nested path_target_expansion is exactly equal to a single flat sum over RawPathData. -/
 lemma path_target_expansion_eq_flat {V C R S : Type*} [CommRing R] [CommRing S]
