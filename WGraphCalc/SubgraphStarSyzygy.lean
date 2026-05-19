@@ -1632,28 +1632,30 @@ noncomputable def raw_path_eval {V C R S : Type*} [CommRing R] [CommRing S]
    (∏ v ∈ N \ data.U, ι (G.w s v (data.d v) (data.y v))) *
    (∏ e ∈ data.M_V, ι (evalEdge G data.x e)))
 
-/-- Distributes the local 'y' color choices out of the T-edge product over a perfect matching. -/
-lemma W_T_flatten (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S)
-    (U : Finset V) (x : V → C) (M_U : Finset (Sym2 V)) (hM : IsPerfectMatchingOn U M_U) :
+lemma extendedT_prod_eq_filtered_sum (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S)
+    (x : V → C) (U : Finset V) (M_U : Finset (Sym2 V)) (hPM : IsPerfectMatchingOn U M_U) :
     (∏ e ∈ M_U, extendedT G ι vars x e) =
-    ∑ y_U ∈ (Finset.univ : Finset (V → C)).filter (fun y => ∀ u ∈ U, y u ≠ x u),
-      -- The remaining product uses the extracted global y_U function
-      (∏ e ∈ M_U, Sym2.lift ⟨fun u v =>
+    (∑ y_U ∈ (Finset.univ : Finset (V → C)).filter (fun y => ∀ u ∈ U, y u ≠ x u),
+      ∏ e ∈ M_U, Sym2.lift ⟨fun u v =>
         vars.lam u (x u) (y_U u) * vars.lam v (x v) (y_U v) * ι (G.w u v (y_U u) (y_U v)),
         by intro u v; simp; rw [G.symm]; ring⟩ e) := by
+  -- To prove this, you will use `pm_edge_prod_eq_vertex_prod` to convert the RHS
+  -- edge product into a vertex product, which perfectly mirrors the expansion of extendedT.
   sorry
 
-/-- Distributes the 'y' and 'd' choices out of the R-edge product on the star vertices. -/
-lemma extendedR_prod_flatten (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S)
-    (s : V) (U : Finset V) (x : V → C) :
+lemma extendedR_prod_eq_filtered_sum (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S)
+    (s : V) (x : V → C) (U : Finset V) :
     let N := Finset.univ.erase s
     (∏ v ∈ N \ U, extendedR G ι vars s v x) =
-    ∑ y_star ∈ (Finset.univ : Finset (V → C)).filter (fun y => ∀ v ∈ N \ U, y v ≠ x v),
-      ∑ d_star : V → C,
-        ∏ v ∈ N \ U, vars.z (d_star v) * vars.lam v (x v) (y_star v) * ι (G.w s v (d_star v) (y_star v)) := by
+    (∑ y_N ∈ (Finset.univ : Finset (V → C)).filter (fun y => ∀ v ∈ N \ U, y v ≠ x v),
+      ∑ d_N ∈ (Finset.univ : Finset (V → C)).filter (fun d => ∀ v ∈ U ∪ {s}, d v = x s),
+        ∏ v ∈ N \ U, vars.z (d_N v) * vars.lam v (x v) (y_N v) * ι (G.w s v (d_N v) (y_N v))) := by
   sorry
 
-/-- Reorders the nested summation components into a strictly left-to-right topological order. -/
+/-
+Reorders the nested summation components into a strictly left-to-right topological order.
+-/
+omit [LinearOrder V] in
 lemma path_target_sum_comm_helper (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S) (s : V)
     (x : V → C) (U : Finset V) :
     (((∑ M_U ∈ PM U, ∏ e ∈ M_U, extendedT G ι vars x e) *
@@ -1664,11 +1666,128 @@ lemma path_target_sum_comm_helper (G : VCGraph V C R) (ι : R →+* S) (vars : S
         (∏ v ∈ (Finset.univ.erase s) \ U, extendedR G ι vars s v x)) *
         ι (G.w s t (x s) (x t))) *
       (∏ e ∈ M_V, ι (evalEdge G x e))) := by
+  simp +decide only [sum_mul, Finset.mul_sum _ _ _, mul_assoc];
+  exact Eq.symm ( Finset.sum_comm.trans ( Finset.sum_congr rfl fun _ _ => Finset.sum_comm ) )
+
+/-
+When the product depends on `d v` only for `v ∈ S`, and the filter constrains `d`
+at positions disjoint from `S`, the filtered sum factors as a product of local sums.
+Specifically, if S is disjoint from `{s} ∪ U` and `{s} ∪ U ∪ S = univ`, then
+`∑_{d ∈ filter} ∏_{v ∈ S} f v (d v) = ∏_{v ∈ S} ∑_c f v c`.
+-/
+omit [LinearOrder V] in
+lemma d_filter_prod_factor (NmU : Finset V) (s : V) (U : Finset V) (c_s : C)
+    (hNmU_disj : ∀ v ∈ NmU, v ≠ s ∧ v ∉ U)
+    (hcover : ∀ v : V, v ∈ NmU ∨ v = s ∨ v ∈ U)
+    (f : V → C → S) :
+    ∑ d ∈ (Finset.univ : Finset (V → C)).filter (fun d => d s = c_s ∧ ∀ u ∈ U, d u = c_s),
+      ∏ v ∈ NmU, f v (d v) =
+    ∏ v ∈ NmU, ∑ c : C, f v c := by
+  -- By definition of $d$, we can rewrite the sum as a product of sums.
+  have h_sum_prod : ∑ d : V → C, (∏ v ∈ NmU, f v (d v)) * (if d s = c_s ∧ ∀ u ∈ U, d u = c_s then 1 else 0) = ∏ v ∈ NmU, ∑ c, f v c := by
+    simp +decide only [mul_boole, prod_sum];
+    rw [ ← Finset.sum_filter ];
+    refine' Finset.sum_bij ( fun d hd => fun v hv => d v ) _ _ _ _ <;> simp +decide;
+    · intro a₁ ha₁ ha₂ a₂ ha₃ ha₄ h; ext v; by_cases hv : v = s <;> by_cases hv' : v ∈ U <;> simp_all +decide ;
+      exact congr_fun ( congr_fun h v ) ( by specialize hcover v; aesop );
+    · intro b;
+      refine' ⟨ fun v => if hv : v ∈ NmU then b v hv else if hv' : v = s then c_s else if hv'' : v ∈ U then c_s else Classical.choose ( show ∃ c, True from ⟨ c_s, trivial ⟩ ), _, _ ⟩ <;> simp +decide [ funext_iff ];
+      · grind;
+      · grind;
+  simp_all +decide [ Finset.sum_ite ]
+
+/-
+Factoring a sum over globally-filtered functions into a product of per-vertex sums.
+When the product ∏_{v ∈ A} f(v, y(v)) depends on y only through individual vertices,
+and the filter constrains y at every vertex independently, the sum factors.
+-/
+omit [LinearOrder V] in
+lemma sum_filter_eq_prod_sum_vertex (s : V) (x : V → C) (f : V → C → S) :
+    ∑ y ∈ (Finset.univ : Finset (V → C)).filter
+        (fun y => (∀ v ∈ Finset.univ.erase s, y v ≠ x v) ∧ y s = x s),
+      ∏ v ∈ Finset.univ.erase s, f v (y v) =
+    ∏ v ∈ Finset.univ.erase s, ∑ c ∈ Finset.univ.filter (· ≠ x v), f v c := by
+  rw [ Finset.prod_sum ];
+  refine' Finset.sum_bij ( fun y hy => fun v hv => y v ) _ _ _ _ <;> simp_all +decide;
+  · simp +contextual [ funext_iff ];
+    exact fun a₁ ha₁ ha₂ a₂ ha₃ ha₄ ha₅ v => if hv : v = s then hv.symm ▸ ha₂.trans ha₄.symm else ha₅ v hv;
+  · intro b hb;
+    refine' ⟨ fun v => if h : v = s then x s else b v ( by simpa using h ), _, _ ⟩ <;> simp +decide [ hb ];
+    · aesop;
+    · grind
+
+-- Isolates the `sum_bij` required to glue the disjoint y_U and y_N functions into a global y
+lemma split_y_sum_over_partition (s : V) (x : V → C) (U : Finset V)
+    (F : (V → C) → S) (H : (V → C) → S)
+    (hF : ∀ y1 y2, (∀ u ∈ U, y1 u = y2 u) → F y1 = F y2)
+    (hH : ∀ y1 y2, (∀ v ∈ (Finset.univ.erase s) \ U, y1 v = y2 v) → H y1 = H y2) :
+    (∑ y ∈ (Finset.univ : Finset (V → C)).filter (fun y => (∀ u ∈ U, y u ≠ x u) ∧ (∀ v ∈ (Finset.univ.erase s) \ U, y v ≠ x v) ∧ y s = x s), F y * H y) =
+    (∑ y_U ∈ (Finset.univ : Finset (V → C)).filter (fun y => (∀ u ∈ U, y u ≠ x u) ∧ ∀ v ∉ U, y v = x v), F y_U) *
+    (∑ y_N ∈ (Finset.univ : Finset (V → C)).filter (fun y => (∀ v ∈ (Finset.univ.erase s) \ U, y v ≠ x v) ∧ ∀ v ∉ (Finset.univ.erase s) \ U, y v = x v), H y_N) := by
   sorry
 
-/-- Flattens the local choice functions out of the deepest core product and stitches them into global domain functions mapping to raw_path_eval. -/
+lemma y_d_sum_eq_prods (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S)
+    (s : V) (x : V → C) (U : Finset V) (M_U : Finset (Sym2 V))
+    (hPM : IsPerfectMatchingOn U M_U) :
+    (∑ y ∈ (Finset.univ : Finset (V → C)).filter
+        (fun y => (∀ u ∈ U, y u ≠ x u) ∧ (∀ v ∈ (Finset.univ.erase s) \ U, y v ≠ x v) ∧ y s = x s),
+      ∑ d ∈ (Finset.univ : Finset (V → C)).filter (fun d => d s = x s ∧ ∀ u ∈ U, d u = x s),
+        (∏ e ∈ M_U, Sym2.lift ⟨fun u v => vars.lam u (x u) (y u) * vars.lam v (x v) (y v) * ι (G.w u v (y u) (y v)), by intro u v; simp; rw [G.symm]; ring⟩ e) *
+        (∏ v ∈ (Finset.univ.erase s) \ U, vars.z (d v) * vars.lam v (x v) (y v) * ι (G.w s v (d v) (y v)))) =
+    (∏ e ∈ M_U, extendedT G ι vars x e) *
+    (∏ v ∈ (Finset.univ.erase s) \ U, extendedR G ι vars s v x) := by
+
+  -- 1. The T-edge product does not depend on d, so pull it out of the d sum
+  simp_rw [← Finset.mul_sum]
+
+  -- 2. Define the isolated T and R evaluation functions for the partition stitcher
+  -- (Provide explicit (y : V → C) signatures so Lean knows it's a function)
+  let F := fun (y : V → C) => ∏ e ∈ M_U, Sym2.lift ⟨fun u v => vars.lam u (x u) (y u) * vars.lam v (x v) (y v) * ι (G.w u v (y u) (y v)), by intro u v; simp; rw [G.symm]; ring⟩ e
+
+  let H := fun (y : V → C) => ∑ d ∈ (Finset.univ : Finset (V → C)).filter (fun d => d s = x s ∧ ∀ u ∈ U, d u = x s),
+                      ∏ v ∈ (Finset.univ.erase s) \ U, vars.z (d v) * vars.lam v (x v) (y v) * ι (G.w s v (d v) (y v))
+
+  -- 3. Apply the Set-Theoretic Partition Stitcher to cleanly factor the y summation
+  have h_stitch := split_y_sum_over_partition s x U F H
+    (by
+      -- Prove F only queries values inside U
+      intro y1 y2 hy
+      apply Finset.prod_congr rfl
+      intro e he
+      revert he
+      refine Sym2.inductionOn e (fun u v => ?_)
+      intro he
+      have hu : u ∈ U := hPM.2.1 _ he _ (Sym2.mem_mk_left u v)
+      have hv : v ∈ U := hPM.2.1 _ he _ (Sym2.mem_mk_right u v)
+      simp [hy u hu, hy v hv]
+    )
+    (by
+      -- Prove H only queries values inside N \ U
+      intro y1 y2 hy
+      apply Finset.sum_congr rfl
+      intro d _
+      apply Finset.prod_congr rfl
+      intro v hv
+      simp [hy v hv]
+    )
+
+  -- 4. Rewrite the LHS using the stitcher
+  rw [h_stitch]
+
+  -- 5. The two resulting sums are EXACTLY the RHS of our T and R helpers.
+  -- We just rewrite them backwards to collapse into the final extended products!
+  rw [← extendedT_prod_eq_filtered_sum G ι vars x U M_U hPM]
+  rw [← extendedR_prod_eq_filtered_sum G ι vars s x U]
+
+/-
+Flattens the local choice functions out of the deepest core product and stitches them
+into global domain functions mapping to raw_path_eval.
+Requires M_U to be a perfect matching on U so that the T-edge product distribution
+is correct (each vertex in U appears in exactly one edge).
+-/
 lemma path_target_inner_flatten_and_stitch_sum (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S) (s : V)
-    (x : V → C) (U : Finset V) (M_U : Finset (Sym2 V)) (t : V) (M_V : Finset (Sym2 V)) :
+    (x : V → C) (U : Finset V) (M_U : Finset (Sym2 V)) (t : V) (M_V : Finset (Sym2 V))
+    (hPM : IsPerfectMatchingOn U M_U) :
     vars.z (x s) * ((((∏ e ∈ M_U, extendedT G ι vars x e) *
         (∏ v ∈ (Finset.univ.erase s) \ U, extendedR G ι vars s v x)) *
         ι (G.w s t (x s) (x t))) *
@@ -1676,9 +1795,22 @@ lemma path_target_inner_flatten_and_stitch_sum (G : VCGraph V C R) (ι : R →+*
     (∑ y ∈ (Finset.univ : Finset (V → C)).filter (fun y => (∀ u ∈ U, y u ≠ x u) ∧ (∀ v ∈ (Finset.univ.erase s) \ U, y v ≠ x v) ∧ y s = x s),
       ∑ d ∈ (Finset.univ : Finset (V → C)).filter (fun d => d s = x s ∧ ∀ u ∈ U, d u = x s),
         raw_path_eval G ι vars s ⟨U, M_U, t, M_V, x, y, d⟩) := by
-  sorry
+  -- We need to show that the left-hand side can be rewritten by factoring out terms.
+  simp only [raw_path_eval];
+  have := y_d_sum_eq_prods G ι vars s x U M_U hPM;
+  convert congr_arg ( fun z => z * ( vars.z ( x s ) * ι ( G.w s t ( x s ) ( x t ) ) * ∏ e ∈ M_V, ι ( evalEdge G x e ) ) ) this.symm using 1;
+  · ring;
+  · simp +decide only [mul_assoc, Finset.sum_mul _ _ _];
+    refine' Finset.sum_congr rfl fun y hy => Finset.sum_congr rfl fun z hz => _;
+    simp +decide [ Finset.prod_mul_distrib, mul_assoc, mul_comm, mul_left_comm, Finset.prod_ite ];
+    simp +decide only [← mul_assoc, ← Finset.prod_mul_distrib];
+    congr! 2;
+    rename_i e he;
+    rcases e with ⟨ u, v ⟩ ; simp +decide [ mul_assoc ] ;
 
-/-- Maps the expanded 7-deep nested sums directly to the RawPathIndices Finset. -/
+/-
+Maps the expanded 7-deep nested sums directly to the RawPathIndices Finset.
+-/
 lemma nested_sum_eq_raw_path_indices (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S) (s : V) (k : ℕ)
     (F : (V → C) → Finset V → Finset (Sym2 V) → V → Finset (Sym2 V) → (V → C) → (V → C) → S) :
     (∑ x : V → C,
@@ -1690,8 +1822,14 @@ lemma nested_sum_eq_raw_path_indices (G : VCGraph V C R) (ι : R →+* S) (vars 
                 ∑ d ∈ (Finset.univ : Finset (V → C)).filter (fun d => d s = x s ∧ ∀ u ∈ U, d u = x s),
                   F x U M_U t M_V y d) =
     ∑ data ∈ RawPathIndices s k, F data.x data.U data.M_U data.t data.M_V data.y data.d := by
-  sorry
-
+  simp +decide only [RawPathIndices, Finset.sum_sigma'];
+  apply Finset.sum_bij (fun x _ => ⟨x.snd.fst, x.snd.snd.fst, x.snd.snd.snd.fst, x.snd.snd.snd.snd.fst, x.fst, x.snd.snd.snd.snd.snd.fst, x.snd.snd.snd.snd.snd.snd⟩);
+  · simp +decide [ IsValidRawPath ];
+    tauto;
+  · grind;
+  · simp +decide [ IsValidRawPath ];
+    exact fun b hb₁ hb₂ hb₃ hb₄ hb₅ hb₆ hb₇ hb₈ hb₉ hb₁₀ => ⟨ b.x, b.U, b.M_U, b.t, b.M_V, b.y, b.d, ⟨ ⟨ hb₁, hb₂ ⟩, hb₃, hb₄, hb₅, ⟨ hb₆, hb₇, hb₈ ⟩, hb₉, hb₁₀ ⟩, rfl ⟩;
+  · exact?
 
 /-- FLATTENING LEMMA: The nested path_target_expansion is exactly equal to a single flat sum over RawPathData. -/
 lemma path_target_expansion_eq_flat {V C R S : Type*} [CommRing R] [CommRing S]
@@ -1714,7 +1852,13 @@ lemma path_target_expansion_eq_flat {V C R S : Type*} [CommRing R] [CommRing S]
   simp_rw [Finset.mul_sum]
 
   -- 5. Flatten the local color choices and stitch them into global states.
-  simp_rw [path_target_inner_flatten_and_stitch_sum G ι vars s]
+  --    We use explicit sum_congr to bring the PM hypothesis into scope.
+  refine (Finset.sum_congr rfl fun x _ =>
+    Finset.sum_congr rfl fun U _ =>
+      Finset.sum_congr rfl fun M_U hM_U =>
+        Finset.sum_congr rfl fun t _ =>
+          Finset.sum_congr rfl fun M_V _ =>
+            path_target_inner_flatten_and_stitch_sum G ι vars s x U M_U t M_V (mem_PM.mp hM_U)).trans ?_
 
   -- 6. Map the 7-deep nested sum perfectly onto the RawPathIndices flat domain.
   exact nested_sum_eq_raw_path_indices G ι vars s k (fun x U M_U t M_V y d => raw_path_eval G ι vars s ⟨U, M_U, t, M_V, x, y, d⟩)
