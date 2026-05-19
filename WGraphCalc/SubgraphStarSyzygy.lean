@@ -1653,6 +1653,31 @@ lemma extendedR_prod_flatten (G : VCGraph V C R) (ι : R →+* S) (vars : Syzygy
         ∏ v ∈ N \ U, vars.z (d_star v) * vars.lam v (x v) (y_star v) * ι (G.w s v (d_star v) (y_star v)) := by
   sorry
 
+/-- Reorders the nested summation components into a strictly left-to-right topological order. -/
+lemma path_target_sum_comm_helper (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S) (s : V)
+    (x : V → C) (U : Finset V) :
+    (((∑ M_U ∈ PM U, ∏ e ∈ M_U, extendedT G ι vars x e) *
+      (∏ v ∈ (Finset.univ.erase s) \ U, extendedR G ι vars s v x)) *
+      (∑ t ∈ U, ι (G.w s t (x s) (x t)) * ∑ M_V ∈ PM ((Finset.univ.erase s).erase t), ∏ e ∈ M_V, ι (evalEdge G x e))) =
+    (∑ M_U ∈ PM U, ∑ t ∈ U, ∑ M_V ∈ PM ((Finset.univ.erase s).erase t),
+      (((∏ e ∈ M_U, extendedT G ι vars x e) *
+        (∏ v ∈ (Finset.univ.erase s) \ U, extendedR G ι vars s v x)) *
+        ι (G.w s t (x s) (x t))) *
+      (∏ e ∈ M_V, ι (evalEdge G x e))) := by
+  sorry
+
+/-- Flattens the local choice functions out of the deepest core product and stitches them into global domain functions mapping to raw_path_eval. -/
+lemma path_target_inner_flatten_and_stitch_sum (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S) (s : V)
+    (x : V → C) (U : Finset V) (M_U : Finset (Sym2 V)) (t : V) (M_V : Finset (Sym2 V)) :
+    vars.z (x s) * ((((∏ e ∈ M_U, extendedT G ι vars x e) *
+        (∏ v ∈ (Finset.univ.erase s) \ U, extendedR G ι vars s v x)) *
+        ι (G.w s t (x s) (x t))) *
+      (∏ e ∈ M_V, ι (evalEdge G x e))) =
+    (∑ y ∈ (Finset.univ : Finset (V → C)).filter (fun y => (∀ u ∈ U, y u ≠ x u) ∧ (∀ v ∈ (Finset.univ.erase s) \ U, y v ≠ x v) ∧ y s = x s),
+      ∑ d ∈ (Finset.univ : Finset (V → C)).filter (fun d => d s = x s ∧ ∀ u ∈ U, d u = x s),
+        raw_path_eval G ι vars s ⟨U, M_U, t, M_V, x, y, d⟩) := by
+  sorry
+
 /-- Maps the expanded 7-deep nested sums directly to the RawPathIndices Finset. -/
 lemma nested_sum_eq_raw_path_indices (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S) (s : V) (k : ℕ)
     (F : (V → C) → Finset V → Finset (Sym2 V) → V → Finset (Sym2 V) → (V → C) → (V → C) → S) :
@@ -1667,12 +1692,32 @@ lemma nested_sum_eq_raw_path_indices (G : VCGraph V C R) (ι : R →+* S) (vars 
     ∑ data ∈ RawPathIndices s k, F data.x data.U data.M_U data.t data.M_V data.y data.d := by
   sorry
 
+
 /-- FLATTENING LEMMA: The nested path_target_expansion is exactly equal to a single flat sum over RawPathData. -/
 lemma path_target_expansion_eq_flat {V C R S : Type*} [CommRing R] [CommRing S]
     [DecidableEq V] [DecidableEq C] [Fintype V] [Fintype C] [LinearOrder V]
     (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S) (s : V) (k : ℕ) :
     path_target_expansion G ι vars s k = ∑ data ∈ RawPathIndices s k, raw_path_eval G ι vars s data := by
-  sorry
+
+  -- 1. Expose the base summations
+  dsimp only [path_target_expansion, W_T, W]
+
+  -- 2. Push the ring homomorphism ι deeply into the W(x) matching sums.
+  -- WARNING: Do NOT include `Finset.mul_sum` here!
+  simp_rw [map_sum, map_prod]
+
+  -- 3. Reorder the geometric matching sums to strict depth.
+  simp_rw [path_target_sum_comm_helper G ι vars s]
+
+  -- 4. NOW we pull vars.z(x s) deeply inside the U, M_U, t, and M_V sums.
+  -- simp_rw applies it recursively, bringing it to the core product!
+  simp_rw [Finset.mul_sum]
+
+  -- 5. Flatten the local color choices and stitch them into global states.
+  simp_rw [path_target_inner_flatten_and_stitch_sum G ι vars s]
+
+  -- 6. Map the 7-deep nested sum perfectly onto the RawPathIndices flat domain.
+  exact nested_sum_eq_raw_path_indices G ι vars s k (fun x U M_U t M_V y d => raw_path_eval G ι vars s ⟨U, M_U, t, M_V, x, y, d⟩)
 
 -- ====== Step 2: The Bijection Stubs
 
