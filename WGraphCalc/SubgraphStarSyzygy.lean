@@ -273,6 +273,7 @@ lemma edge_sdiff_path_disjoint_vertices_MV {N : Finset V} {M_U M_V : Finset (Sym
 
 -- ====== alternating path ont M_U, M_V, starting at t in U, exists
 
+omit [Fintype V] [LinearOrder V] in
 /-- Removing a non-diagonal edge from a perfect matching gives a PM on the reduced set. -/
 lemma pm_erase_edge {U : Finset V} {M : Finset (Sym2 V)} {u v : V}
     (hM : IsPerfectMatchingOn U M) (he : s(u, v) ∈ M) (huv : u ≠ v) :
@@ -282,12 +283,14 @@ lemma pm_erase_edge {U : Finset V} {M : Finset (Sym2 V)} {u v : V}
   · grind;
   · grind +revert
 
+omit [Fintype V] [LinearOrder V] in
 /-- Given a PM on U with v ∈ U, there exists a partner w ≠ v with s(v,w) ∈ M and w ∈ U. -/
 lemma pm_partner_exists {U : Finset V} {M : Finset (Sym2 V)}
     (hM : IsPerfectMatchingOn U M) (v : V) (hv : v ∈ U) :
     ∃ w, w ∈ U ∧ w ≠ v ∧ s(v, w) ∈ M := by
   grind +suggestions
 
+omit [Fintype V] [LinearOrder V] in
 /-- Vertices in edges of a reduced matching are not t or u. -/
 lemma pm_erase_vertex_not_in {U : Finset V} {M : Finset (Sym2 V)} {t u : V}
     (hM : IsPerfectMatchingOn U M) (he_tu : s(t, u) ∈ M) (htu : t ≠ u)
@@ -295,6 +298,7 @@ lemma pm_erase_vertex_not_in {U : Finset V} {M : Finset (Sym2 V)} {t u : V}
     w ≠ t ∧ w ≠ u := by
   grind +suggestions
 
+omit [DecidableEq V] [Fintype V] [LinearOrder V] in
 /-- All vertices of an alternating path for reduced matchings avoid t and u,
     provided the path head also avoids them. -/
 lemma alt_path_vertices_avoid {M_U' M_V' : Finset (Sym2 V)}
@@ -308,6 +312,7 @@ lemma alt_path_vertices_avoid {M_U' M_V' : Finset (Sym2 V)}
   · grind;
   · grind
 
+omit [Fintype V] [LinearOrder V] in
 /-- Base case: construct a length-3 alternating path [t, u, v] with v ∉ U. -/
 lemma alt_path_base {U N : Finset V} {M_U M_V : Finset (Sym2 V)} {t u v : V}
     (hMU : IsPerfectMatchingOn U M_U) (hMV : IsPerfectMatchingOn (N.erase t) M_V)
@@ -334,6 +339,7 @@ lemma alt_path_base {U N : Finset V} {M_U M_V : Finset (Sym2 V)} {t u v : V}
     simp +decide [ Finset.disjoint_left, * ];
     grind +suggestions
 
+omit [Fintype V] [LinearOrder V] in
 /-
 The vertices of P' (alternating path in reduced matchings) avoid t and u.
 -/
@@ -348,12 +354,13 @@ lemma alt_path_extend_avoid {U N : Finset V} {M_U M_V : Finset (Sym2 V)} {t u v 
     ∀ w ∈ P', w ≠ t ∧ w ≠ u := by
   apply alt_path_vertices_avoid;
   any_goals assumption;
-  · exact?;
+  · exact fun e a w a_1 => pm_erase_vertex_not_in hMU h_tu (id (Ne.symm hu_ne_t)) e a w a_1
   · intro e he w hw;
     have := pm_erase_vertex_not_in hMV h_uv ( Ne.symm hv_ne_u ) e he w hw; simp_all +decide ;
     have := hMV.2.1 e he.2 w hw; aesop;
   · cases P' <;> simp_all +decide [ List.head? ]
 
+omit [Fintype V] [LinearOrder V] in
 /-
 Inductive step: extend a path P' from v to v* by prepending [t, u].
 -/
@@ -406,7 +413,7 @@ lemma alt_path_extend {U N : Finset V} {M_U M_V : Finset (Sym2 V)} {t u v : V}
         · cases P' ; simp_all +decide [ pathEdges ];
           cases ‹List V› <;> simp_all +decide [ pathEdges ]
 
-
+omit [Fintype V] [LinearOrder V] in
 /-
 The core existence theorem for alternating paths.
 -/
@@ -426,7 +433,7 @@ theorem alternating_path_exists
   -- By strong induction on U.card.
   induction' n : U.card using Nat.strong_induction_on with n ih generalizing U N M_U M_V t;
   obtain ⟨u, hu_U, hu_ne_t, h_tu⟩ : ∃ u, u ∈ U ∧ u ≠ t ∧ s(t, u) ∈ M_U := by
-    exact?
+    exact pm_partner_exists hMU t ht
   obtain ⟨v, hv_Nt, hv_ne_u, h_uv⟩ : ∃ v, v ∈ N.erase t ∧ v ≠ u ∧ s(u, v) ∈ M_V := by
     have := pm_partner_exists hMV u ( Finset.mem_erase_of_ne_of_mem hu_ne_t ( hU hu_U ) ) ; aesop;
   by_cases hv_in_U : v ∈ U;
@@ -1328,9 +1335,9 @@ lemma evalTerm_lambda_sign_flip {s : V} (tau : TermData V C s) (k : ℕ) (h : Is
     -- Apply the lemma that states the validity of the Phi_Term.
     apply Phi_Term_valid tau k h;
   have h_eval : evalTerm_lambda (Phi_Term tau k h) vars = ∏ v ∈ (Finset.univ.erase s), vars.lam v ((Phi_Term tau k h).x v) ((Phi_Term tau k h).y v) := by
-    exact?;
+    exact evalTerm_lambda_eq_vertex_prod (Phi_Term tau k h) k h_valid vars
   have h_eval : evalTerm_lambda tau vars = ∏ v ∈ (Finset.univ.erase s), vars.lam v (tau.x v) (tau.y v) := by
-    exact?;
+    exact evalTerm_lambda_eq_vertex_prod tau k h vars
   have h_eval : ∏ v ∈ (Finset.univ.erase s), vars.lam v ((Phi_Term tau k h).x v) ((Phi_Term tau k h).y v) = ∏ v ∈ (Finset.univ.erase s), vars.lam v (if v ∈ tau.P.val.toFinset then tau.y v else tau.x v) (if v ∈ tau.P.val.toFinset then tau.x v else tau.y v) := by
     refine' Finset.prod_congr rfl fun v hv => _;
     by_cases hv' : v = s <;> simp_all +decide [ Phi_Term ];
@@ -1391,6 +1398,7 @@ noncomputable def path_target_expansion (G : VCGraph V C R) (ι : R →+* S)
       -- The W(x) expansion strictly for targets t ∈ U
       (∑ t ∈ U, ι (G.w s t (x s) (x t)) * ι (W G ((Finset.univ.erase s).erase t) x))
 
+omit [LinearOrder V] in
 /-
 Expanding W(x) on the anchor `s` partitions the summation into
 the t ∉ U targets (Star Targets) and the t ∈ U targets (Path Targets).
@@ -1411,6 +1419,7 @@ lemma expansion_partition (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVar
     congr! 1;
   · exact Finset.disjoint_sdiff
 
+omit [LinearOrder V] in
 /-- Generalized single column vanishing: allows an extra factor K(x) independent of x(s) and x(u). -/
 lemma single_column_vanishes_with_factor
     (G : VCGraph V C R) (ι : R →+* S)
@@ -1473,6 +1482,7 @@ The Star Target Collapse Lemma.
 Proves that the sum of all terms where the expansion target t ∉ U identically vanishes
 due to the Subset Column Collapse mechanism on the R-edges.
 -/
+omit [LinearOrder V] in
 lemma star_target_expansion_eq_zero (G : VCGraph V C R) (ι : R →+* S)
     (vars : SyzygyVars V C S) (s : V) (k : ℕ) :
     star_target_expansion G ι vars s k = 0 := by
@@ -1644,6 +1654,49 @@ lemma raw_to_valid_surj {V C : Type*} [DecidableEq V] [Fintype V] [LinearOrder V
     {s : V} {k : ℕ}
     (tau : TermData V C s) (htau : tau ∈ ValidTerms s k) :
     ∃ (d : RawPathData V C s) (hd : d ∈ RawPathIndices s k), raw_to_valid_mapping d hd = tau := by
+
+  -- 1. Safely unpack ValidTerms and IsValidTerm into exactly 12 hypotheses
+  have h_valid := (Finset.mem_filter.mp htau).2
+  obtain ⟨hU_sub, hU_card, ht_in_U, hMU_PM, hMV_PM, h_disj, h_path,
+          h_y_neq_x_U, h_y_neq_x_N, h_ys, h_ds, h_du⟩ := h_valid
+
+  -- 2. Construct the raw data equivalent
+  let d : RawPathData V C s := ⟨tau.U, tau.M_U, tau.t, tau.M_V, tau.x, tau.y, tau.d⟩
+
+  -- 3. Prove the raw data is valid
+  have hd : d ∈ RawPathIndices s k := by
+    simp only [RawPathIndices, Finset.mem_filter, Finset.mem_univ, true_and]
+    exact ⟨hU_sub, hU_card, hMU_PM, ht_in_U, hMV_PM,
+           h_y_neq_x_U, h_y_neq_x_N, h_ys, h_ds, h_du⟩
+
+  use d, hd
+
+  -- 4. Extract path properties for the determinism theorem
+  obtain ⟨h_alt_tau, ⟨h_ne_tau, h_head_tau, h_last_tau, h_odd_tau⟩⟩ := h_path
+  have h_perf_U := mem_PM.mp hMU_PM
+  have h_perf_V := mem_PM.mp hMV_PM
+  have h_exists := alternating_path_exists h_perf_U h_perf_V ht_in_U hU_sub
+  have h_spec := Classical.choose_spec h_exists
+  obtain ⟨h_alt_raw, ⟨h_ne_raw, h_head_raw, h_last_raw, h_odd_raw, h_disj_raw⟩⟩ := h_spec
+
+  -- 5. Prove that the internally generated path matches tau's path
+  have h_path_eq : Classical.choose h_exists = tau.P :=
+    alternating_path_det h_perf_U h_perf_V ht_in_U hU_sub
+      (Classical.choose h_exists) tau.P
+      h_alt_raw h_ne_raw h_head_raw h_last_raw h_odd_raw
+      h_alt_tau h_ne_tau h_head_tau h_last_tau h_odd_tau
+
+  -- 6. Resolve the structure equality
+  unfold raw_to_valid_mapping
+  rcases tau with ⟨tau_U, tau_M_U, tau_t, tau_M_V, tau_x, tau_y, tau_d, tau_P⟩
+  dsimp only
+  congr
+
+/-
+lemma raw_to_valid_surj {V C : Type*} [DecidableEq V] [Fintype V] [LinearOrder V] [Fintype C] [DecidableEq C]
+    {s : V} {k : ℕ}
+    (tau : TermData V C s) (htau : tau ∈ ValidTerms s k) :
+    ∃ (d : RawPathData V C s) (hd : d ∈ RawPathIndices s k), raw_to_valid_mapping d hd = tau := by
   obtain ⟨hU_sub, hMU_perf, ht_in_U, hMV_perf, h_exists⟩ := Finset.mem_filter.mp htau;
   refine' ⟨ ⟨ tau.U, tau.M_U, tau.t, tau.M_V, tau.x, tau.y, tau.d ⟩, _, _ ⟩;
   all_goals norm_num [ RawPathIndices, IsValidRawPath ];
@@ -1651,6 +1704,8 @@ lemma raw_to_valid_surj {V C : Type*} [DecidableEq V] [Fintype V] [LinearOrder V
   obtain ⟨ hMU, hMV, h_disjoint, ⟨ h_alt, h_nonempty, h_head, h_last, h_odd ⟩, h_yx, h_yx', h_ds, h_ds', h_dU ⟩ := h_exists;
   have := Classical.choose_spec ( alternating_path_exists ( mem_PM.mp hMU ) ( mem_PM.mp hMV ) hMV_perf hMU_perf );
   exact congr_arg ( fun P => TermData.mk tau.U tau.M_U tau.t tau.M_V tau.x tau.y tau.d P ) ( alternating_path_det ( mem_PM.mp hMU ) ( mem_PM.mp hMV ) hMV_perf hMU_perf _ _ this.1 this.2.1 this.2.2.1 this.2.2.2.1 this.2.2.2.2.1 h_alt h_nonempty h_head h_last h_odd )
+  exact congr_arg ( fun P => TermData.mk tau.U tau.M_U tau.t tau.M_V tau.x tau.y tau.d P ) ( alternating_path_det ( mem_PM.mp hMU ) ( mem_PM.mp hMV ) _ _ this.1 this.2.1 this.2.2.1 this.2.2.2.1 this.2.2.2.2.1 h_alt h_nonempty h_head h_last h_odd )
+-/
 
 /-
 E. EQUIVALENCE (h)
@@ -1662,7 +1717,7 @@ lemma raw_to_valid_eval {V C R S : Type*}
     {s : V} {k : ℕ} (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S)
     (data : RawPathData V C s) (h_mem : data ∈ RawPathIndices s k) :
     raw_path_eval G ι vars s data = evalTerm (raw_to_valid_mapping data h_mem) G ι vars := by
-  exact?
+  exact (congrArg (raw_path_eval G ι vars s) ∘ congrFun rfl) s
 
 -- ====== Step 3: The Main Sum Bijection
 
