@@ -537,34 +537,81 @@ lemma alternating_path_unique {U V_set : Finset V} {M_U M_V : Finset (Sym2 V)}
     rcases h_alt1 with ( _ | ⟨ u, v, P1, he, hrest ⟩ ) ; rcases h_alt2 with ( _ | ⟨ u', v', P2, he', hrest' ⟩ ) ; simp_all +decide;
     grind
 
-
-/-- Two alternating paths starting at the same vertex must be prefixes of one another. -/
-lemma alternating_path_isPrefixOf {U N : Finset V} {M_U M_V : Finset (Sym2 V)}
+omit [DecidableEq V] [Fintype V] [LinearOrder V]
+     [DecidableEq C] [Fintype C] [CommRing R] [CommRing S] in
+/-- Two alternating paths with the same matchings, same start, endpoints not in U,
+    and odd length must be identical. Generalized version that works with induction
+    because the matching domain V_set is independent of the starting vertex. -/
+lemma alternating_path_agree_gen
+    {M_U M_V : Finset (Sym2 V)} {U V_set : Finset V}
     (h_perf_U : IsPerfectMatchingOn U M_U)
-    (h_perf_V : IsPerfectMatchingOn (N.erase t) M_V)
-    {P1 P2 : List V} {t : V}
+    (h_perf_V : IsPerfectMatchingOn V_set M_V)
+    (P1 P2 : List V)
     (h_alt1 : AlternatingPath M_U M_V P1)
     (h_alt2 : AlternatingPath M_U M_V P2)
-    (h_start1 : P1.head? = some t)
-    (h_start2 : P2.head? = some t) :
-    P1 <+: P2 ∨ P2 <+: P1 := by
-  sorry
+    (h_nodup1 : P1.Nodup)
+    (h_nodup2 : P2.Nodup)
+    (h_ne1 : P1 ≠ [])
+    (h_ne2 : P2 ≠ [])
+    (h_head : P1.head h_ne1 = P2.head h_ne2)
+    (h_last1 : P1.getLast h_ne1 ∉ U)
+    (h_last2 : P2.getLast h_ne2 ∉ U)
+    (h_odd1 : Odd P1.length)
+    (h_odd2 : Odd P2.length) :
+    P1 = P2 := by
+  induction' hn : P1.length using Nat.strong_induction_on with n ih generalizing P1 P2 M_U M_V U V_set
+  rcases P1 with _ | ⟨a, _ | ⟨b, _ | ⟨c, rest1⟩⟩⟩
+  · exact absurd rfl h_ne1
+  · rcases P2 with _ | ⟨d, _ | ⟨e, rest2⟩⟩
+    · exact absurd rfl h_ne2
+    · simp at h_head; subst h_head; rfl
+    · simp at h_head; subst h_head
+      exact absurd (h_perf_U.2.1 _ (alternatingPath_first_edge h_alt2) a (Sym2.mem_mk_left a e)) h_last1
+  · exact absurd h_odd1 (by simp [Nat.odd_iff])
+  · rcases P2 with _ | ⟨d, _ | ⟨e, _ | ⟨f, rest2⟩⟩⟩
+    · exact absurd rfl h_ne2
+    · simp at h_head; subst h_head
+      exact absurd (h_perf_U.2.1 _ (alternatingPath_first_edge h_alt1) a (Sym2.mem_mk_left a b)) h_last2
+    · exact absurd h_odd2 (by simp [Nat.odd_iff])
+    · simp at h_head; subst h_head
+      have hbe := alternating_path_unique_first_step h_perf_U h_alt1 h_alt2 h_nodup1 h_nodup2
+      subst hbe
+      have h_bc : s(b, c) ∈ M_V := by
+        cases h_alt1 with | step _ _ _ _ _ _ hrest => cases hrest with | step _ _ _ _ _ he _ => exact he
+      have h_bf : s(b, f) ∈ M_V := by
+        cases h_alt2 with | step _ _ _ _ _ _ hrest => cases hrest with | step _ _ _ _ _ he _ => exact he
+      have hb_V : b ∈ V_set := h_perf_V.2.1 _ h_bc b (Sym2.mem_mk_left b c)
+      have h_eq_edge := IsPerfectMatchingOn_unique_edge h_perf_V hb_V h_bc (Sym2.mem_mk_left b c) h_bf (Sym2.mem_mk_left b f)
+      have hcf : c = f := by
+        rcases Sym2.eq_iff.mp h_eq_edge with ⟨_, hcf⟩ | ⟨_, hcb⟩
+        · exact hcf
+        · exfalso
+          exact (List.nodup_cons.mp (List.nodup_cons.mp h_nodup1).2).1 (by rw [hcb]; exact .head _)
+      subst hcf
+      have sub_alt1 : AlternatingPath M_U M_V (c :: rest1) := by
+        cases h_alt1 with | step _ _ _ _ _ _ hr => cases hr with | step _ _ _ _ _ _ hr => exact hr
+      have sub_alt2 : AlternatingPath M_U M_V (c :: rest2) := by
+        cases h_alt2 with | step _ _ _ _ _ _ hr => cases hr with | step _ _ _ _ _ _ hr => exact hr
+      have sub_nd1 := (List.nodup_cons.mp (List.nodup_cons.mp h_nodup1).2).2
+      have sub_nd2 := (List.nodup_cons.mp (List.nodup_cons.mp h_nodup2).2).2
+      have sub_len : (c :: rest1).length < n := by simp only [List.length_cons] at hn ⊢; omega
+      have h_last1' : (c :: rest1).getLast (List.cons_ne_nil _ _) ∉ U := by
+        have : (a :: b :: c :: rest1).getLast h_ne1 = (c :: rest1).getLast (List.cons_ne_nil _ _) := by
+          simp [List.getLast_cons]
+        rwa [← this]
+      have h_last2' : (c :: rest2).getLast (List.cons_ne_nil _ _) ∉ U := by
+        have : (a :: b :: c :: rest2).getLast h_ne2 = (c :: rest2).getLast (List.cons_ne_nil _ _) := by
+          simp [List.getLast_cons]
+        rwa [← this]
+      have sub_odd1 : Odd (c :: rest1).length := by
+        simp only [List.length_cons, Nat.odd_iff] at h_odd1 ⊢; omega
+      have sub_odd2 : Odd (c :: rest2).length := by
+        simp only [List.length_cons, Nat.odd_iff] at h_odd2 ⊢; omega
+      have sub_eq := ih _ sub_len h_perf_U h_perf_V _ _ sub_alt1 sub_alt2 sub_nd1 sub_nd2
+        (List.cons_ne_nil _ _) (List.cons_ne_nil _ _) rfl h_last1' h_last2' sub_odd1 sub_odd2 rfl
+      simp [sub_eq]
 
-/-- An odd-length alternating path ending outside U cannot be strictly extended. -/
-lemma alternating_path_maximal {U N : Finset V} {M_U M_V : Finset (Sym2 V)}
-    (h_perf_U : IsPerfectMatchingOn U M_U)
-    {P : List V} {v : V}
-    (h_alt : AlternatingPath M_U M_V P)
-    (h_odd : Odd P.length)
-    (h_last : P.getLast? = some v)
-    (h_outside : v ∈ N \ U)
-    {P_ext : List V}
-    (h_prefix : P <+: P_ext)
-    (h_alt_ext : AlternatingPath M_U M_V P_ext) :
-    P = P_ext := by
-  sorry
-
-omit [DecidableEq C] [Fintype C] [CommRing R] [CommRing S] in
+omit [Fintype V] [LinearOrder V] [DecidableEq C] [Fintype C] [CommRing R] [CommRing S] in
 /-- Two alternating paths from the same start vertex with the same matchings
     satisfying the alternating_path_exists output conditions must be identical. -/
 lemma alternating_path_det
@@ -584,35 +631,12 @@ lemma alternating_path_det
     (h_last2 : P2.val.getLast h_ne2 ∈ N \ U)
     (h_odd2 : Odd P2.val.length) :
     P1 = P2 := by
-  -- 1. Equality of Subtypes reduces to equality of their values ONLY
-  -- (We use Subtype.ext instead of `ext` so Lean doesn't break the lists into indices)
   apply Subtype.ext
+  exact alternating_path_agree_gen h_perf_U h_perf_V P1.val P2.val h_alt1 h_alt2 P1.property P2.property
+    h_ne1 h_ne2 (by rw [h_head1, h_head2])
+    (fun h => (Finset.mem_sdiff.mp h_last1).2 h) (fun h => (Finset.mem_sdiff.mp h_last2).2 h)
+    h_odd1 h_odd2
 
-  -- 2. Convert dependent head/last to Option-based head?/getLast? for the stubs
-  have h_start1 : P1.val.head? = some t := by
-    cases hP1 : P1.val
-    · contradiction
-    · simp_all
-  have h_start2 : P2.val.head? = some t := by
-    cases hP2 : P2.val
-    · contradiction
-    · simp_all
-
-  have h_last1_opt : P1.val.getLast? = some (P1.val.getLast h_ne1) := by
-    exact List.getLast?_eq_some_getLast h_ne1
-  have h_last2_opt : P2.val.getLast? = some (P2.val.getLast h_ne2) := by
-    exact List.getLast?_eq_some_getLast h_ne2
-
-  -- 3. Obtain the prefix relationship
-  have h_prefix_or := alternating_path_isPrefixOf h_perf_U h_perf_V h_alt1 h_alt2 h_start1 h_start2
-
-  -- 4. Branch on which path is the prefix
-  rcases h_prefix_or with h_pref | h_pref
-  · -- Case 1: P1 is a prefix of P2
-    exact alternating_path_maximal h_perf_U h_alt1 h_odd1 h_last1_opt h_last1 h_pref h_alt2
-  · -- Case 2: P2 is a prefix of P1
-    have h_eq := alternating_path_maximal h_perf_U h_alt2 h_odd2 h_last2_opt h_last2 h_pref h_alt1
-    exact h_eq.symm
 
 /-- Set theory helper: (P \ A) = B ∩ P when P ⊆ A ∪ B and they are disjoint on P. -/
 lemma sdiff_eq_inter_of_subset_union {α : Type*} [DecidableEq α] {A B P : Finset α}
@@ -1755,20 +1779,6 @@ lemma raw_to_valid_surj {V C : Type*} [DecidableEq V] [Fintype V] [LinearOrder V
   dsimp only
   congr
 
-/-
-lemma raw_to_valid_surj {V C : Type*} [DecidableEq V] [Fintype V] [LinearOrder V] [Fintype C] [DecidableEq C]
-    {s : V} {k : ℕ}
-    (tau : TermData V C s) (htau : tau ∈ ValidTerms s k) :
-    ∃ (d : RawPathData V C s) (hd : d ∈ RawPathIndices s k), raw_to_valid_mapping d hd = tau := by
-  obtain ⟨hU_sub, hMU_perf, ht_in_U, hMV_perf, h_exists⟩ := Finset.mem_filter.mp htau;
-  refine' ⟨ ⟨ tau.U, tau.M_U, tau.t, tau.M_V, tau.x, tau.y, tau.d ⟩, _, _ ⟩;
-  all_goals norm_num [ RawPathIndices, IsValidRawPath ];
-  exact ⟨ hMU_perf, ht_in_U, mem_PM.mp h_exists.1, hMV_perf, mem_PM.mp h_exists.2.1, h_exists.2.2.2.2.1, fun v hv₁ hv₂ => h_exists.2.2.2.2.2.1 v ( by simpa [ hv₁ ] using hv₂ ), h_exists.2.2.2.2.2.2 ⟩;
-  obtain ⟨ hMU, hMV, h_disjoint, ⟨ h_alt, h_nonempty, h_head, h_last, h_odd ⟩, h_yx, h_yx', h_ds, h_ds', h_dU ⟩ := h_exists;
-  have := Classical.choose_spec ( alternating_path_exists ( mem_PM.mp hMU ) ( mem_PM.mp hMV ) hMV_perf hMU_perf );
-  exact congr_arg ( fun P => TermData.mk tau.U tau.M_U tau.t tau.M_V tau.x tau.y tau.d P ) ( alternating_path_det ( mem_PM.mp hMU ) ( mem_PM.mp hMV ) hMV_perf hMU_perf _ _ this.1 this.2.1 this.2.2.1 this.2.2.2.1 this.2.2.2.2.1 h_alt h_nonempty h_head h_last h_odd )
-  exact congr_arg ( fun P => TermData.mk tau.U tau.M_U tau.t tau.M_V tau.x tau.y tau.d P ) ( alternating_path_det ( mem_PM.mp hMU ) ( mem_PM.mp hMV ) _ _ this.1 this.2.1 this.2.2.1 this.2.2.2.1 this.2.2.2.2.1 h_alt h_nonempty h_head h_last h_odd )
--/
 
 /-
 E. EQUIVALENCE (h)
