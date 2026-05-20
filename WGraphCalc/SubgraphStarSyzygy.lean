@@ -1,3 +1,4 @@
+
 import WGraphCalc.Basic
 import WGraphCalc.PerfectMatching
 import WGraphCalc.StarSyzygy
@@ -1632,16 +1633,168 @@ noncomputable def raw_path_eval {V C R S : Type*} [CommRing R] [CommRing S]
    (∏ v ∈ N \ data.U, ι (G.w s v (data.d v) (data.y v))) *
    (∏ e ∈ data.M_V, ι (evalEdge G data.x e)))
 
+-- ============================================================================
+-- The T-Edge Bijections and Topological Mappings
+-- ============================================================================
+
+/-- Safely extracts the unique matching edge for a given vertex. -/
+noncomputable def get_pm_edge {U : Finset V} {M_U : Finset (Sym2 V)}
+    (hPM : IsPerfectMatchingOn U M_U) (v : V) (hv : v ∈ U) : {e // e ∈ M_U} :=
+  ⟨(hPM.1 v hv).choose, (hPM.1 v hv).choose_spec.1.1⟩
+
+/-- FORWARD MAP: Converts oriented edge-pair choices into a global vertex coloring y_U. -/
+noncomputable def edge_choices_to_y (x : V → C) {U : Finset V} {M_U : Finset (Sym2 V)}
+    (hPM : IsPerfectMatchingOn U M_U) (F : (e : Sym2 V) → e ∈ M_U → C × C) : V → C :=
+  fun v =>
+    if hv : v ∈ U then
+      let e := get_pm_edge hPM v hv
+      -- Use Quot.out to deterministically grab the underlying ordered tuple (u,v)
+      let rep := Quot.out e.val
+      if v = rep.1 then (F e.val e.property).1 else (F e.val e.property).2
+    else
+      x v
+
+/-- BACKWARD MAP: Converts a global vertex coloring back into oriented edge-pair choices. -/
+noncomputable def y_to_edge_choices (y : V → C) {M_U : Finset (Sym2 V)} :
+    (e : Sym2 V) → e ∈ M_U → C × C :=
+  fun e _he =>
+    let rep := Quot.out e
+    (y rep.1, y rep.2)
+
+/-
+Proves the Forward Map guarantees y_U falls into the filtered target domain.
+-/
+lemma edge_choices_to_y_valid (x : V → C) {U : Finset V} {M_U : Finset (Sym2 V)}
+    (hPM : IsPerfectMatchingOn U M_U) (F : (e : Sym2 V) → e ∈ M_U → C × C)
+    (hF : ∀ (e : Sym2 V) (he : e ∈ M_U),
+      let rep := Quot.out e;
+      (F e he).1 ≠ x rep.1 ∧ (F e he).2 ≠ x rep.2) :
+    (∀ u ∈ U, edge_choices_to_y x hPM F u ≠ x u) ∧
+    (∀ v ∉ U, edge_choices_to_y x hPM F v = x v) := by
+  refine' ⟨ fun u hu => _, fun v hv => _ ⟩;
+  · -- Let $e$ be the unique edge in $M_U$ containing $u$.
+    obtain ⟨e, he⟩ : ∃ e ∈ M_U, u ∈ e := by
+      exact hPM.1 u hu |> ExistsUnique.exists;
+    have h_unique : get_pm_edge hPM u hu = ⟨e, he.1⟩ := by
+      have := hPM.1 u hu;
+      exact Subtype.ext ( this.unique ( hPM.1 u hu |> Exists.choose_spec |> And.left ) ⟨ he.1, he.2 ⟩ );
+    have h_rep : u = (Quot.out e).1 ∨ u = (Quot.out e).2 := by
+      have h_rep : e = Sym2.mk (Quot.out e) := by
+        exact Eq.symm ( Quot.out_eq e );
+      grind;
+    unfold edge_choices_to_y; simp +decide [ h_unique, h_rep ] ;
+    grind;
+  · unfold edge_choices_to_y; aesop;
+
+/-
+Proves the Backward Map respects the bounds required by the edge choices.
+-/
+lemma y_to_edge_choices_valid (x : V → C) {U : Finset V} {M_U : Finset (Sym2 V)}
+    (hPM : IsPerfectMatchingOn U M_U) (y : V → C)
+    (hy : (∀ u ∈ U, y u ≠ x u) ∧ ∀ v ∉ U, y v = x v) :
+    ∀ (e : Sym2 V) (he : e ∈ M_U),
+      let rep := Quot.out e;
+      (y_to_edge_choices y e he).1 ≠ x rep.1 ∧ (y_to_edge_choices y e he).2 ≠ x rep.2 := by
+  intros e he
+  set rep := Quot.out e with hrep;
+  have h_rep1 : rep.1 ∈ e := by
+    have := Quot.out_eq e;
+    grind +locals
+  have h_rep2 : rep.2 ∈ e := by
+    have h_rep2 : e = Sym2.mk (rep.1, rep.2) := by
+      exact Eq.symm ( Quot.out_eq e );
+    exact h_rep2.symm ▸ Sym2.mem_iff.mpr ( Or.inr rfl );
+  exact ⟨ hy.1 _ ( hPM.2.1 _ he _ h_rep1 ), hy.1 _ ( hPM.2.1 _ he _ h_rep2 ) ⟩
+
+/-
+Proves evaluating the algebraic term on the F(e) edges exactly matches evaluating it via the vertex mapping.
+-/
+lemma edge_eval_eq_vertex_eval (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S)
+    (x : V → C) {U : Finset V} {M_U : Finset (Sym2 V)}
+    (hPM : IsPerfectMatchingOn U M_U) (F : (e : Sym2 V) → e ∈ M_U → C × C) :
+    (∏ e ∈ M_U.attach,
+      let rep := Quot.out e.val;
+      vars.lam rep.1 (x rep.1) (F e.val e.property).1 * vars.lam rep.2 (x rep.2) (F e.val e.property).2 * ι (G.w rep.1 rep.2 (F e.val e.property).1 (F e.val e.property).2)) =
+    (∏ e ∈ M_U, Sym2.lift ⟨fun u v =>
+        vars.lam u (x u) (edge_choices_to_y x hPM F u) * vars.lam v (x v) (edge_choices_to_y x hPM F v) * ι (G.w u v (edge_choices_to_y x hPM F u) (edge_choices_to_y x hPM F v)),
+      by intro u v; simp only []; rw [G.symm]; ring⟩ e) := by
+  apply Finset.prod_bij (fun e _ => e.val) _ _ _ _ <;> simp +decide [ Finset.mem_attach, edge_choices_to_y ];
+  intro e he
+  have h_rep : (Quot.out e).1 ∈ U ∧ (Quot.out e).2 ∈ U := by
+    have := hPM.2.1 e he;
+    grind +suggestions;
+  have h_rep : get_pm_edge hPM (Quot.out e).1 h_rep.1 = ⟨e, he⟩ ∧ get_pm_edge hPM (Quot.out e).2 h_rep.2 = ⟨e, he⟩ := by
+    have := hPM.1 ( Quot.out e |>.1 ) h_rep.1; have := hPM.1 ( Quot.out e |>.2 ) h_rep.2; simp_all +decide [ get_pm_edge ] ;
+    grind +suggestions;
+  rcases e with ⟨ u, v ⟩ ; simp +decide [ h_rep ] ;
+  grind +suggestions
+
+/-
+Proves the Left Inverse: Converting an edge choice into a coloring and back yields the exact same edge choice.
+-/
+lemma edge_choices_left_inv (x : V → C) {U : Finset V} {M_U : Finset (Sym2 V)}
+    (hPM : IsPerfectMatchingOn U M_U) (F : (e : Sym2 V) → e ∈ M_U → C × C) :
+    (fun e he => y_to_edge_choices (edge_choices_to_y x hPM F) e he) = F := by
+  funext e he;
+  -- By definition of `edge_choices_to_y`, we know that `edge_choices_to_y x hPM F` assigns colors based on the edge choices.
+  have h_edge_choices : ∀ v ∈ e, edge_choices_to_y x hPM F v = if v = (Quot.out e).1 then (F e he).1 else (F e he).2 := by
+    intro v hv
+    have h_v_in_U : v ∈ U := by
+      exact hPM.2.1 e he v hv;
+    have h_get_pm_edge : get_pm_edge hPM v h_v_in_U = ⟨e, he⟩ := by
+      have := hPM.1 v h_v_in_U;
+      exact Subtype.ext ( this.unique ⟨ this.choose_spec.1.1, this.choose_spec.1.2 ⟩ ⟨ he, hv ⟩ );
+    unfold edge_choices_to_y; aesop;
+  unfold y_to_edge_choices;
+  grind +suggestions
+
+/-
+Proves the Right Inverse: Converting a valid coloring into edge choices and back yields the exact same coloring.
+-/
+lemma edge_choices_right_inv (x : V → C) {U : Finset V} {M_U : Finset (Sym2 V)}
+    (hPM : IsPerfectMatchingOn U M_U) (y : V → C)
+    (hy : (∀ u ∈ U, y u ≠ x u) ∧ ∀ v ∉ U, y v = x v) :
+    edge_choices_to_y x hPM (y_to_edge_choices y) = y := by
+  funext v;
+  unfold edge_choices_to_y y_to_edge_choices;
+  split_ifs with hv;
+  · have := Quot.out_eq ( get_pm_edge hPM v hv ).val;
+    grind +locals;
+  · rw [ hy.2 v hv ]
+
 lemma extendedT_prod_eq_filtered_sum (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S)
     (x : V → C) (U : Finset V) (M_U : Finset (Sym2 V)) (hPM : IsPerfectMatchingOn U M_U) :
     (∏ e ∈ M_U, extendedT G ι vars x e) =
     ∑ y_U ∈ (Finset.univ : Finset (V → C)).filter (fun y => (∀ u ∈ U, y u ≠ x u) ∧ ∀ v ∉ U, y v = x v),
       ∏ e ∈ M_U, Sym2.lift ⟨fun u v =>
         vars.lam u (x u) (y_U u) * vars.lam v (x v) (y_U v) * ι (G.w u v (y_U u) (y_U v)),
-        by intro u v; simp; rw [G.symm]; ring⟩ e := by
-  -- To prove this, you will use `pm_edge_prod_eq_vertex_prod` to convert the RHS
-  -- edge product into a vertex product, which perfectly mirrors the expansion of extendedT.
-  sorry
+        by intro u v; simp only []; rw [G.symm]; ring⟩ e := by
+  have h_extend : ∏ e ∈ M_U, extendedT G ι vars x e = ∑ f ∈ Finset.pi M_U (fun e => Finset.univ.filter (fun p : C × C => p.1 ≠ x (Quot.out e).1 ∧ p.2 ≠ x (Quot.out e).2)), ∏ e ∈ M_U.attach, (let rep := Quot.out e.val; vars.lam rep.1 (x rep.1) (f e e.property).1 * vars.lam rep.2 (x rep.2) (f e e.property).2 * ι (G.w rep.1 rep.2 (f e e.property).1 (f e e.property).2)) := by
+    rw [ Finset.prod_congr rfl ];
+    rotate_right;
+    use fun e => ∑ p ∈ Finset.univ.filter (fun p : C × C => p.1 ≠ x (Quot.out e).1 ∧ p.2 ≠ x (Quot.out e).2), vars.lam (Quot.out e).1 (x (Quot.out e).1) p.1 * vars.lam (Quot.out e).2 (x (Quot.out e).2) p.2 * ι (G.w (Quot.out e).1 (Quot.out e).2 p.1 p.2);
+    · rw [ Finset.prod_sum ];
+    · intro e he
+      simp [extendedT, Sym2.lift];
+      rw [ ← Quot.out_eq e ];
+      simp +decide [ Finset.sum_filter, Finset.sum_product ];
+      simp +decide [ Finset.sum_ite, Function.uncurry ];
+      rw [ ← Finset.sum_product' ];
+      rcongr ⟨ a, b ⟩ ; aesop;
+  rw [ h_extend, ← Finset.sum_subset ( show Finset.image ( fun f : ( e : Sym2 V ) → e ∈ M_U → C × C => edge_choices_to_y x hPM f ) ( Finset.pi M_U fun e => Finset.univ.filter ( fun p : C × C => p.1 ≠ x ( Quot.out e ).1 ∧ p.2 ≠ x ( Quot.out e ).2 ) ) ⊆ ( Finset.univ.filter fun y_U : V → C => ( ∀ u ∈ U, y_U u ≠ x u ) ∧ ∀ v ∉ U, y_U v = x v ) from ?_ ) ];
+  · rw [ Finset.sum_image ];
+    · refine' Finset.sum_congr rfl fun f hf => _;
+      convert edge_eval_eq_vertex_eval G ι vars x hPM f using 1;
+    · intro f hf g hg hfg;
+      exact funext fun e => funext fun he => by have := edge_choices_left_inv x hPM f; have := edge_choices_left_inv x hPM g; aesop;
+  · intro y hy hxy;
+    contrapose! hxy;
+    simp +zetaDelta at *;
+    exact ⟨ y_to_edge_choices y, y_to_edge_choices_valid x hPM y hy, edge_choices_right_inv x hPM y hy ⟩;
+  · simp +decide [ Finset.subset_iff ];
+    exact fun f hf => edge_choices_to_y_valid x hPM f fun e he => hf e he
+
+-- ========= extendedR flatenning
 
 lemma extendedR_prod_eq_filtered_sum (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S)
     (s : V) (x : V → C) (U : Finset V) :
@@ -1649,7 +1802,30 @@ lemma extendedR_prod_eq_filtered_sum (G : VCGraph V C R) (ι : R →+* S) (vars 
     ∑ y_N ∈ (Finset.univ : Finset (V → C)).filter (fun y => (∀ v ∈ (Finset.univ.erase s) \ U, y v ≠ x v) ∧ ∀ v ∉ (Finset.univ.erase s) \ U, y v = x v),
       ∑ d ∈ (Finset.univ : Finset (V → C)).filter (fun d => d s = x s ∧ ∀ u ∈ U, d u = x s),
         ∏ v ∈ (Finset.univ.erase s) \ U, vars.z (d v) * vars.lam v (x v) (y_N v) * ι (G.w s v (d v) (y_N v)) := by
-  sorry
+  rw [ Finset.prod_congr rfl ];
+  rotate_right;
+  use fun v => ∑ y ∈ Finset.univ.filter ( · ≠ x v ), ∑ d : C, vars.z d * vars.lam v ( x v ) y * ι ( G.w s v d y );
+  · rw [ Finset.prod_sum ];
+    refine' Finset.sum_bij _ _ _ _ _;
+    use fun a ha v => if hv : v ∈ Finset.univ.erase s \ U then a v hv else x v;
+    · grind +revert;
+    · simp +contextual [ funext_iff ];
+      grind;
+    · intro b hb;
+      refine' ⟨ fun v hv => b v, _, _ ⟩ <;> simp_all +decide [ funext_iff ];
+    · intro a ha;
+      rw [ Finset.prod_sum ];
+      refine' Finset.sum_bij _ _ _ _ _;
+      use fun a ha v => if hv : v ∈ Finset.univ.erase s \ U then a ⟨ v, hv ⟩ ( Finset.mem_attach _ _ ) else x s;
+      · grind;
+      · intro a₁ ha₁ a₂ ha₂ h; ext ⟨ v, hv ⟩ ; replace h := congr_fun h v; aesop;
+      · intro b hb;
+        refine' ⟨ fun v _ => b v, _, _ ⟩ <;> simp_all +decide [ funext_iff ];
+        grind;
+      · intro a_1 ha_1;
+        refine' Finset.prod_bij ( fun v hv => v.val ) _ _ _ _ <;> simp +decide;
+  · intro v hv; unfold extendedR; simp +decide [ mul_assoc, mul_comm, mul_left_comm, Finset.mul_sum _ _ _ ] ;
+    exact Finset.sum_comm.trans ( Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring )
 
 /-
 Reorders the nested summation components into a strictly left-to-right topological order.
@@ -1719,19 +1895,61 @@ lemma sum_filter_eq_prod_sum_vertex (s : V) (x : V → C) (f : V → C → S) :
 lemma split_y_sum_over_partition (s : V) (x : V → C) (U : Finset V)
     (F : (V → C) → S) (H : (V → C) → S)
     (hF : ∀ y1 y2, (∀ u ∈ U, y1 u = y2 u) → F y1 = F y2)
-    (hH : ∀ y1 y2, (∀ v ∈ (Finset.univ.erase s) \ U, y1 v = y2 v) → H y1 = H y2) :
+    (hH : ∀ y1 y2, (∀ v ∈ (Finset.univ.erase s) \ U, y1 v = y2 v) → H y1 = H y2)
+    (hs : s ∉ U) :
     (∑ y ∈ (Finset.univ : Finset (V → C)).filter (fun y => (∀ u ∈ U, y u ≠ x u) ∧ (∀ v ∈ (Finset.univ.erase s) \ U, y v ≠ x v) ∧ y s = x s), F y * H y) =
     (∑ y_U ∈ (Finset.univ : Finset (V → C)).filter (fun y => (∀ u ∈ U, y u ≠ x u) ∧ ∀ v ∉ U, y v = x v), F y_U) *
     (∑ y_N ∈ (Finset.univ : Finset (V → C)).filter (fun y => (∀ v ∈ (Finset.univ.erase s) \ U, y v ≠ x v) ∧ ∀ v ∉ (Finset.univ.erase s) \ U, y v = x v), H y_N) := by
-  sorry
+  symm
+  rw [Finset.sum_mul_sum, ← Finset.sum_product']
+  apply Finset.sum_nbij (fun p => fun v => if v ∈ U then p.1 v else p.2 v)
+  · intro p hp
+    simp only [Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and] at hp
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    obtain ⟨⟨hU_neq, hU_eq⟩, ⟨hN_neq, hN_eq⟩⟩ := hp
+    refine ⟨fun u hu => ?_, fun v hv => ?_, ?_⟩
+    · simp [hu]; exact hU_neq u hu
+    · simp [(Finset.mem_sdiff.mp hv).2]; exact hN_neq v hv
+    · simp [hs]; exact hN_eq s (by simp [Finset.mem_sdiff, Finset.mem_erase])
+  · intro ⟨a₁, b₁⟩ ha₁ ⟨a₂, b₂⟩ ha₂ h_eq
+    simp only [Finset.mem_coe, Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and] at ha₁ ha₂
+    have h_ptwise : ∀ v, (if v ∈ U then a₁ v else b₁ v) = (if v ∈ U then a₂ v else b₂ v) :=
+      fun v => congr_fun h_eq v
+    ext v
+    · by_cases hv : v ∈ U
+      · specialize h_ptwise v; simp [hv] at h_ptwise; exact h_ptwise
+      · exact (ha₁.1.2 v hv).trans (ha₂.1.2 v hv).symm
+    · by_cases hv : v ∈ (Finset.univ.erase s) \ U
+      · specialize h_ptwise v; simp [(Finset.mem_sdiff.mp hv).2] at h_ptwise; exact h_ptwise
+      · exact (ha₁.2.2 v hv).trans (ha₂.2.2 v hv).symm
+  · intro y hy
+    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hy
+    obtain ⟨hU_neq, hN_neq, hs_eq⟩ := hy
+    simp only [Set.mem_image, Finset.mem_coe, Finset.mem_product, Finset.mem_filter,
+               Finset.mem_univ, true_and, Prod.exists]
+    refine ⟨fun v => if v ∈ U then y v else x v,
+            fun v => if v ∈ (Finset.univ.erase s) \ U then y v else x v, ?_, ?_⟩
+    · constructor
+      · exact ⟨fun u hu => by simp [hu]; exact hU_neq u hu, fun v hv => by simp [hv]⟩
+      · exact ⟨fun v hv => by simp [hv]; exact hN_neq v hv, fun v hv => by simp [hv]⟩
+    · ext v
+      by_cases hv : v ∈ U
+      · simp [hv]
+      · simp [hv]
+        intro h; subst h; exact hs_eq.symm
+  · intro ⟨y_U, y_N⟩ hp
+    congr 1
+    · apply hF; intro u hu; simp [hu]
+    · apply hH; intro v hv
+      simp [(Finset.mem_sdiff.mp hv).2]
 
 lemma y_d_sum_eq_prods (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S)
     (s : V) (x : V → C) (U : Finset V) (M_U : Finset (Sym2 V))
-    (hPM : IsPerfectMatchingOn U M_U) :
+    (hPM : IsPerfectMatchingOn U M_U) (hs : s ∉ U) :
     (∑ y ∈ (Finset.univ : Finset (V → C)).filter
         (fun y => (∀ u ∈ U, y u ≠ x u) ∧ (∀ v ∈ (Finset.univ.erase s) \ U, y v ≠ x v) ∧ y s = x s),
       ∑ d ∈ (Finset.univ : Finset (V → C)).filter (fun d => d s = x s ∧ ∀ u ∈ U, d u = x s),
-        (∏ e ∈ M_U, Sym2.lift ⟨fun u v => vars.lam u (x u) (y u) * vars.lam v (x v) (y v) * ι (G.w u v (y u) (y v)), by intro u v; simp; rw [G.symm]; ring⟩ e) *
+        (∏ e ∈ M_U, Sym2.lift ⟨fun u v => vars.lam u (x u) (y u) * vars.lam v (x v) (y v) * ι (G.w u v (y u) (y v)), by intro u v; simp only []; rw [G.symm]; ring⟩ e) *
         (∏ v ∈ (Finset.univ.erase s) \ U, vars.z (d v) * vars.lam v (x v) (y v) * ι (G.w s v (d v) (y v)))) =
     (∏ e ∈ M_U, extendedT G ι vars x e) *
     (∏ v ∈ (Finset.univ.erase s) \ U, extendedR G ι vars s v x) := by
@@ -1741,7 +1959,7 @@ lemma y_d_sum_eq_prods (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V
 
   -- 2. Define the isolated T and R evaluation functions for the partition stitcher
   -- (Provide explicit (y : V → C) signatures so Lean knows it's a function)
-  let F := fun (y : V → C) => ∏ e ∈ M_U, Sym2.lift ⟨fun u v => vars.lam u (x u) (y u) * vars.lam v (x v) (y v) * ι (G.w u v (y u) (y v)), by intro u v; simp; rw [G.symm]; ring⟩ e
+  let F := fun (y : V → C) => ∏ e ∈ M_U, Sym2.lift ⟨fun u v => vars.lam u (x u) (y u) * vars.lam v (x v) (y v) * ι (G.w u v (y u) (y v)), by intro u v; simp only []; rw [G.symm]; ring⟩ e
 
   let H := fun (y : V → C) => ∑ d ∈ (Finset.univ : Finset (V → C)).filter (fun d => d s = x s ∧ ∀ u ∈ U, d u = x s),
                       ∏ v ∈ (Finset.univ.erase s) \ U, vars.z (d v) * vars.lam v (x v) (y v) * ι (G.w s v (d v) (y v))
@@ -1769,6 +1987,7 @@ lemma y_d_sum_eq_prods (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V
       intro v hv
       simp [hy v hv]
     )
+    hs
 
   -- 4. Rewrite the LHS using the stitcher
   rw [h_stitch]
@@ -1789,7 +2008,7 @@ is correct (each vertex in U appears in exactly one edge).
 -/
 lemma path_target_inner_flatten_and_stitch_sum (G : VCGraph V C R) (ι : R →+* S) (vars : SyzygyVars V C S) (s : V)
     (x : V → C) (U : Finset V) (M_U : Finset (Sym2 V)) (t : V) (M_V : Finset (Sym2 V))
-    (hPM : IsPerfectMatchingOn U M_U) :
+    (hPM : IsPerfectMatchingOn U M_U) (hs : s ∉ U) :
     vars.z (x s) * ((((∏ e ∈ M_U, extendedT G ι vars x e) *
         (∏ v ∈ (Finset.univ.erase s) \ U, extendedR G ι vars s v x)) *
         ι (G.w s t (x s) (x t))) *
@@ -1799,7 +2018,7 @@ lemma path_target_inner_flatten_and_stitch_sum (G : VCGraph V C R) (ι : R →+*
         raw_path_eval G ι vars s ⟨U, M_U, t, M_V, x, y, d⟩) := by
   -- We need to show that the left-hand side can be rewritten by factoring out terms.
   simp only [raw_path_eval];
-  have := y_d_sum_eq_prods G ι vars s x U M_U hPM;
+  have := y_d_sum_eq_prods G ι vars s x U M_U hPM hs;
   convert congr_arg ( fun z => z * ( vars.z ( x s ) * ι ( G.w s t ( x s ) ( x t ) ) * ∏ e ∈ M_V, ι ( evalEdge G x e ) ) ) this.symm using 1;
   · ring;
   · simp +decide only [mul_assoc, Finset.sum_mul _ _ _];
@@ -1856,11 +2075,13 @@ lemma path_target_expansion_eq_flat {V C R S : Type*} [CommRing R] [CommRing S]
   -- 5. Flatten the local color choices and stitch them into global states.
   --    We use explicit sum_congr to bring the PM hypothesis into scope.
   refine (Finset.sum_congr rfl fun x _ =>
-    Finset.sum_congr rfl fun U _ =>
+    Finset.sum_congr rfl fun U hU =>
+      have hs_notin_U : s ∉ U := fun h =>
+        absurd (Finset.mem_powerset.mp (Finset.mem_filter.mp hU).1 h) (by simp)
       Finset.sum_congr rfl fun M_U hM_U =>
         Finset.sum_congr rfl fun t _ =>
           Finset.sum_congr rfl fun M_V _ =>
-            path_target_inner_flatten_and_stitch_sum G ι vars s x U M_U t M_V (mem_PM.mp hM_U)).trans ?_
+            path_target_inner_flatten_and_stitch_sum G ι vars s x U M_U t M_V (mem_PM.mp hM_U) hs_notin_U).trans ?_
 
   -- 6. Map the 7-deep nested sum perfectly onto the RawPathIndices flat domain.
   exact nested_sum_eq_raw_path_indices G ι vars s k (fun x U M_U t M_V y d => raw_path_eval G ι vars s ⟨U, M_U, t, M_V, x, y, d⟩)
