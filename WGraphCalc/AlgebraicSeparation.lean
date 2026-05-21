@@ -1,14 +1,10 @@
+/-
+  WGraphCalc/AlgebraicSeparation.lean
 
-/- --------------------------------------------------------------------------
- from subg5conv
-  conversion of defs/lemma statements from previous
-  then filled in by Aristotle
-  one issue is that previous formalization uses complex numbers
-    and prod_linear_ne_zero_of_all_nonzero is actually false for finite fields
-  example: x(1+x) = 0 is true in F_2, but no linear factor is zero.
-    Said another way, in a domain prod A_i = 0 means some A_i = 0,
-    but it doesn't necessarily mean mean it is the same A_i for all values of x,
-    and thus we cannot say A_i = 0 as a polynomial identity.
+  Algebraic separation and monochromatic graph structural lemmas from
+  Section 4 of "Global Star Syzygies and Structural Rigidity in
+  Monochromatic Graphs" (nsyz_pass2a.tex).
+
   Solution found by Aristotle reverses the argument and proves an endpoint pure
     edge exists -> therefore the separation is true. This is actually closer to
     how I originally came across the result, but is not as convenient as having
@@ -17,23 +13,6 @@
   prod_linear_ne_zero_of_all_nonzero
     implemented with S infinite, and internally uses MvPolynomial.
     Aristotle also supplied three algebra helpers for use with this.
-    I decided to repackage this for use in the main proof files.
-
- ---------------------------------------------------------------------------- -/
-
-/-
-  WGraphCalc/AlgebraicSeparation.lean
-
-  Algebraic separation and monochromatic graph structural lemmas from
-  Section 4 of "Global Star Syzygies and Structural Rigidity in
-  Monochromatic Graphs" (nsyz_pass2a.tex).
-
-  Converted from old/Separation.lean to the WGraphCalc framework.
-  The old project used unbundled `EdgeWeight V C` (= `V → V → C → C → ℂ`)
-  with a separate `IsSymmetricWeight w` predicate. The new project uses
-  the bundled `VCGraph V C R` structure with `G.symm` built in, works
-  over a general `CommRing R` (with `CommRing S` and `ι : R →+* S` for
-  syzygy variables), and requires `LinearOrder V`.
 -/
 import WGraphCalc.StarSyzygy
 import Mathlib
@@ -59,31 +38,24 @@ noncomputable section
 -- Definitions
 -- ============================================================================
 
-/-- The connected neighbors of vertex `s` in graph `G`: vertices `v ≠ s` with
+/--
+The connected neighbors of vertex `s` in graph `G`: vertices `v ≠ s` with
 at least one non-zero edge weight `G.w s v a b`. Equivalently, the complement
 of `disconnectedVertices G s` within `Finset.univ.erase s`.
-
-This corresponds to `connectedNeighbors w s` in the old project, which was
-defined as `(univ.erase s).filter (fun v => ¬∀ a b, w s v a b = 0)`. -/
+-/
 def connectedNeighbors {R : Type*} [CommRing R] (G : VCGraph V C R) (s : V) : Finset V :=
   (Finset.univ.erase s) \ disconnectedVertices G s
 
-/-- A monochromatic coloring: every vertex receives color `c`.
-
-This corresponds to `monoColoring c` in the old project. -/
+/-- A monochromatic coloring: every vertex receives color `c`. -/
 def monoColoring (c : C) : V → C := fun _ => c
 
-/-- The monochromatic coloring is monochrome.
-
-This corresponds to `isMono_monoColoring` in the old project. -/
+/-- The monochromatic coloring is monochrome. -/
 lemma monochrome_monoColoring (c : C) : Monochrome (monoColoring (V := V) c) :=
   ⟨c, fun _ => rfl⟩
 
 /-
 Membership characterization for `connectedNeighbors`:
 `v ∈ connectedNeighbors G s ↔ v ≠ s ∧ ∃ a b, G.w s v a b ≠ 0`.
-
-This corresponds to `mem_connectedNeighbors_iff` in the old project.
 -/
 lemma mem_connectedNeighbors_iff {R : Type*} [CommRing R]
     (G : VCGraph V C R) (s v : V) :
@@ -103,31 +75,26 @@ lemma connectedNeighbors_eq_sdiff {R : Type*} [CommRing R]
     connectedNeighbors G s = (Finset.univ.erase s) \ disconnectedVertices G s :=
   rfl
 
-/-- The P-edge: the linear functional
+/--
+The P-edge: the linear functional
 `P_{s,v}(z, d) = ∑_m z_m · ι(w(s, v, m, d))`.
-
-This corresponds to `P_edge w s v z d` in the old project, which was
-defined as `∑ m : C, z m * w s v m d`. The new version lifts through
-the ring homomorphism `ι`. -/
+-/
 noncomputable def P_edge {R S : Type*} [CommRing R] [CommRing S]
     (G : VCGraph V C R) (ι : R →+* S) (s v : V) (z : C → S) (d : C) : S :=
   ∑ m : C, z m * ι (G.w s v m d)
 
-/-- An edge `(u, v)` is endpoint-pure for color `c` if `w(u, v, m, y) = 0`
+/--
+An edge `(u, v)` is endpoint-pure for color `c` if `w(u, v, m, y) = 0`
 for all `m` and all `y ≠ c`.
-
-This corresponds to `IsEndpointPure w u v c` in the old project, which was
-defined as `∀ y ≠ c, ∀ m, w u v m y = 0`. -/
+-/
 def IsEndpointPure {R : Type*} [CommRing R]
     (G : VCGraph V C R) (u v : V) (c : C) : Prop :=
   ∀ y : C, y ≠ c → ∀ m : C, G.w u v m y = 0
 
-/-- The f_mono_eval: the subset test function evaluated at the monochromatic
+/--
+The f_mono_eval: the subset test function evaluated at the monochromatic
 coloring for color `c`, restricted to connected neighbors of `s`.
-
-This corresponds to `f_mono_eval w s c z Λ` in the old project, which was
-`f_subset w s (connectedNeighbors w s) (monoColoring c) z Λ`. In the new
-framework, the syzygy variables `z` and `Λ` are bundled into `vars`. -/
+-/
 noncomputable def f_mono_eval {R S : Type*} [CommRing R] [CommRing S]
     (G : VCGraph V C R) (ι : R →+* S)
     (vars : SyzygyVars V C S) (s : V) (c : C) : S :=
@@ -140,12 +107,6 @@ Lemma 4.2: Non-zero incident monochrome edge
 
 For any vertex `u` and color `c` in a monochromatic graph, there exists
 a vertex `v ≠ u` with `w(u, v, c, c) ≠ 0`.
-
-This corresponds to `nonzero_incident_monochrome_edge` in the old project.
-The proof uses `W(monoColoring c) = 1 ≠ 0`, which means some perfect matching
-has a nonzero weight product. Since perfect matchings have no self-loops
-(`¬ e.IsDiag`), vertex `u` is paired with a distinct vertex `v ≠ u`,
-and `w(u, v, c, c) ≠ 0` because the product is nonzero.
 -/
 lemma nonzero_incident_monochrome_edge {R : Type*} [CommRing R] [Nontrivial R]
     (G : VCGraph V C R)
@@ -166,15 +127,6 @@ Lemma 4.3: Impossibility of a single non-empty neighbor
 
 Every vertex in a monochromatic graph with `|C| > 1` and `|V| ≥ 4` has
 at least two connected neighbors.
-
-This corresponds to `no_degree_one_vertex` in the old project.
-The old proof considers two cases: (1) `s` has no neighbors (contradicts
-`nonzero_incident_monochrome_edge`), and (2) `s` has exactly one neighbor `v`
-(constructs a non-monochrome coloring with non-zero weight, contradicting
-the monochromatic property).
-
-Note: No loopless hypothesis is needed because `connectedNeighbors` already
-excludes `s` itself, and perfect matchings exclude self-loops (`¬ e.IsDiag`).
 -/
 set_option maxHeartbeats 800000 in
 lemma no_degree_one_vertex {R : Type*} [CommRing R] [Nontrivial R]
@@ -253,15 +205,6 @@ lemma no_degree_one_vertex {R : Type*} [CommRing R] [Nontrivial R]
 /-
 The sum of `f_mono_eval` over all colors is zero, as a consequence of
 the conditional graph syzygy and the monochromatic property.
-
-This corresponds to `sum_mono_eval_zero` in the old project. The proof
-uses `conditional_graph_syzygy` (which gives `∑_x f_U(x) · W(x) = 0`
-for `U = connectedNeighbors G s`), then splits the sum over colorings
-into monochrome (which contribute `f_mono_eval · 1`) and multi-color
-(which contribute `0` by the monochromatic property).
-
-Note: The old version required a `hloopless` hypothesis, but the new
-`conditional_graph_syzygy` does not need it.
 -/
 lemma sum_mono_eval_zero {R S : Type*} [CommRing R] [CommRing S]
     (G : VCGraph V C R) (ι : R →+* S)
@@ -282,14 +225,11 @@ lemma sum_mono_eval_zero {R S : Type*} [CommRing R] [CommRing S]
 
 /-! #### Step 2: Delta Lambda construction -/
 
-/-- The deltaLambda syzygy variables: specializes the λ variables to select
+/--
+The deltaLambda syzygy variables: specializes the λ variables to select
 a single target color `σ(v)` for each vertex `v`, relative to anchor color `c`.
 The `z` component is passed through as given.
-
-This corresponds to `deltaLambda c σ` in the old project, which was an
-`OrientedChoiceVars V C`. In the new framework, the choice variables
-(`lam`) and global anchor variables (`z`) are bundled into `SyzygyVars`,
-so this definition also takes `z` as a parameter. -/
+-/
 def deltaLambdaVars {S : Type*} [CommRing S]
     (z : C → S) (c : C) (σ : V → C) : SyzygyVars V C S where
   z := z
@@ -306,9 +246,6 @@ def deltaLambdaVars {S : Type*} [CommRing S]
 /-
 When evaluated at the deltaLambda variables with monochromatic coloring `c`,
 the extended R-edge at vertex `v` reduces to `P_edge` at color `σ(v)`.
-
-This corresponds to `R_edge_deltaLambda` in the old project:
-`R_edge w s v (monoColoring c) z (deltaLambda c σ) = P_edge w s v z (σ v)`.
 -/
 lemma extendedR_deltaLambda {R S : Type*} [CommRing R] [CommRing S]
     (G : VCGraph V C R) (ι : R →+* S) (s v : V) (c : C) (σ : V → C)
@@ -323,8 +260,6 @@ lemma extendedR_deltaLambda {R S : Type*} [CommRing R] [CommRing S]
 /-
 `f_mono_eval` at deltaLambda variables factors as
 `z_c · ∏_{v ∈ S} P_edge(v, σ(v))`.
-
-This corresponds to `f_mono_eval_deltaLambda` in the old project.
 -/
 lemma f_mono_eval_deltaLambda {R S : Type*} [CommRing R] [CommRing S]
     (G : VCGraph V C R) (ι : R →+* S) (s : V) (c : C)
@@ -337,8 +272,6 @@ lemma f_mono_eval_deltaLambda {R S : Type*} [CommRing R] [CommRing S]
 /-
 For `d ≠ c`, `f_mono_eval` at color `d` with deltaLambda for `c`
 vanishes when `σ` is mixed (takes 2+ distinct values on connected neighbors).
-
-This corresponds to `f_mono_eval_deltaLambda_other_zero` in the old project.
 -/
 lemma f_mono_eval_deltaLambda_other_zero {R S : Type*} [CommRing R] [CommRing S]
     (G : VCGraph V C R) (ι : R →+* S) (s : V) (c d : C)
@@ -370,7 +303,6 @@ lemma f_mono_eval_deltaLambda_other_zero {R S : Type*} [CommRing R] [CommRing S]
 For any mixed `σ : V → C \ {c}`, the product `z_c · ∏ P_edge` is zero
 for all `z`, as derived from the mono-eval identity.
 
-This corresponds to `prod_P_zero_for_mixed_sigma` in the old project.
 The proof specializes `sum_mono_eval_zero` to `deltaLambdaVars z c σ`,
 uses `f_mono_eval_deltaLambda` to rewrite the `c`-term, and
 `f_mono_eval_deltaLambda_other_zero` to kill all other terms.
@@ -401,7 +333,6 @@ This is a standalone algebraic lemma using the coset cover argument:
 a finite-dimensional vector space over an infinite field cannot be covered by
 finitely many proper subspaces.
 
-This corresponds to `prod_linear_ne_zero_of_all_nonzero` in the old project.
 The proof constructs hyperplane subspaces `ker(z_c)` and `ker(L_v)`, shows
 each is proper (using the nonzero-coefficient witnesses), and applies
 a covering argument to find a `z` avoiding all kernels,
@@ -423,7 +354,9 @@ lemma prod_linear_ne_zero_of_all_nonzero {S : Type*} [Field S] [Infinite S]
   rw [ Finset.prod_eq_zero_iff ] at hP_zero;
   obtain ⟨ v, hv, hv' ⟩ := hP_zero; specialize h_nonzero v hv; obtain ⟨ m, hm ⟩ := h_nonzero; replace hv' := congr_arg ( MvPolynomial.eval ( fun i => if i = m then 1 else 0 ) ) hv'; simp_all +decide ;
 
-/-- Helper: FractionRing (Polynomial R) is an infinite field when R is a nontrivial domain. -/
+/--
+Ring Helper: FractionRing (Polynomial R) is an infinite field when R is a nontrivial domain.
+-/
 instance fractionRingPolyInfinite {R : Type*} [CommRing R] [IsDomain R] [Nontrivial R] :
     Infinite (FractionRing (Polynomial R)) := by
   haveI : Infinite (Polynomial R) := by
@@ -436,11 +369,18 @@ instance fractionRingPolyInfinite {R : Type*} [CommRing R] [IsDomain R] [Nontriv
     (algebraMap (Polynomial R) (FractionRing (Polynomial R)))
     (IsFractionRing.injective _ _)
 
-/-- The canonical ring homomorphism from R to FractionRing (Polynomial R),
-composed from Polynomial.C and the localization map. -/
+/--
+Ring Helper: The canonical ring homomorphism from R to FractionRing (Polynomial R),
+composed from Polynomial.C and the localization map.
+-/
 def toFracPolyHom (R : Type*) [CommRing R] [IsDomain R] : R →+* FractionRing (Polynomial R) :=
   (algebraMap (Polynomial R) (FractionRing (Polynomial R))).comp Polynomial.C
 
+/--
+Ring Helper: Proves that the canonical homomorphism `toFracPolyHom R` is injective.
+This guarantees that if an evaluated weight maps to `0` in the infinite fraction ring,
+the original edge weight must be exactly `0` in the base ring `R`.
+-/
 lemma toFracPolyHom_injective {R : Type*} [CommRing R] [IsDomain R] :
     Function.Injective (toFracPolyHom R) := by
   exact ( IsFractionRing.injective ( Polynomial R ) ( FractionRing ( Polynomial R ) ) ) |> ( fun h => h.comp ( Polynomial.C_injective ) )
@@ -481,19 +421,20 @@ lemma mixed_sigma_contradiction {R : Type*} [CommRing R] [IsDomain R] [Nontrivia
 
 /-! #### Step 4: Existence of endpoint-pure vertex -/
 
-/-- For each color `c`, there exists a connected neighbor `v₀ ≠ s` such that
+/--
+For each color `c`, there exists a connected neighbor `v₀ ≠ s` such that
 the edge `(s, v₀)` is endpoint-pure for `c`:
 `w(s, v₀, m, y) = 0` for all `m` and all `y ≠ c`.
 
 The `v ≠ s` condition is guaranteed because `connectedNeighbors G s ⊆ univ.erase s`.
 
-This corresponds to `endpoint_pure_vertex_exists` in the old project.
 The proof goes by contradiction: if no such vertex exists, each connected
 neighbor `v` has a witness color `y_of(v) ≠ c` with some nonzero weight.
 Case analysis on whether `y_of` is mixed or constant, combined with
 `prod_P_zero_for_mixed_sigma` and `prod_linear_ne_zero_of_all_nonzero`,
-yields a contradiction. -/
-lemma endpoint_pure_vertex_exists_combinatorial {R : Type*} [CommRing R] [IsDomain R]
+yields a contradiction.
+-/
+lemma endpoint_pure_vertex_exists {R : Type*} [CommRing R] [IsDomain R]
     (G : VCGraph V C R)
     (h_mono : IsMonochromaticGraph G)
     (hC : Fintype.card C > 2) (hV : Fintype.card V ≥ 4)
@@ -589,7 +530,6 @@ For a monochromatic graph with `|C| > 2` and `|V| ≥ 4`, the subset test
 function evaluated at any monochromatic coloring with any syzygy variables
 is identically zero.
 
-This corresponds to `algebraic_separation` in the old project.
 The proof uses `endpoint_pure_vertex_exists` to find a connected neighbor
 `v₀` with an endpoint-pure edge for color `c`. The R-edge factor at `v₀`
 then vanishes because all weights `w(s, v₀, d, y) = 0` for `y ≠ c`, making
@@ -604,7 +544,7 @@ theorem algebraic_separation {R S : Type*} [CommRing R] [IsDomain R]
     (vars : SyzygyVars V C S) :
     f_mono_eval G ι vars s c = 0 := by
   -- 1. Invoke your clean graph-theoretic lemma
-  obtain ⟨v₀, hv₀_in_N, h_pure⟩ := endpoint_pure_vertex_exists_combinatorial G h_mono hC hV s c
+  obtain ⟨v₀, hv₀_in_N, h_pure⟩ := endpoint_pure_vertex_exists G h_mono hC hV s c
 
   -- 2. Unfold the test function to expose the product
   unfold f_mono_eval subsetTestFn
