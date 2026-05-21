@@ -15,14 +15,6 @@
     Aristotle also supplied three algebra helpers for use with this.
 -/
 import WGraphCalc.StarSyzygy
-import Mathlib
-
--- quiet linter for now
-set_option linter.unusedSimpArgs false
-set_option linter.unusedVariables false
-set_option linter.unusedTactic false
-set_option linter.unreachableTactic false
-set_option linter.unusedSectionVars false
 
 open Classical
 open Finset
@@ -49,6 +41,7 @@ def connectedNeighbors {R : Type*} [CommRing R] (G : VCGraph V C R) (s : V) : Fi
 /-- A monochromatic coloring: every vertex receives color `c`. -/
 def monoColoring (c : C) : V → C := fun _ => c
 
+omit [DecidableEq V] [Fintype V] [LinearOrder V] [DecidableEq C] [Fintype C] in
 /-- The monochromatic coloring is monochrome. -/
 lemma monochrome_monoColoring (c : C) : Monochrome (monoColoring (V := V) c) :=
   ⟨c, fun _ => rfl⟩
@@ -57,18 +50,21 @@ lemma monochrome_monoColoring (c : C) : Monochrome (monoColoring (V := V) c) :=
 Membership characterization for `connectedNeighbors`:
 `v ∈ connectedNeighbors G s ↔ v ≠ s ∧ ∃ a b, G.w s v a b ≠ 0`.
 -/
+omit [LinearOrder V] [DecidableEq C] in
 lemma mem_connectedNeighbors_iff {R : Type*} [CommRing R]
     (G : VCGraph V C R) (s v : V) :
     v ∈ connectedNeighbors G s ↔ v ≠ s ∧ ∃ a b : C, G.w s v a b ≠ 0 := by
   unfold connectedNeighbors;
   unfold disconnectedVertices; simp +contextual [ Classical.not_forall ] ;
 
+omit [LinearOrder V] [DecidableEq C] in
 /-- `connectedNeighbors G s ⊆ Finset.univ.erase s`. -/
 lemma connectedNeighbors_subset {R : Type*} [CommRing R]
     (G : VCGraph V C R) (s : V) :
     connectedNeighbors G s ⊆ Finset.univ.erase s :=
   Finset.sdiff_subset
 
+omit [LinearOrder V] [DecidableEq C] in
 /-- `connectedNeighbors G s` equals the `U` used in `conditional_graph_syzygy`. -/
 lemma connectedNeighbors_eq_sdiff {R : Type*} [CommRing R]
     (G : VCGraph V C R) (s : V) :
@@ -108,6 +104,7 @@ Lemma 4.2: Non-zero incident monochrome edge
 For any vertex `u` and color `c` in a monochromatic graph, there exists
 a vertex `v ≠ u` with `w(u, v, c, c) ≠ 0`.
 -/
+omit [LinearOrder V] [DecidableEq C] [Fintype C] in
 lemma nonzero_incident_monochrome_edge {R : Type*} [CommRing R] [Nontrivial R]
     (G : VCGraph V C R)
     (h_mono : IsMonochromaticGraph G)
@@ -129,6 +126,7 @@ Every vertex in a monochromatic graph with `|C| > 1` and `|V| ≥ 4` has
 at least two connected neighbors.
 -/
 set_option maxHeartbeats 800000 in
+omit [LinearOrder V] [DecidableEq C] in
 lemma no_degree_one_vertex {R : Type*} [CommRing R] [Nontrivial R]
     (G : VCGraph V C R)
     (h_mono : IsMonochromaticGraph G)
@@ -138,7 +136,7 @@ lemma no_degree_one_vertex {R : Type*} [CommRing R] [Nontrivial R]
   by_contra h1;
   -- Case 1: connectedNeighbors G s = ∅
   by_cases h_empty : connectedNeighbors G s = ∅;
-  · have := nonzero_incident_monochrome_edge G h_mono s ( Classical.choose ( Finset.card_pos.mp ( pos_of_gt hC ) ) ) ; simp_all +decide [ Set.ext_iff ] ;
+  · have := nonzero_incident_monochrome_edge G h_mono s ( Classical.choose ( Finset.card_pos.mp ( pos_of_gt hC ) ) ) ; simp_all +decide
     obtain ⟨ v, hv₁, hv₂ ⟩ := this; replace h_empty := Finset.ext_iff.mp h_empty v; simp_all +decide [ connectedNeighbors ] ;
     unfold disconnectedVertices at h_empty; aesop;
   · -- Case 2: connectedNeighbors G s = {v} (singleton)
@@ -206,6 +204,7 @@ lemma no_degree_one_vertex {R : Type*} [CommRing R] [Nontrivial R]
 The sum of `f_mono_eval` over all colors is zero, as a consequence of
 the conditional graph syzygy and the monochromatic property.
 -/
+omit [LinearOrder V] in
 lemma sum_mono_eval_zero {R S : Type*} [CommRing R] [CommRing S]
     (G : VCGraph V C R) (ι : R →+* S)
     (h_mono : IsMonochromaticGraph G)
@@ -238,7 +237,7 @@ def deltaLambdaVars {S : Type*} [CommRing S]
     else if b = c ∧ a = σ v ∧ a ≠ c then -1
     else 0
   lam_antisymm v a b := by
-    split_ifs <;> simp_all <;> ring
+    split_ifs <;> simp_all
   lam_diag v a := by
     split_ifs with h1 <;> simp_all
     exact absurd h1.1 h1.2.2
@@ -247,20 +246,22 @@ def deltaLambdaVars {S : Type*} [CommRing S]
 When evaluated at the deltaLambda variables with monochromatic coloring `c`,
 the extended R-edge at vertex `v` reduces to `P_edge` at color `σ(v)`.
 -/
+omit [DecidableEq V] [Fintype V] [LinearOrder V] in
 lemma extendedR_deltaLambda {R S : Type*} [CommRing R] [CommRing S]
     (G : VCGraph V C R) (ι : R →+* S) (s v : V) (c : C) (σ : V → C)
     (hσ : σ v ≠ c) (z : C → S) :
     extendedR G ι (deltaLambdaVars z c σ) s v (monoColoring c) =
       P_edge G ι s v z (σ v) := by
   unfold P_edge;
-  unfold deltaLambdaVars; simp +decide [ hσ, monoColoring ] ;
-  unfold extendedR; simp +decide [ hσ, monoColoring ] ;
+  unfold deltaLambdaVars; simp +decide ;
+  unfold extendedR; simp +decide [ monoColoring ] ;
   exact Finset.sum_congr rfl fun _ _ => by rw [ Finset.sum_eq_single ( σ v ) ] <;> aesop;
 
 /-
 `f_mono_eval` at deltaLambda variables factors as
 `z_c · ∏_{v ∈ S} P_edge(v, σ(v))`.
 -/
+omit [LinearOrder V] in
 lemma f_mono_eval_deltaLambda {R S : Type*} [CommRing R] [CommRing S]
     (G : VCGraph V C R) (ι : R →+* S) (s : V) (c : C)
     (σ : V → C) (hσ : ∀ v ∈ connectedNeighbors G s, σ v ≠ c)
@@ -273,6 +274,7 @@ lemma f_mono_eval_deltaLambda {R S : Type*} [CommRing R] [CommRing S]
 For `d ≠ c`, `f_mono_eval` at color `d` with deltaLambda for `c`
 vanishes when `σ` is mixed (takes 2+ distinct values on connected neighbors).
 -/
+omit [LinearOrder V] in
 lemma f_mono_eval_deltaLambda_other_zero {R S : Type*} [CommRing R] [CommRing S]
     (G : VCGraph V C R) (ι : R →+* S) (s : V) (c d : C)
     (σ : V → C) (hdc : d ≠ c)
@@ -288,11 +290,11 @@ lemma f_mono_eval_deltaLambda_other_zero {R S : Type*} [CommRing R] [CommRing S]
     · grind;
     · by_cases h_cases : σ v₁ = d;
       · use v₂;
-        unfold extendedR deltaLambdaVars; simp +decide [ h_cases, hσ v₂ hv₂ ] ;
+        unfold extendedR deltaLambdaVars; simp +decide ;
         simp_all +decide [ monoColoring ];
       · use v₁;
         simp_all +decide [ extendedR, deltaLambdaVars ] ;
-        simp +decide [ monoColoring, h_cases, hdc ];
+        simp +decide [ monoColoring, hdc ];
         exact Finset.sum_eq_zero fun x hx => by rw [ Finset.sum_eq_zero fun y hy => by aesop ] ; ring;
   obtain ⟨ v, hv₁, hv₂ ⟩ := h_prod_zero; simp_all +decide [ f_mono_eval, subsetTestFn ] ;
   exact mul_eq_zero_of_right _ ( Finset.prod_eq_zero hv₁ hv₂ )
@@ -307,6 +309,7 @@ The proof specializes `sum_mono_eval_zero` to `deltaLambdaVars z c σ`,
 uses `f_mono_eval_deltaLambda` to rewrite the `c`-term, and
 `f_mono_eval_deltaLambda_other_zero` to kill all other terms.
 -/
+omit [LinearOrder V] in
 lemma prod_P_zero_for_mixed_sigma {R S : Type*} [CommRing R] [CommRing S]
     (G : VCGraph V C R) (ι : R →+* S)
     (h_mono : IsMonochromaticGraph G)
@@ -338,6 +341,7 @@ each is proper (using the nonzero-coefficient witnesses), and applies
 a covering argument to find a `z` avoiding all kernels,
 contradicting the vanishing hypothesis.
 -/
+omit [DecidableEq V] [Fintype V] [LinearOrder V] in
 lemma prod_linear_ne_zero_of_all_nonzero {S : Type*} [Field S] [Infinite S]
     (T : Finset V) (a : V → C → S) (c : C)
     (h_nonzero : ∀ v ∈ T, ∃ m : C, a v m ≠ 0)
@@ -363,7 +367,7 @@ instance fractionRingPolyInfinite {R : Type*} [CommRing R] [IsDomain R] [Nontriv
     apply Infinite.of_injective (fun n : ℕ => (Polynomial.X : Polynomial R) ^ n)
     intro m n h
     have := congr_arg Polynomial.natDegree h
-    simp [Polynomial.natDegree_X_pow] at this
+    simp [] at this
     exact this
   exact Infinite.of_injective
     (algebraMap (Polynomial R) (FractionRing (Polynomial R)))
@@ -393,6 +397,7 @@ we get a contradiction using the monochromatic property.
 This combines `prod_P_zero_for_mixed_sigma` and `prod_linear_ne_zero_of_all_nonzero`
 over the infinite field `FractionRing (Polynomial R)`.
 -/
+omit [LinearOrder V] in
 lemma mixed_sigma_contradiction {R : Type*} [CommRing R] [IsDomain R] [Nontrivial R]
     (G : VCGraph V C R)
     (h_mono : IsMonochromaticGraph G)
@@ -421,6 +426,7 @@ lemma mixed_sigma_contradiction {R : Type*} [CommRing R] [IsDomain R] [Nontrivia
 
 /-! #### Step 4: Existence of endpoint-pure vertex -/
 
+omit [LinearOrder V] in
 /--
 For each color `c`, there exists a connected neighbor `v₀ ≠ s` such that
 the edge `(s, v₀)` is endpoint-pure for `c`:
@@ -535,6 +541,7 @@ The proof uses `endpoint_pure_vertex_exists` to find a connected neighbor
 then vanishes because all weights `w(s, v₀, d, y) = 0` for `y ≠ c`, making
 the product in `f_mono_eval` zero.
 -/
+omit [LinearOrder V] in
 theorem algebraic_separation {R S : Type*} [CommRing R] [IsDomain R]
     [CommRing S] [NoZeroDivisors S]
     (G : VCGraph V C R) (ι : R →+* S)
@@ -584,6 +591,7 @@ theorem algebraic_separation {R S : Type*} [CommRing R] [IsDomain R]
 /-
 redundant, but shows how to use the separation -> endpoint pure, like in informal proof
 -/
+omit [LinearOrder V] in
 lemma endpoint_pure_vertex_exists_via_separation {R : Type*} [CommRing R] [IsDomain R]
     (G : VCGraph V C R)
     (h_mono : IsMonochromaticGraph G)
@@ -646,5 +654,35 @@ lemma endpoint_pure_vertex_exists_via_separation {R : Type*} [CommRing R] [IsDom
   intro z
   exact h_prod_zero z
 
+/-
+**Distinct Non-Empty Endpoint-Pure Neighbors (Corollary 4.2).**
+For each vertex `s ∈ V` in a monochromatic graph with `|C| > 2` and `|V| ≥ 4`,
+there exists an injective function `k : C → V` such that for each color `c`,
+`k c` is a connected neighbor of `s` and the edge `(s, k c)` is endpoint-pure
+for color `c`.
+
+The proof uses `endpoint_pure_vertex_exists` to obtain, for each color `c`,
+a connected neighbor that is endpoint-pure for `c`. Injectivity follows
+because if `k c = k d = v` for distinct colors `c ≠ d`, then endpoint-purity
+for both `c` and `d` forces all edge weights to zero (for any `b`: if `b ≠ c`
+then zero by `c`-purity; if `b = c` then `c ≠ d` so zero by `d`-purity),
+contradicting `v ∈ connectedNeighbors G s`.
+-/
+omit [LinearOrder V] in
+theorem distinct_nonempty_endpoint_pure_neighbors {R : Type*} [CommRing R] [IsDomain R]
+    (G : VCGraph V C R)
+    (h_mono : IsMonochromaticGraph G)
+    (hC : Fintype.card C > 2) (hV : Fintype.card V ≥ 4)
+    (s : V) :
+    ∃ k : C → V, Function.Injective k ∧
+      ∀ c : C, k c ∈ connectedNeighbors G s ∧ IsEndpointPure G s (k c) c := by
+  -- Apply endpoint_pure_vertex_exists to get a function k that maps each color c to a vertex in connectedNeighbors G s that is endpoint-pure for c.
+  obtain ⟨k, hk⟩ : ∃ k : C → V, ∀ c, k c ∈ connectedNeighbors G s ∧ IsEndpointPure G s (k c) c := by
+    exact ⟨ fun c => Classical.choose ( endpoint_pure_vertex_exists G h_mono hC hV s c ), fun c => Classical.choose_spec ( endpoint_pure_vertex_exists G h_mono hC hV s c ) ⟩;
+  refine' ⟨ k, _, hk ⟩;
+  intro c d hcd;
+  have := hk c; have := hk d; simp_all +decide [ IsEndpointPure ] ;
+  obtain ⟨ a, b, hab ⟩ := mem_connectedNeighbors_iff G s ( k c ) |>.1 ( hk c |>.1 ) |>.2;
+  grind +splitIndPred
 
 end
