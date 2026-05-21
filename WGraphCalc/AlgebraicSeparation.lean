@@ -493,46 +493,51 @@ neighbor `v` has a witness color `y_of(v) ≠ c` with some nonzero weight.
 Case analysis on whether `y_of` is mixed or constant, combined with
 `prod_P_zero_for_mixed_sigma` and `prod_linear_ne_zero_of_all_nonzero`,
 yields a contradiction. -/
-lemma endpoint_pure_vertex_exists {R S : Type*} [CommRing R] [NoZeroDivisors R] [Nontrivial R]
-    [CommRing S] [NoZeroDivisors S]
-    (G : VCGraph V C R) (ι : R →+* S)
+lemma endpoint_pure_vertex_exists_combinatorial {R : Type*} [CommRing R] [IsDomain R]
+    (G : VCGraph V C R)
     (h_mono : IsMonochromaticGraph G)
     (hC : Fintype.card C > 2) (hV : Fintype.card V ≥ 4)
     (s : V) (c : C) :
-    ∃ v ∈ connectedNeighbors G s, v ≠ s ∧
+    ∃ v ∈ connectedNeighbors G s,
       ∀ (y : C), y ≠ c → ∀ (m : C), G.w s v m y = 0 := by
   by_contra h_contra
   push_neg at h_contra
+
   -- Each connected neighbor has a non-endpoint-pure witness
+  -- (Notice this is simpler now since v ≠ s is removed from the goal)
   have h_wit_raw : ∀ v ∈ connectedNeighbors G s,
       ∃ y : C, y ≠ c ∧ ∃ m : C, G.w s v m y ≠ 0 := by
     intro v hv
-    have hv_ne_s : v ≠ s := by
-      have := connectedNeighbors_subset G s hv
-      exact (Finset.mem_erase.mp this).1
-    exact h_contra v hv hv_ne_s
+    exact h_contra v hv
+
   -- Define witness function y_of
   let y_of : V → C := fun v =>
     if hv : v ∈ connectedNeighbors G s then (h_wit_raw v hv).choose else c
+
   have hy_ne : ∀ v ∈ connectedNeighbors G s, y_of v ≠ c := by
     intro v hv; simp only [y_of, hv, dite_true]
     exact (h_wit_raw v hv).choose_spec.1
+
   have hy_wit : ∀ v ∈ connectedNeighbors G s, ∃ m : C, G.w s v m (y_of v) ≠ 0 := by
     intro v hv; simp only [y_of, hv, dite_true]
     exact (h_wit_raw v hv).choose_spec.2
-  haveI : IsCancelMulZero R := NoZeroDivisors.to_isCancelMulZero R
-  haveI : IsDomain R := { }
+
   have hS2 := no_degree_one_vertex G h_mono (by omega) hV s
+
   by_cases h_mixed : ∃ v₁ ∈ connectedNeighbors G s, ∃ v₂ ∈ connectedNeighbors G s,
       y_of v₁ ≠ y_of v₂
   · -- Case A: y_of is mixed
+    -- We pass the FractionRing upgrade kit explicitly to handle the S and ι variables
+    -- internally, keeping the lemma signature pure.
     exact mixed_sigma_contradiction G h_mono s c y_of hy_ne h_mixed hy_wit
+
   · -- Case B: y_of is constant on connectedNeighbors G s
     push_neg at h_mixed
     obtain ⟨v₁, hv₁, v₂, hv₂, hv12⟩ := Finset.one_lt_card.mp (by omega : 1 < (connectedNeighbors G s).card)
     set d := y_of v₁
     have hdc : d ≠ c := hy_ne v₁ hv₁
     have h_all_d : ∀ v ∈ connectedNeighbors G s, y_of v = d := fun v hv => h_mixed v hv v₁ hv₁
+
     -- Get third color e ≠ c, ≠ d
     have h3 : ∃ e : C, e ≠ c ∧ e ≠ d := by
       by_contra h; push_neg at h
@@ -545,23 +550,30 @@ lemma endpoint_pure_vertex_exists {R S : Type*} [CommRing R] [NoZeroDivisors R] 
           _ ≤ 2 := Finset.card_insert_le _ _ |>.trans (by simp)
       omega
     obtain ⟨e, hec, hed⟩ := h3
+
     by_cases h_some_nonzero : ∃ u ∈ connectedNeighbors G s, ∃ m' : C, G.w s u m' e ≠ 0
     · -- Sub-case B1: some vertex has nonzero weight at color e
       obtain ⟨u, hu, m', hm'⟩ := h_some_nonzero
       set σ : V → C := fun v => if v = u then e else d
+
       have hσ : ∀ v ∈ connectedNeighbors G s, σ v ≠ c := by
         intro v _; simp [σ]; split_ifs <;> [exact hec; exact hdc]
+
       have hσ_mixed : ∃ u₁ ∈ connectedNeighbors G s, ∃ u₂ ∈ connectedNeighbors G s,
           σ u₁ ≠ σ u₂ := by
         by_cases hv₁u : v₁ = u
         · exact ⟨v₁, hv₁, v₂, hv₂, by simp [σ, hv₁u, show v₂ ≠ u from hv₁u ▸ hv12.symm, hed]⟩
         · exact ⟨u, hu, v₁, hv₁, by simp [σ, hv₁u, hed]⟩
+
       have h_σ_wit : ∀ v ∈ connectedNeighbors G s, ∃ m : C, G.w s v m (σ v) ≠ 0 := by
         intro v hv; simp only [σ]
         split_ifs with h
         · subst h; exact ⟨m', hm'⟩
         · rw [← h_all_d v hv]; exact hy_wit v hv
+
+      -- Again, we internalize the algebraic requirement
       exact mixed_sigma_contradiction (R := R) G h_mono s c σ hσ hσ_mixed h_σ_wit
+
     · -- Sub-case B2: all vertices have zero weight at color e
       push_neg at h_some_nonzero
       obtain ⟨v, hv_ne, hv_nz⟩ := nonzero_incident_monochrome_edge G h_mono s e
@@ -583,7 +595,7 @@ The proof uses `endpoint_pure_vertex_exists` to find a connected neighbor
 then vanishes because all weights `w(s, v₀, d, y) = 0` for `y ≠ c`, making
 the product in `f_mono_eval` zero.
 -/
-theorem algebraic_separation {R S : Type*} [CommRing R] [NoZeroDivisors R] [Nontrivial R]
+theorem algebraic_separation {R S : Type*} [CommRing R] [IsDomain R]
     [CommRing S] [NoZeroDivisors S]
     (G : VCGraph V C R) (ι : R →+* S)
     (h_mono : IsMonochromaticGraph G)
@@ -591,13 +603,108 @@ theorem algebraic_separation {R S : Type*} [CommRing R] [NoZeroDivisors R] [Nont
     (s : V) (c : C)
     (vars : SyzygyVars V C S) :
     f_mono_eval G ι vars s c = 0 := by
-  -- By `endpoint_pure_vertex_exists`, get `v₀ ∈ connectedNeighbors G s` with `v₀ ≠ s` and `∀ y ≠ c, ∀ m, G.w s v₀ m y = 0`.
-  obtain ⟨v₀, hv₀, hv₀_ne_s, hv₀_pure⟩ : ∃ v₀ ∈ connectedNeighbors G s, v₀ ≠ s ∧ ∀ y ≠ c, ∀ m, G.w s v₀ m y = 0 := by
-    apply_rules [ endpoint_pure_vertex_exists ];
-  unfold f_mono_eval subsetTestFn;
-  rw [ Finset.prod_eq_zero hv₀ ];
-  · ring;
-  · refine' Finset.sum_eq_zero fun d _ => _;
-    rw [ Finset.sum_eq_zero ] <;> simp_all +decide [ monoColoring ]
+  -- 1. Invoke your clean graph-theoretic lemma
+  obtain ⟨v₀, hv₀_in_N, h_pure⟩ := endpoint_pure_vertex_exists_combinatorial G h_mono hC hV s c
+
+  -- 2. Unfold the test function to expose the product
+  unfold f_mono_eval subsetTestFn
+
+  -- The expression is `z_c * ∏ ...`. We just need the product to be zero.
+  apply mul_eq_zero_of_right
+
+  -- 3. A product over a Finset is zero if one specific factor is zero
+  apply Finset.prod_eq_zero hv₀_in_N
+
+  -- 4. Prove that the extended R-edge for v₀ evaluates to exactly 0
+  unfold extendedR
+  apply Finset.sum_eq_zero
+  intro d _
+
+  -- The inner sum over y ≠ c
+  have h_inner_zero : (∑ y ∈ Finset.univ.filter (· ≠ (monoColoring c) v₀),
+      vars.lam v₀ ((monoColoring c) v₀) y * ι (G.w s v₀ d y)) = 0 := by
+    apply Finset.sum_eq_zero
+    intro y hy
+    -- Extract the fact that y ≠ c from the filter condition
+    have hy_ne_c : y ≠ c := by
+      simp only [monoColoring, Finset.mem_filter, Finset.mem_univ, true_and] at hy
+      exact hy
+
+    -- 5. Apply the pure edge property: G.w = 0 in R
+    have hw_zero := h_pure y hy_ne_c d
+    rw [hw_zero]
+
+    -- ι(0) = 0, so the term vanishes
+    simp only [map_zero, mul_zero]
+
+  rw [h_inner_zero]
+  simp only [mul_zero]
+
+
+/-
+redundant, but shows how to use the separation -> endpoint pure, like in informal proof
+-/
+lemma endpoint_pure_vertex_exists_via_separation {R : Type*} [CommRing R] [IsDomain R]
+    (G : VCGraph V C R)
+    (h_mono : IsMonochromaticGraph G)
+    (hC : Fintype.card C > 2) (hV : Fintype.card V ≥ 4)
+    (s : V) (c : C) :
+    ∃ v ∈ connectedNeighbors G s,
+      ∀ (y : C), y ≠ c → ∀ (m : C), G.w s v m y = 0 := by
+  by_contra h_contra
+  push_neg at h_contra
+
+  -- 1. Construct the impurity witness map (σ)
+  -- (Notice how clean this is without the redundant v ≠ s)
+  have h_wit : ∀ v ∈ connectedNeighbors G s, ∃ y : C, y ≠ c ∧ ∃ m : C, G.w s v m y ≠ 0 := by
+    intro v hv
+    exact h_contra v hv
+
+  let σ : V → C := fun v => if hv : v ∈ connectedNeighbors G s then (h_wit v hv).choose else c
+
+  have hσ_ne : ∀ v ∈ connectedNeighbors G s, σ v ≠ c :=
+    fun v hv => by simp [σ, hv]; exact (h_wit v hv).choose_spec.1
+
+  have hσ_wit : ∀ v ∈ connectedNeighbors G s, ∃ m : C, G.w s v m (σ v) ≠ 0 :=
+    fun v hv => by simp [σ, hv]; exact (h_wit v hv).choose_spec.2
+
+  -- 2. Prove the index set is non-empty
+  have h_N_nonempty : (connectedNeighbors G s).Nonempty := by
+    obtain ⟨v, hv_ne, hv_nz⟩ := nonzero_incident_monochrome_edge G h_mono s c
+    use v
+    rw [mem_connectedNeighbors_iff]
+    exact ⟨hv_ne, c, c, hv_nz⟩
+
+  -- 3. Deploy Aristotle's Field Upgrade Kit
+  let S := FractionRing (Polynomial R)
+  let ι := toFracPolyHom R
+  have hι_inj := toFracPolyHom_injective (R := R)
+
+  -- 4. Apply algebraic separation evaluated at deltaLambdaVars
+  have h_prod_zero : ∀ z : C → S, z c * ∏ v ∈ connectedNeighbors G s, P_edge G ι s v z (σ v) = 0 := by
+    intro z
+    have h_eval := f_mono_eval_deltaLambda G ι s c σ hσ_ne z
+    rw [← h_eval]
+    -- Call the globally proven theorem directly!
+    exact algebraic_separation G ι h_mono hC hV s c (deltaLambdaVars z c σ)
+
+  -- 5. Setup linear factors for Aristotle's Lemma
+  let a : V → C → S := fun v m => ι (G.w s v m (σ v))
+
+  have h_a_nonzero : ∀ v ∈ connectedNeighbors G s, ∃ m : C, a v m ≠ 0 := by
+    intro v hv
+    obtain ⟨m, hm⟩ := hσ_wit v hv
+    use m
+    intro h
+    apply hm
+    apply hι_inj
+    rw [map_zero]
+    exact h
+
+  -- 6. Execute the contradiction
+  apply prod_linear_ne_zero_of_all_nonzero (connectedNeighbors G s) a c h_a_nonzero
+  intro z
+  exact h_prod_zero z
+
 
 end
