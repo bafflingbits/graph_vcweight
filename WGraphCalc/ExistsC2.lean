@@ -82,6 +82,10 @@ def ZModCycleGraph {m : ℕ} [NeZero (2 * m)] (equiv : V ≃ ZMod (2 * m)) : VCG
 ================================================================================
 2. THE ANNIHILATION LEMMA
 ================================================================================
+
+Note: this turned out to be unecessary
+Lean's aesop and simp tactics naturally defaulted to using the standard library's
+Finset.prod_eq_zero
 -/
 
 /-
@@ -213,31 +217,6 @@ private lemma oddMatching_covers {m : ℕ} [NeZero (2 * m)] (equiv : V ≃ ZMod 
   · exact ⟨ ⟨ k, by linarith ⟩, Or.inl rfl ⟩
 
 /-
-If v belongs to the a-th and k-th edges of OddMatching, then a = k.
--/
-omit [DecidableEq V] [Fintype V] in
-private lemma oddMatching_index_eq {m : ℕ} [NeZero (2 * m)]
-    (equiv : V ≃ ZMod (2 * m)) (v : V) (k a : Fin m)
-    (hk : equiv v = (2 * (k : ℕ) + 1 : ZMod (2 * m)) ∨ equiv v = (2 * (k : ℕ) + 2 : ZMod (2 * m)))
-    (ha : v ∈ s(equiv.symm ((2 * (a : ℕ) + 1 : ℕ) : ZMod (2 * m)),
-                equiv.symm ((2 * (a : ℕ) + 2 : ℕ) : ZMod (2 * m)))) :
-    a = k := by
-  simp_all +decide [ Sym2.mem_iff ];
-  rcases ha with ( rfl | rfl ) <;> rcases hk with ( hk | hk ) <;> simp_all +decide [ Fin.ext_iff ];
-  · norm_cast at hk;
-    rw [ ZMod.natCast_eq_natCast_iff ] at hk;
-    rw [ Nat.ModEq, Nat.mod_eq_of_lt, Nat.mod_eq_of_lt ] at hk <;> linarith [ Fin.is_lt a, Fin.is_lt k ];
-  · norm_cast at hk;
-    erw [ ZMod.natCast_eq_natCast_iff ] at hk ; simp_all +decide [ Nat.ModEq ];
-    have := congr_arg ( · % 2 ) hk; norm_num [ Nat.add_mod, Nat.mul_mod ] at this;
-  · norm_cast at hk;
-    erw [ ZMod.natCast_eq_natCast_iff ] at hk ; norm_num [ Nat.ModEq, Nat.add_mod, Nat.mul_mod ] at hk;
-    have := congr_arg ( · % 2 ) hk; norm_num [ Nat.add_mod, Nat.mul_mod ] at this;
-  · norm_cast at hk;
-    rw [ ZMod.natCast_eq_natCast_iff ] at hk;
-    rw [ Nat.ModEq, Nat.mod_eq_of_lt, Nat.mod_eq_of_lt ] at hk <;> linarith [ Fin.is_lt a, Fin.is_lt k ]
-
-/-
 OddMatching injectivity.
 -/
 omit [DecidableEq V] [Fintype V] in
@@ -257,27 +236,6 @@ private lemma oddMatching_injective {m : ℕ} [NeZero (2 * m)] (equiv : V ≃ ZM
   · norm_cast at h₁ h₂;
     erw [ ZMod.natCast_eq_natCast_iff ] at * ; norm_num [ Nat.ModEq, Nat.add_mod, Nat.mul_mod ] at *;
     have := congr_arg ( · % 2 ) h₁; norm_num [ Nat.add_mod, Nat.mul_mod ] at this;
-
-lemma isPerfectMatching_OddMatching {m : ℕ} [NeZero (2 * m)] (equiv : V ≃ ZMod (2 * m)) :
-    IsPerfectMatching (OddMatching equiv) := by
-  constructor;
-  · intro v
-    obtain ⟨k, hk⟩ := oddMatching_covers equiv v;
-    refine' fun _ => ⟨ _, ⟨ _, _ ⟩, _ ⟩;
-    exact s(equiv.symm ((2 * (k : ℕ) + 1 : ℕ) : ZMod (2 * m)), equiv.symm ((2 * (k : ℕ) + 2 : ℕ) : ZMod (2 * m)));
-    · exact Finset.mem_image.mpr ⟨ k, Finset.mem_univ _, rfl ⟩;
-    · grind +revert;
-    · intro e he
-      obtain ⟨a, ha⟩ := Finset.mem_image.mp he.left
-      have ha_eq : a = k := by
-        apply oddMatching_index_eq equiv v k a hk (by
-        grind)
-      aesop;
-  · simp +decide [ OddMatching ];
-    rcases m with ( _ | _ | m ) <;> norm_cast;
-    · exact False.elim ( NeZero.ne 0 rfl );
-    · simp +decide [ ZMod ];
-      rintro ⟨ ⟩
 
 /-!
 ================================================================================
