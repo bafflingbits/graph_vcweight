@@ -528,6 +528,83 @@ lemma endpoint_pure_vertex_exists {R : Type*} [CommRing R] [IsDomain R]
         rw [mem_connectedNeighbors_iff]; exact ⟨hv_ne, e, e, hv_nz⟩
       exact hv_nz (h_some_nonzero v hv_in e)
 
+/-! #### Helper lemmas for the main theorem -/
+
+omit [DecidableEq V] [Fintype V] [LinearOrder V] in
+/-- From `|C| > 2` and two colors `a b`, there exists a third color `e ≠ a ∧ e ≠ b`. -/
+lemma exists_third_color (hC : Fintype.card C > 2) (a b : C) :
+    ∃ e : C, e ≠ a ∧ e ≠ b := by
+      obtain ⟨ e, he ⟩ := Finset.exists_mem_ne ( show 1 < Finset.card ( Finset.univ.erase a ) from by rw [ Finset.card_erase_of_mem ( Finset.mem_univ _ ), Finset.card_univ ] ; omega ) b ; use e ; aesop
+
+omit [LinearOrder V] [DecidableEq C] in
+/-- A vertex `v ≠ s` not in `connectedNeighbors` is disconnected from `s`. -/
+lemma disconnected_of_not_connectedNeighbor {R : Type*} [CommRing R]
+    (G : VCGraph V C R) (s v : V) (hv : v ≠ s) (hv' : v ∉ connectedNeighbors G s) :
+    ∀ a b : C, G.w s v a b = 0 := by
+      simp_all +decide [ connectedNeighbors, disconnectedVertices ]
+
+omit [DecidableEq V] [Fintype V] [LinearOrder V] [DecidableEq C] [Fintype C] in
+/-- Exists element in a finset of card ≥ 2 different from a given element. -/
+lemma exists_ne_of_card_ge_two {T : Finset V} (hT : T.card ≥ 2) (u : V) (hu : u ∈ T) :
+    ∃ v ∈ T, v ≠ u := by
+      exact Finset.exists_mem_ne hT u
+
+omit [LinearOrder V] in
+/--
+**Pure Sigma Contradiction.** If for some `b ≠ c`, every connected neighbor has a
+nonzero weight to `b`, then `False` (by constructing mixed terms to force a third
+color to vanish everywhere, contradicting `nonzero_incident_monochrome_edge`).
+-/
+lemma pure_sigma_contradiction {R : Type*} [CommRing R] [IsDomain R]
+    (G : VCGraph V C R) (h_mono : IsMonochromaticGraph G)
+    (hC : Fintype.card C > 2) (hV : Fintype.card V ≥ 4)
+    (s : V) (c b : C) (hbc : b ≠ c)
+    (h_wit : ∀ v ∈ connectedNeighbors G s, ∃ m : C, G.w s v m b ≠ 0) :
+    False := by
+      -- By `no_degree_one_vertex`, `connectedNeighbors G s` has at least two elements. Let `CN` be `connectedNeighbors G s`.
+      set CN := connectedNeighbors G s with hCN_def
+      have hCN_card : CN.card ≥ 2 := by
+        apply no_degree_one_vertex G h_mono (by omega : Fintype.card C > 1) hV s;
+      -- By `exists_third_color`, get `e : C` with `e ≠ c` and `e ≠ b`.
+      obtain ⟨e, he_ne_c, he_ne_b⟩ : ∃ e : C, e ≠ c ∧ e ≠ b := exists_third_color hC c b;
+      -- Show ∀ u ∈ CN, ∀ m, G.w s u m e = 0 by contradiction.
+      have hCN_zero : ∀ u ∈ CN, ∀ m : C, G.w s u m e = 0 := by
+        intro u hu m
+        by_contra h_contra;
+        -- Define σ : V → C := fun v => if v = u then e else b.
+        set σ : V → C := fun v => if v = u then e else b with hσ_def
+        generalize_proofs at *; simp_all +decide
+        apply mixed_sigma_contradiction G h_mono s c σ (fun v hv => by
+          grind +ring) (by
+        obtain ⟨ v, hv, hv' ⟩ := exists_ne_of_card_ge_two hCN_card u hu; use u, hu, v, hv; aesop;) (fun v hv => by
+          grind +qlia);
+      -- By `nonzero_incident_monochrome_edge`, get `v` with `v ≠ s` and `G.w s v e e ≠ 0`.
+      obtain ⟨v, hv_ne_s, hv_wt⟩ : ∃ v : V, v ≠ s ∧ G.w s v e e ≠ 0 := nonzero_incident_monochrome_edge G h_mono s e;
+      exact hv_wt ( hCN_zero v ( mem_connectedNeighbors_iff G s v |>.2 ⟨ hv_ne_s, e, e, hv_wt ⟩ ) e )
+
+omit [LinearOrder V] in
+/--
+**Any Sigma Contradiction.** For any σ : V → C avoiding `c` on connected neighbors
+with all nonzero weight witnesses, `False`. Handles both mixed and pure cases.
+-/
+lemma any_sigma_contradiction {R : Type*} [CommRing R] [IsDomain R]
+    (G : VCGraph V C R) (h_mono : IsMonochromaticGraph G)
+    (hC : Fintype.card C > 2) (hV : Fintype.card V ≥ 4)
+    (s : V) (c : C) (σ : V → C)
+    (hσ : ∀ v ∈ connectedNeighbors G s, σ v ≠ c)
+    (h_wit : ∀ v ∈ connectedNeighbors G s, ∃ m : C, G.w s v m (σ v) ≠ 0) :
+    False := by
+      by_cases h_mixed : ∃ v₁ ∈ connectedNeighbors G s, ∃ v₂ ∈ connectedNeighbors G s, σ v₁ ≠ σ v₂;
+      · exact mixed_sigma_contradiction G h_mono s c σ hσ h_mixed h_wit;
+      · -- Since σ is pure on CN, pick any v₀ ∈ CN. Set b := σ v₀.
+        obtain ⟨v₀, hv₀⟩ : ∃ v₀ ∈ connectedNeighbors G s, ∀ v ∈ connectedNeighbors G s, σ v = σ v₀ := by
+          obtain ⟨v₀, hv₀⟩ : ∃ v₀ ∈ connectedNeighbors G s, True := by
+            have := no_degree_one_vertex G h_mono ( by linarith ) ( by linarith ) s;
+            exact Exists.elim ( Finset.card_pos.mp ( pos_of_gt this ) ) fun x hx => ⟨ x, hx, trivial ⟩;
+          exact ⟨ v₀, hv₀.1, fun v hv => Classical.not_not.1 fun h => h_mixed ⟨ v, hv, v₀, hv₀.1, h ⟩ ⟩;
+        convert pure_sigma_contradiction G h_mono hC hV s c ( σ v₀ ) ( hσ v₀ hv₀.1 ) _;
+        exact fun v hv => by obtain ⟨ m, hm ⟩ := h_wit v hv; exact ⟨ m, by simpa only [ hv₀.2 v hv ] using hm ⟩ ;
+
 /-! #### Main theorem -/
 
 /-
@@ -536,10 +613,17 @@ For a monochromatic graph with `|C| > 2` and `|V| ≥ 4`, the subset test
 function evaluated at any monochromatic coloring with any syzygy variables
 is identically zero.
 
-The proof uses `endpoint_pure_vertex_exists` to find a connected neighbor
-`v₀` with an endpoint-pure edge for color `c`. The R-edge factor at `v₀`
-then vanishes because all weights `w(s, v₀, d, y) = 0` for `y ≠ c`, making
-the product in `f_mono_eval` zero.
+Proof follows from:
+1) prod_P_zero_for_mixed_sigma : Mixed lambda terms individally equal zero.
+2) no_degree_one_vertex : There are at least two connected endpoints.
+3) For arbitrary colors a and b, if there exists a pure {a,b} lambda term from f(all a) which is not zero. Assume by contradiction that there exists a v in the connected endpoints such that P_{v,b} = 0, then the product in this term would be zero, which is a contradiction. Therefore P_{v,b} must be non-zero for every v in the connected endpoints.
+
+In the following, assume by contradiction that that there exists a pure {a,b} lambda term from f(all a) which is not zero. Therefore from step 3, P_{v,b} must be non-zero for every v in the connected endpoints.
+
+4) using mixed_sigma_contradiction : Because we have at least two endpoints, and three distinct colors, we can construct the following: For any u from the set of connected endpoints, consider the mixed lambda term with the non-zero P_{v,b} edges on every endpoint except u which will be a P_{u,c} edge with c!=b.
+5) using prod_linear_ne_zero_of_all_nonzero : Because by construction the P edges on vertices != u are nonzero, and this is a mixed term and so must be zero, this forces P_{u,c} = 0.
+6) As this construction worked for an arbitrary u, P_{u,c} = 0 for all u. This means there can be no monochrome c edge incident on the anchor, which is a contradiction with nonzero_incident_monochrome_edge. Therefore all the pure lambda terms must also be individually zero.
+7) Since both the mixed and the pure lambda terms are individually zero, f(all c) = 0 for all c.
 -/
 omit [LinearOrder V] in
 theorem algebraic_separation {R S : Type*} [CommRing R] [IsDomain R]
@@ -550,42 +634,23 @@ theorem algebraic_separation {R S : Type*} [CommRing R] [IsDomain R]
     (s : V) (c : C)
     (vars : SyzygyVars V C S) :
     f_mono_eval G ι vars s c = 0 := by
-  -- 1. Invoke your clean graph-theoretic lemma
-  obtain ⟨v₀, hv₀_in_N, h_pure⟩ := endpoint_pure_vertex_exists G h_mono hC hV s c
+  contrapose! h_mono;
+  have h_sigma : ∀ v ∈ connectedNeighbors G s, ∃ y ≠ c, ∃ m, G.w s v m y ≠ 0 := by
+    intro v hv
+    have h_ext : extendedR G ι vars s v (monoColoring c) ≠ 0 := by
+      have h_ext : ∏ v ∈ connectedNeighbors G s, extendedR G ι vars s v (monoColoring c) ≠ 0 := by
+        unfold f_mono_eval at h_mono; simp_all +decide;
+        unfold subsetTestFn at h_mono; simp_all +decide;
+      exact fun h => h_ext <| Finset.prod_eq_zero hv h;
+    contrapose! h_ext;
+    refine' Finset.sum_eq_zero fun d hd => _;
+    rw [ Finset.sum_eq_zero ] <;> simp +contextual;
+    exact fun x hx => Or.inr ( by rw [ h_ext x hx d ] ; simp +decide );
+  choose! y hy m hm using h_sigma;
+  have h_sigma : ∃ σ : V → C, (∀ v ∈ connectedNeighbors G s, σ v ≠ c) ∧ (∀ v ∈ connectedNeighbors G s, ∃ m, G.w s v m (σ v) ≠ 0) := by
+    exact ⟨ fun v => if hv : v ∈ connectedNeighbors G s then y v hv else c, fun v hv => by simpa [ hv ] using hy v hv, fun v hv => ⟨ m v hv, by simpa [ hv ] using hm v hv ⟩ ⟩;
+  exact fun h => any_sigma_contradiction G h hC hV s c h_sigma.choose h_sigma.choose_spec.1 h_sigma.choose_spec.2
 
-  -- 2. Unfold the test function to expose the product
-  unfold f_mono_eval subsetTestFn
-
-  -- The expression is `z_c * ∏ ...`. We just need the product to be zero.
-  apply mul_eq_zero_of_right
-
-  -- 3. A product over a Finset is zero if one specific factor is zero
-  apply Finset.prod_eq_zero hv₀_in_N
-
-  -- 4. Prove that the extended R-edge for v₀ evaluates to exactly 0
-  unfold extendedR
-  apply Finset.sum_eq_zero
-  intro d _
-
-  -- The inner sum over y ≠ c
-  have h_inner_zero : (∑ y ∈ Finset.univ.filter (· ≠ (monoColoring c) v₀),
-      vars.lam v₀ ((monoColoring c) v₀) y * ι (G.w s v₀ d y)) = 0 := by
-    apply Finset.sum_eq_zero
-    intro y hy
-    -- Extract the fact that y ≠ c from the filter condition
-    have hy_ne_c : y ≠ c := by
-      simp only [monoColoring, Finset.mem_filter, Finset.mem_univ, true_and] at hy
-      exact hy
-
-    -- 5. Apply the pure edge property: G.w = 0 in R
-    have hw_zero := h_pure y hy_ne_c d
-    rw [hw_zero]
-
-    -- ι(0) = 0, so the term vanishes
-    simp only [map_zero, mul_zero]
-
-  rw [h_inner_zero]
-  simp only [mul_zero]
 
 
 /-
