@@ -123,7 +123,6 @@ section DeterministicTarget
 
 variable {G : VCGraph V C R} {pi : V ≃ V}
 
--- Helper to safely extract the simple existence proof from the ExistsUnique (∃!)
 omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
 lemma degree_exists (h_parity : ParityLockedInvolution G pi) (v : V) (c d : C) (h_neq : c ≠ d) :
     ∃ u, u ≠ pi v ∧ G.w v u c d ≠ 0 := by
@@ -137,25 +136,24 @@ noncomputable def targetU (h_parity : ParityLockedInvolution G pi)
   Classical.choose (degree_exists h_parity v c d h_neq)
 
 omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
-/-- The mathematical properties of the extracted target `u`. -/
-lemma targetU_spec (h_parity : ParityLockedInvolution G pi) (v : V) (c d : C) (h_neq : c ≠ d) :
-    targetU h_parity v c d h_neq ≠ pi v ∧ G.w v (targetU h_parity v c d h_neq) c d ≠ 0 :=
-  Classical.choose_spec (degree_exists h_parity v c d h_neq)
+/-- A state is "active" if it contains at least two different colors. -/
+def IsActiveState (x : V → C) : Prop :=
+  ∃ v w, x v ≠ x w
 
 omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
-/-- A state is "active" if it contains at least one bi-colored bridge. -/
-def IsActiveState (pi : V ≃ V) (x : V → C) : Prop :=
-  ∃ v, x v ≠ x (pi v)
-
-omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
-/-- Deterministically extract a canonical vertex `v` belonging to a bi-colored bridge. -/
-noncomputable def targetV (pi : V ≃ V) (x : V → C) (h_active : IsActiveState pi x) : V :=
+/-- Extract the first vertex `v`. -/
+noncomputable def targetV (x : V → C) (h_active : IsActiveState x) : V :=
   Classical.choose h_active
 
 omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
-lemma targetV_spec (pi : V ≃ V) (x : V → C) (h_active : IsActiveState pi x) :
-    x (targetV pi x h_active) ≠ x (pi (targetV pi x h_active)) :=
-  Classical.choose_spec h_active
+/-- Extract a vertex `w` that has a different color than `v`. -/
+noncomputable def targetW (x : V → C) (h_active : IsActiveState x) : V :=
+  Classical.choose (Classical.choose_spec h_active)
+
+omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
+lemma target_neq (x : V → C) (h_active : IsActiveState x) :
+    x (targetV x h_active) ≠ x (targetW x h_active) :=
+  Classical.choose_spec (Classical.choose_spec h_active)
 
 end DeterministicTarget
 
@@ -182,11 +180,12 @@ open Classical in
 /-- The deterministic Involution toggle.
     Uses Dependent If-Then-Else (dite) to safely pass the active proof to the extractors. -/
 noncomputable def Phi (M : Finset (Sym2 V)) : Finset (Sym2 V) :=
-  if h_active : IsActiveState pi x then
-    let v := targetV pi x h_active
+  if h_active : IsActiveState x then
+    let v := targetV x h_active
+    let w := targetW x h_active
     let c := x v
-    let d := x (pi v)
-    let h_neq := targetV_spec pi x h_active
+    let d := x w
+    let h_neq := target_neq x h_active
     let u := targetU h_parity v c d h_neq
     toggleCycle pi u v M
   else
@@ -229,6 +228,18 @@ lemma w_eq_one_of_monochrome (h_parity : ParityLockedInvolution G pi)
     W G Finset.univ x = 1 := by
   sorry
 
+omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
+/-- If a coloring is Multicolor, it is an Active State. -/
+lemma active_of_multicolor [Nonempty V] {x : V → C} (h_multi : Multicolor x) :
+    IsActiveState x := by
+  unfold Multicolor Monochrome IsActiveState at *
+  push_neg at h_multi
+  -- Pick an arbitrary starting vertex
+  let v0 := Classical.choice ‹Nonempty V›
+  -- Since it's not monochrome, there must be some vertex that differs from v0
+  rcases h_multi (x v0) with ⟨w, hw⟩
+  exact ⟨w, v0, hw⟩
+
 /-!
 ================================================================================
 5. THE MAIN THEOREM: PARITY LOCKED -> MONOCHROMATIC
@@ -237,7 +248,7 @@ lemma w_eq_one_of_monochrome (h_parity : ParityLockedInvolution G pi)
 
 /-- The Master Cancellation Theorem: Any graph satisfying the Parity-Locked Involution
     property is mathematically forced to be a monochromatic graph. -/
-theorem parity_locked_monochromatic (h_parity : ParityLockedInvolution G pi) :
+theorem parity_locked_monochromatic [Nonempty V] (h_parity : ParityLockedInvolution G pi) :
     IsMonochromaticGraph G := by
   -- Split the definition into its two core requirements
   constructor
