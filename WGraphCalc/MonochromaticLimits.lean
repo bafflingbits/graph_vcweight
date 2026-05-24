@@ -1,12 +1,6 @@
 /-
-  WGraphCalc/MonochromaticLimits.lean
-
   Formalization of statements from the section "Endpoint-Pure Edges and
-  Structural Rigidity" of nsyz_pass2a.tex (Theorems 5.3, 5.4, Lemma 5.4,
-  and Corollary 5.5).
-
-  The endpoint-pure results (Theorem 5.1, Corollary 5.2) are already in
-  AlgebraicSeparation.lean.
+  Structural Rigidity" of nsyz_pass2a.tex
 -/
 import WGraphCalc.AlgebraicSeparation
 import WGraphCalc.CubicMatching
@@ -31,6 +25,14 @@ noncomputable section
 -- ============================================================================
 -- Definitions
 -- ============================================================================
+
+/--
+An edge `(u, v)` is endpoint-pure for color `c` if `w(u, v, m, y) = 0`
+for all `m` and all `y ≠ c`.
+-/
+def IsEndpointPure {R : Type*} [CommRing R]
+    (G : VCGraph V C R) (u v : V) (c : C) : Prop :=
+  ∀ y : C, y ≠ c → ∀ m : C, G.w u v m y = 0
 
 /--
 An edge `(u, v)` is a simple monochrome edge if there exists a unique color
@@ -91,6 +93,107 @@ lemma nonzero_pm_prod_ne_zero {R : Type*} [CommRing R] [IsDomain R]
     (hM : IsNonZeroPerfectMatchingOn G Finset.univ M x) :
     ∏ e ∈ M, evalEdge G x e ≠ 0 := by
   exact Finset.prod_ne_zero_iff.mpr fun e he => nonzero_pm_evalEdge_ne_zero G M x hM e he
+
+-- ============================================================================
+-- Existence of Distinct Endpoint-Pure Edges
+-- ============================================================================
+
+/-
+redundant, but shows how to use the separation -> endpoint pure, like in informal proof
+-/
+omit [LinearOrder V] in
+lemma endpoint_pure_vertex_exists {R : Type*} [CommRing R] [IsDomain R]
+    (G : VCGraph V C R)
+    (h_mono : IsMonochromaticGraph G)
+    (hC : Fintype.card C > 2) (hV : Fintype.card V ≥ 4)
+    (s : V) (c : C) :
+    ∃ v ∈ connectedNeighbors G s,
+      ∀ (y : C), y ≠ c → ∀ (m : C), G.w s v m y = 0 := by
+  by_contra h_contra
+  push_neg at h_contra
+
+  -- 1. Construct the impurity witness map (σ)
+  -- (Notice how clean this is without the redundant v ≠ s)
+  have h_wit : ∀ v ∈ connectedNeighbors G s, ∃ y : C, y ≠ c ∧ ∃ m : C, G.w s v m y ≠ 0 := by
+    intro v hv
+    exact h_contra v hv
+
+  let σ : V → C := fun v => if hv : v ∈ connectedNeighbors G s then (h_wit v hv).choose else c
+
+  have hσ_ne : ∀ v ∈ connectedNeighbors G s, σ v ≠ c :=
+    fun v hv => by simp [σ, hv]; exact (h_wit v hv).choose_spec.1
+
+  have hσ_wit : ∀ v ∈ connectedNeighbors G s, ∃ m : C, G.w s v m (σ v) ≠ 0 :=
+    fun v hv => by simp [σ, hv]; exact (h_wit v hv).choose_spec.2
+
+  -- 2. Prove the index set is non-empty
+  have h_N_nonempty : (connectedNeighbors G s).Nonempty := by
+    obtain ⟨v, hv_ne, hv_nz⟩ := nonzero_incident_monochrome_edge G h_mono s c
+    use v
+    rw [mem_connectedNeighbors_iff]
+    exact ⟨hv_ne, c, c, hv_nz⟩
+
+  -- 3. Deploy Aristotle's Field Upgrade Kit
+  let S := FractionRing (Polynomial R)
+  let ι := toFracPolyHom R
+  have hι_inj := toFracPolyHom_injective (R := R)
+
+  -- 4. Apply algebraic separation evaluated at deltaLambdaVars
+  have h_prod_zero : ∀ z : C → S, z c * ∏ v ∈ connectedNeighbors G s, P_edge G ι s v z (σ v) = 0 := by
+    intro z
+    have h_eval := f_mono_eval_deltaLambda G ι s c σ hσ_ne z
+    rw [← h_eval]
+    -- Call the globally proven theorem directly!
+    exact algebraic_separation G ι h_mono hC hV s c (deltaLambdaVars z c σ)
+
+  -- 5. Setup linear factors for Aristotle's Lemma
+  let a : V → C → S := fun v m => ι (G.w s v m (σ v))
+
+  have h_a_nonzero : ∀ v ∈ connectedNeighbors G s, ∃ m : C, a v m ≠ 0 := by
+    intro v hv
+    obtain ⟨m, hm⟩ := hσ_wit v hv
+    use m
+    intro h
+    apply hm
+    apply hι_inj
+    rw [map_zero]
+    exact h
+
+  -- 6. Execute the contradiction
+  apply prod_linear_ne_zero_of_all_nonzero (connectedNeighbors G s) a c h_a_nonzero
+  intro z
+  exact h_prod_zero z
+
+/-
+**Distinct Non-Empty Endpoint-Pure Neighbors (Corollary 4.2).**
+For each vertex `s ∈ V` in a monochromatic graph with `|C| > 2` and `|V| ≥ 4`,
+there exists an injective function `k : C → V` such that for each color `c`,
+`k c` is a connected neighbor of `s` and the edge `(s, k c)` is endpoint-pure
+for color `c`.
+
+The proof uses `endpoint_pure_vertex_exists` to obtain, for each color `c`,
+a connected neighbor that is endpoint-pure for `c`. Injectivity follows
+because if `k c = k d = v` for distinct colors `c ≠ d`, then endpoint-purity
+for both `c` and `d` forces all edge weights to zero (for any `b`: if `b ≠ c`
+then zero by `c`-purity; if `b = c` then `c ≠ d` so zero by `d`-purity),
+contradicting `v ∈ connectedNeighbors G s`.
+-/
+omit [LinearOrder V] in
+theorem distinct_nonempty_endpoint_pure_neighbors {R : Type*} [CommRing R] [IsDomain R]
+    (G : VCGraph V C R)
+    (h_mono : IsMonochromaticGraph G)
+    (hC : Fintype.card C > 2) (hV : Fintype.card V ≥ 4)
+    (s : V) :
+    ∃ k : C → V, Function.Injective k ∧
+      ∀ c : C, k c ∈ connectedNeighbors G s ∧ IsEndpointPure G s (k c) c := by
+  -- Apply endpoint_pure_vertex_exists to get a function k that maps each color c to a vertex in connectedNeighbors G s that is endpoint-pure for c.
+  obtain ⟨k, hk⟩ : ∃ k : C → V, ∀ c, k c ∈ connectedNeighbors G s ∧ IsEndpointPure G s (k c) c := by
+    exact ⟨ fun c => Classical.choose ( endpoint_pure_vertex_exists G h_mono hC hV s c ), fun c => Classical.choose_spec ( endpoint_pure_vertex_exists G h_mono hC hV s c ) ⟩;
+  refine' ⟨ k, _, hk ⟩;
+  intro c d hcd;
+  have := hk c; have := hk d; simp_all +decide [ IsEndpointPure ] ;
+  obtain ⟨ a, b, hab ⟩ := mem_connectedNeighbors_iff G s ( k c ) |>.1 ( hk c |>.1 ) |>.2;
+  grind +splitIndPred
 
 -- ============================================================================
 -- Extracted One-factorization bijection properties for convenience
