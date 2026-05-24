@@ -440,7 +440,7 @@ Case analysis on whether `y_of` is mixed or constant, combined with
 `prod_P_zero_for_mixed_sigma` and `prod_linear_ne_zero_of_all_nonzero`,
 yields a contradiction.
 -/
-lemma endpoint_pure_vertex_exists {R : Type*} [CommRing R] [IsDomain R]
+lemma old_endpoint_pure_vertex_exists {R : Type*} [CommRing R] [IsDomain R]
     (G : VCGraph V C R)
     (h_mono : IsMonochromaticGraph G)
     (hC : Fintype.card C > 2) (hV : Fintype.card V ≥ 4)
@@ -657,7 +657,7 @@ theorem algebraic_separation {R S : Type*} [CommRing R] [IsDomain R]
 redundant, but shows how to use the separation -> endpoint pure, like in informal proof
 -/
 omit [LinearOrder V] in
-lemma endpoint_pure_vertex_exists_via_separation {R : Type*} [CommRing R] [IsDomain R]
+lemma endpoint_pure_vertex_exists {R : Type*} [CommRing R] [IsDomain R]
     (G : VCGraph V C R)
     (h_mono : IsMonochromaticGraph G)
     (hC : Fintype.card C > 2) (hV : Fintype.card V ≥ 4)
