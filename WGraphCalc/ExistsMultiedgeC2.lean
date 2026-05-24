@@ -122,37 +122,126 @@ section GraphBuilders
 variable (R : Type*) [CommRing R]
 
 /-- The bijection defining the involution pi(2m) = 2m+1 for both graph families. -/
-def cycleInvolution {m : ℕ} : ZMod m ≃ ZMod m where
-  toFun := fun v => if v.val % 2 = 0 then v + 1 else v - 1
-  invFun := fun v => if v.val % 2 = 0 then v + 1 else v - 1
-  left_inv := by sorry
-  right_inv := by sorry
+def cycleInvolution {m : ℕ} [NeZero m] : ZMod m ≃ ZMod m where
+  toFun := fun v => if m % 2 = 0 then (if v.val % 2 = 0 then v + 1 else v - 1) else v
+  invFun := fun v => if m % 2 = 0 then (if v.val % 2 = 0 then v + 1 else v - 1) else v
+  left_inv := fun v => by
+    dsimp
+    by_cases hm : m % 2 = 0
+    · simp only [if_pos hm]
+
+      -- Safely establish 1 < m without division
+      have h_m_pos : 1 < m := by
+        have h_nz : m ≠ 0 := NeZero.ne m
+        omega
+      haveI : Fact (1 < m) := ⟨h_m_pos⟩
+
+      by_cases h : v.val % 2 = 0
+      · have eq1 : v + 1 - 1 = v := by ring
+        have h_val : (v + 1).val = v.val + 1 := by
+          rw [ZMod.val_add, ZMod.val_one m]
+          -- Explicitly provide the upper bound so omega can do the parity math natively
+          have h_v_lt : v.val < m := ZMod.val_lt v
+          apply Nat.mod_eq_of_lt
+          omega
+        have h2 : ¬((v + 1).val % 2 = 0) := by rw [h_val]; omega
+        rw [if_pos h, if_neg h2, eq1]
+      · have eq1 : v - 1 + 1 = v := by ring
+        have h_val : (v - 1).val = v.val - 1 := by
+          have h_one : (1 : ZMod m).val = 1 := ZMod.val_one m
+          have h_le : (1 : ZMod m).val ≤ v.val := by
+            rw [h_one]
+            -- Since v is odd (¬ v.val % 2 = 0), omega knows v >= 1
+            omega
+          have hs := ZMod.val_sub h_le
+          rw [h_one] at hs
+          exact hs
+        have h2 : (v - 1).val % 2 = 0 := by rw [h_val]; omega
+        rw [if_neg h, if_pos h2, eq1]
+    · simp only [if_neg hm]
+  right_inv := fun v => by
+    dsimp
+    by_cases hm : m % 2 = 0
+    · simp only [if_pos hm]
+
+      have h_m_pos : 1 < m := by
+        have h_nz : m ≠ 0 := NeZero.ne m
+        omega
+      haveI : Fact (1 < m) := ⟨h_m_pos⟩
+
+      by_cases h : v.val % 2 = 0
+      · have eq1 : v + 1 - 1 = v := by ring
+        have h_val : (v + 1).val = v.val + 1 := by
+          rw [ZMod.val_add, ZMod.val_one m]
+          have h_v_lt : v.val < m := ZMod.val_lt v
+          apply Nat.mod_eq_of_lt
+          omega
+        have h2 : ¬((v + 1).val % 2 = 0) := by rw [h_val]; omega
+        rw [if_pos h, if_neg h2, eq1]
+      · have eq1 : v - 1 + 1 = v := by ring
+        have h_val : (v - 1).val = v.val - 1 := by
+          have h_one : (1 : ZMod m).val = 1 := ZMod.val_one m
+          have h_le : (1 : ZMod m).val ≤ v.val := by
+            rw [h_one]
+            omega
+          have hs := ZMod.val_sub h_le
+          rw [h_one] at hs
+          exact hs
+        have h2 : (v - 1).val % 2 = 0 := by rw [h_val]; omega
+        rw [if_neg h, if_pos h2, eq1]
+    · simp only [if_neg hm]
 
 /-- Graph Builder for |V| = 4k + 2.
     Constructs the two disjoint cycles (one positive, one negative). -/
 def build4k2Graph (k : ℕ) : VCGraph (ZMod (4 * k + 2)) (ZMod 2) R where
   w := fun u v c d =>
-    -- Weight definition stub:
-    -- If {u, v} is a bridge {2m, 2m+1} and c=d, return 1
-    -- If {u, v} is the cycle {2m, 2m+2} and c!=d, return 1
-    -- If {u, v} is the shadow cycle {2m+1, 2m+3} and c!=d, return -1
-    -- Else return 0
-    sorry
-  symm := by sorry
+    if c = d ∧ ((u.val % 2 = 0 ∧ v = u + 1) ∨ (v.val % 2 = 0 ∧ u = v + 1)) then 1
+    else if c ≠ d ∧ ((u.val % 2 = 0 ∧ v = u + 2) ∨ (v.val % 2 = 0 ∧ u = v + 2)) then 1
+    else if c ≠ d ∧ ((u.val % 2 = 1 ∧ v = u + 2) ∨ (v.val % 2 = 1 ∧ u = v + 2)) then -1
+    else 0
+  symm := by
+    intro u v c d
+    dsimp
+    have hc : c = d ↔ d = c := by constructor <;> rintro rfl <;> rfl
+    have hne : c ≠ d ↔ d ≠ c := ne_comm
+    have h_br : ((u.val % 2 = 0 ∧ v = u + 1) ∨ (v.val % 2 = 0 ∧ u = v + 1)) ↔
+                ((v.val % 2 = 0 ∧ u = v + 1) ∨ (u.val % 2 = 0 ∧ v = u + 1)) := Or.comm
+    have h_mu : ((u.val % 2 = 0 ∧ v = u + 2) ∨ (v.val % 2 = 0 ∧ u = v + 2)) ↔
+                ((v.val % 2 = 0 ∧ u = v + 2) ∨ (u.val % 2 = 0 ∧ v = u + 2)) := Or.comm
+    have h_sh : ((u.val % 2 = 1 ∧ v = u + 2) ∨ (v.val % 2 = 1 ∧ u = v + 2)) ↔
+                ((v.val % 2 = 1 ∧ u = v + 2) ∨ (u.val % 2 = 1 ∧ v = u + 2)) := Or.comm
+    simp only [hc, h_br, h_mu, h_sh]
 
 /-- Graph Builder for |V| = 4k.
     Constructs the single contiguous, weaved cycle. -/
 def build4kGraph (k : ℕ) : VCGraph (ZMod (4 * k)) (ZMod 2) R where
   w := fun u v c d =>
-    -- Weight definition stub:
-    -- If {u, v} is a bridge {2m, 2m+1} and c=d, return 1
-    -- If {u, v} is the path {2m, 2m+2} (m >= 1) and c!=d, return 1
-    -- If {u, v} is the shadow path {2m+1, 2m+3} and c!=d, return -1
-    -- If {u, v} is the cross-edge {0, 3} and c!=d, return 1
-    -- If {u, v} is the shadow cross-edge {1, 2} and c!=d, return -1
-    -- Else return 0
-    sorry
-  symm := by sorry
+    if c = d ∧ ((u.val % 2 = 0 ∧ v = u + 1) ∨ (v.val % 2 = 0 ∧ u = v + 1)) then 1
+    else if c ≠ d ∧ ((u = 0 ∧ v = 3) ∨ (v = 0 ∧ u = 3)) then 1
+    else if c ≠ d ∧ ((u = 1 ∧ v = 2) ∨ (v = 1 ∧ u = 2)) then -1
+    else if c ≠ d ∧ ((u.val % 2 = 0 ∧ v = u + 2 ∧ u ≠ 0 ∧ v ≠ 0) ∨
+                     (v.val % 2 = 0 ∧ u = v + 2 ∧ v ≠ 0 ∧ u ≠ 0)) then 1
+    else if c ≠ d ∧ ((u.val % 2 = 1 ∧ v = u + 2 ∧ u ≠ 1 ∧ v ≠ 1) ∨
+                     (v.val % 2 = 1 ∧ u = v + 2 ∧ v ≠ 1 ∧ u ≠ 1)) then -1
+    else 0
+  symm := by
+    intro u v c d
+    dsimp
+    have hc : c = d ↔ d = c := by constructor <;> rintro rfl <;> rfl
+    have hne : c ≠ d ↔ d ≠ c := ne_comm
+    have h_br : ((u.val % 2 = 0 ∧ v = u + 1) ∨ (v.val % 2 = 0 ∧ u = v + 1)) ↔
+                ((v.val % 2 = 0 ∧ u = v + 1) ∨ (u.val % 2 = 0 ∧ v = u + 1)) := Or.comm
+    have h_c1 : ((u = 0 ∧ v = 3) ∨ (v = 0 ∧ u = 3)) ↔ ((v = 0 ∧ u = 3) ∨ (u = 0 ∧ v = 3)) := Or.comm
+    have h_c2 : ((u = 1 ∧ v = 2) ∨ (v = 1 ∧ u = 2)) ↔ ((v = 1 ∧ u = 2) ∨ (u = 1 ∧ v = 2)) := Or.comm
+    have h_p1 : ((u.val % 2 = 0 ∧ v = u + 2 ∧ u ≠ 0 ∧ v ≠ 0) ∨
+                 (v.val % 2 = 0 ∧ u = v + 2 ∧ v ≠ 0 ∧ u ≠ 0)) ↔
+                ((v.val % 2 = 0 ∧ u = v + 2 ∧ v ≠ 0 ∧ u ≠ 0) ∨
+                 (u.val % 2 = 0 ∧ v = u + 2 ∧ u ≠ 0 ∧ v ≠ 0)) := Or.comm
+    have h_p2 : ((u.val % 2 = 1 ∧ v = u + 2 ∧ u ≠ 1 ∧ v ≠ 1) ∨
+                 (v.val % 2 = 1 ∧ u = v + 2 ∧ v ≠ 1 ∧ u ≠ 1)) ↔
+                ((v.val % 2 = 1 ∧ u = v + 2 ∧ v ≠ 1 ∧ u ≠ 1) ∨
+                 (u.val % 2 = 1 ∧ v = u + 2 ∧ u ≠ 1 ∧ v ≠ 1)) := Or.comm
+    simp only [hc, h_br, h_c1, h_c2, h_p1, h_p2]
 
 /-!
 ================================================================================
