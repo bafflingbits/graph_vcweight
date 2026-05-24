@@ -1,14 +1,6 @@
 /-
-  WGraphCalc/AlgebraicSeparation.lean
-
   Algebraic separation and monochromatic graph structural lemmas from
-  Section 4 of "Global Star Syzygies and Structural Rigidity in
-  Monochromatic Graphs" (nsyz_pass2a.tex).
-
-  Solution found by Aristotle reverses the argument and proves an endpoint pure
-    edge exists -> therefore the separation is true. This is actually closer to
-    how I originally came across the result, but is not as convenient as having
-    the result packaged as some linear factor = 0 as a polynomial identity.
+  Section "Monochromatic Graphs and Algebraic Separation" (nsyz_pass2a.tex).
 
   prod_linear_ne_zero_of_all_nonzero
     implemented with S infinite, and internally uses MvPolynomial.
@@ -78,14 +70,6 @@ The P-edge: the linear functional
 noncomputable def P_edge {R S : Type*} [CommRing R] [CommRing S]
     (G : VCGraph V C R) (ι : R →+* S) (s v : V) (z : C → S) (d : C) : S :=
   ∑ m : C, z m * ι (G.w s v m d)
-
-/--
-An edge `(u, v)` is endpoint-pure for color `c` if `w(u, v, m, y) = 0`
-for all `m` and all `y ≠ c`.
--/
-def IsEndpointPure {R : Type*} [CommRing R]
-    (G : VCGraph V C R) (u v : V) (c : C) : Prop :=
-  ∀ y : C, y ≠ c → ∀ m : C, G.w u v m y = 0
 
 /--
 The f_mono_eval: the subset test function evaluated at the monochromatic
@@ -424,110 +408,6 @@ lemma mixed_sigma_contradiction {R : Type*} [CommRing R] [IsDomain R] [Nontrivia
       · intro v hv; obtain ⟨ m, hm ⟩ := h_wit v hv; use m; simp +decide [ hm ] ;
       · convert h using 1
 
-/-! #### Step 4: Existence of endpoint-pure vertex -/
-
-omit [LinearOrder V] in
-/--
-For each color `c`, there exists a connected neighbor `v₀ ≠ s` such that
-the edge `(s, v₀)` is endpoint-pure for `c`:
-`w(s, v₀, m, y) = 0` for all `m` and all `y ≠ c`.
-
-The `v ≠ s` condition is guaranteed because `connectedNeighbors G s ⊆ univ.erase s`.
-
-The proof goes by contradiction: if no such vertex exists, each connected
-neighbor `v` has a witness color `y_of(v) ≠ c` with some nonzero weight.
-Case analysis on whether `y_of` is mixed or constant, combined with
-`prod_P_zero_for_mixed_sigma` and `prod_linear_ne_zero_of_all_nonzero`,
-yields a contradiction.
--/
-lemma old_endpoint_pure_vertex_exists {R : Type*} [CommRing R] [IsDomain R]
-    (G : VCGraph V C R)
-    (h_mono : IsMonochromaticGraph G)
-    (hC : Fintype.card C > 2) (hV : Fintype.card V ≥ 4)
-    (s : V) (c : C) :
-    ∃ v ∈ connectedNeighbors G s,
-      ∀ (y : C), y ≠ c → ∀ (m : C), G.w s v m y = 0 := by
-  by_contra h_contra
-  push_neg at h_contra
-
-  -- Each connected neighbor has a non-endpoint-pure witness
-  -- (Notice this is simpler now since v ≠ s is removed from the goal)
-  have h_wit_raw : ∀ v ∈ connectedNeighbors G s,
-      ∃ y : C, y ≠ c ∧ ∃ m : C, G.w s v m y ≠ 0 := by
-    intro v hv
-    exact h_contra v hv
-
-  -- Define witness function y_of
-  let y_of : V → C := fun v =>
-    if hv : v ∈ connectedNeighbors G s then (h_wit_raw v hv).choose else c
-
-  have hy_ne : ∀ v ∈ connectedNeighbors G s, y_of v ≠ c := by
-    intro v hv; simp only [y_of, hv, dite_true]
-    exact (h_wit_raw v hv).choose_spec.1
-
-  have hy_wit : ∀ v ∈ connectedNeighbors G s, ∃ m : C, G.w s v m (y_of v) ≠ 0 := by
-    intro v hv; simp only [y_of, hv, dite_true]
-    exact (h_wit_raw v hv).choose_spec.2
-
-  have hS2 := no_degree_one_vertex G h_mono (by omega) hV s
-
-  by_cases h_mixed : ∃ v₁ ∈ connectedNeighbors G s, ∃ v₂ ∈ connectedNeighbors G s,
-      y_of v₁ ≠ y_of v₂
-  · -- Case A: y_of is mixed
-    -- We pass the FractionRing upgrade kit explicitly to handle the S and ι variables
-    -- internally, keeping the lemma signature pure.
-    exact mixed_sigma_contradiction G h_mono s c y_of hy_ne h_mixed hy_wit
-
-  · -- Case B: y_of is constant on connectedNeighbors G s
-    push_neg at h_mixed
-    obtain ⟨v₁, hv₁, v₂, hv₂, hv12⟩ := Finset.one_lt_card.mp (by omega : 1 < (connectedNeighbors G s).card)
-    set d := y_of v₁
-    have hdc : d ≠ c := hy_ne v₁ hv₁
-    have h_all_d : ∀ v ∈ connectedNeighbors G s, y_of v = d := fun v hv => h_mixed v hv v₁ hv₁
-
-    -- Get third color e ≠ c, ≠ d
-    have h3 : ∃ e : C, e ≠ c ∧ e ≠ d := by
-      by_contra h; push_neg at h
-      have hall : ∀ x : C, x = c ∨ x = d := fun x => by
-        by_contra hx; push_neg at hx; exact absurd (h x hx.1) hx.2
-      have : Fintype.card C ≤ 2 := by
-        have h1 : Finset.univ ⊆ ({c, d} : Finset C) := by intro x _; simp [hall x]
-        calc Fintype.card C = Finset.card (Finset.univ : Finset C) := (Finset.card_univ).symm
-          _ ≤ ({c, d} : Finset C).card := Finset.card_le_card h1
-          _ ≤ 2 := Finset.card_insert_le _ _ |>.trans (by simp)
-      omega
-    obtain ⟨e, hec, hed⟩ := h3
-
-    by_cases h_some_nonzero : ∃ u ∈ connectedNeighbors G s, ∃ m' : C, G.w s u m' e ≠ 0
-    · -- Sub-case B1: some vertex has nonzero weight at color e
-      obtain ⟨u, hu, m', hm'⟩ := h_some_nonzero
-      set σ : V → C := fun v => if v = u then e else d
-
-      have hσ : ∀ v ∈ connectedNeighbors G s, σ v ≠ c := by
-        intro v _; simp [σ]; split_ifs <;> [exact hec; exact hdc]
-
-      have hσ_mixed : ∃ u₁ ∈ connectedNeighbors G s, ∃ u₂ ∈ connectedNeighbors G s,
-          σ u₁ ≠ σ u₂ := by
-        by_cases hv₁u : v₁ = u
-        · exact ⟨v₁, hv₁, v₂, hv₂, by simp [σ, hv₁u, show v₂ ≠ u from hv₁u ▸ hv12.symm, hed]⟩
-        · exact ⟨u, hu, v₁, hv₁, by simp [σ, hv₁u, hed]⟩
-
-      have h_σ_wit : ∀ v ∈ connectedNeighbors G s, ∃ m : C, G.w s v m (σ v) ≠ 0 := by
-        intro v hv; simp only [σ]
-        split_ifs with h
-        · subst h; exact ⟨m', hm'⟩
-        · rw [← h_all_d v hv]; exact hy_wit v hv
-
-      -- Again, we internalize the algebraic requirement
-      exact mixed_sigma_contradiction (R := R) G h_mono s c σ hσ hσ_mixed h_σ_wit
-
-    · -- Sub-case B2: all vertices have zero weight at color e
-      push_neg at h_some_nonzero
-      obtain ⟨v, hv_ne, hv_nz⟩ := nonzero_incident_monochrome_edge G h_mono s e
-      have hv_in : v ∈ connectedNeighbors G s := by
-        rw [mem_connectedNeighbors_iff]; exact ⟨hv_ne, e, e, hv_nz⟩
-      exact hv_nz (h_some_nonzero v hv_in e)
-
 /-! #### Helper lemmas for the main theorem -/
 
 omit [DecidableEq V] [Fintype V] [LinearOrder V] in
@@ -652,6 +532,13 @@ theorem algebraic_separation {R S : Type*} [CommRing R] [IsDomain R]
   exact fun h => any_sigma_contradiction G h hC hV s c h_sigma.choose h_sigma.choose_spec.1 h_sigma.choose_spec.2
 
 
+/--
+An edge `(u, v)` is endpoint-pure for color `c` if `w(u, v, m, y) = 0`
+for all `m` and all `y ≠ c`.
+-/
+def IsEndpointPure {R : Type*} [CommRing R]
+    (G : VCGraph V C R) (u v : V) (c : C) : Prop :=
+  ∀ y : C, y ≠ c → ∀ m : C, G.w u v m y = 0
 
 /-
 redundant, but shows how to use the separation -> endpoint pure, like in informal proof
