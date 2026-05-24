@@ -85,18 +85,99 @@ lemma multicolor_of_parityLocked (h_parity : ParityLockedInvolution G pi)
 end ParityLockedProperties
 
 
+section MasterTheorem
+
 /-!
 ================================================================================
-2. THE MASTER CANCELLATION THEOREM
+2. THE 4-CYCLE DEFINITIONS
 ================================================================================
 -/
 
-section MasterTheorem
+/-- The two bridge edges associated with the transition vertices (u, v). -/
+def cycleBridges (pi : V ≃ V) (u v : V) : Finset (Sym2 V) :=
+  {s(u, pi u), s(v, pi v)}
 
-variable (G : VCGraph V C R) (pi : V ≃ V)
+/-- The two multi-edges associated with the transition vertices (u, v). -/
+def cycleMultis (pi : V ≃ V) (u v : V) : Finset (Sym2 V) :=
+  {s(u, v), s(pi u, pi v)}
 
--- (The toggleCycle and Phi definitions from the previous scaffolding would go here,
--- operating over the `pi` provided to the theorem.)
+/-- The core geometric toggle: swaps bridges for multi-edges and vice versa.
+    If the matching does not fully contain either set, it does nothing. -/
+def toggleCycle (pi : V ≃ V) (u v : V) (M : Finset (Sym2 V)) : Finset (Sym2 V) :=
+  if cycleBridges pi u v ⊆ M then
+    (M \ cycleBridges pi u v) ∪ cycleMultis pi u v
+  else if cycleMultis pi u v ⊆ M then
+    (M \ cycleMultis pi u v) ∪ cycleBridges pi u v
+  else
+    M
+
+/-!
+================================================================================
+3. THE DETERMINISTIC TARGET SELECTOR
+================================================================================
+-/
+
+/-- A deterministic function that scans the coloring `x` and returns the
+    specific `(u, v)` transition to target for the involution.
+    Returns `none` if the state is monochrome or completely invalid. -/
+def Phi (pi : V ≃ V) (targetTransition : (V → C) → Option (V × V))
+    (x : V → C) (M : Finset (Sym2 V)) : Finset (Sym2 V) :=
+  match targetTransition x with
+  | none => M
+  | some (u, v) => toggleCycle pi u v M
+
+
+/-!
+================================================================================
+4. THE FOUR INVOLUTION LEMMAS
+================================================================================
+To use `Finset.sum_involution`, we must prove these four properties about Φ_x.
+-/
+
+variable (G : VCGraph V C R)
+
+/-- The isolated product of edge weights for a single perfect matching. -/
+def W_pm (x : V → C) (M : Finset (Sym2 V)) : R :=
+  ∏ e ∈ M, evalEdge G x e
+
+omit [DecidableEq C] [Fintype C] in
+/-- Verify that W is exactly the sum of W_pm. -/
+lemma W_eq_sum_W_pm (x : V → C) :
+    W G Finset.univ x = ∑ M ∈ PM Finset.univ, W_pm G x M := by
+  rfl
+
+variable (pi : V ≃ V)
+variable (targetTransition : (V → C) → Option (V × V))
+variable (x : V → C)
+
+-- 1. Φ_x preserves the domain: Toggling a perfect matching yields a perfect matching.
+lemma Phi_preserves_PM : ∀ M ∈ PM (Finset.univ : Finset V),
+    Phi pi targetTransition x M ∈ PM (Finset.univ : Finset V) := by
+  sorry
+
+-- 2. Φ_x is a strict involution: Applying it twice returns the original matching.
+lemma Phi_involution : ∀ M ∈ PM (Finset.univ : Finset V),
+    Phi pi targetTransition x (Phi pi targetTransition x M) = M := by
+  sorry
+
+-- 3. Parity Cancellation: If Φ_x modifies M, their amplitudes perfectly cancel.
+lemma Phi_cancel : ∀ M ∈ PM (Finset.univ : Finset V),
+    M ≠ Phi pi targetTransition x M →
+    W_pm G x M + W_pm G x (Phi pi targetTransition x M) = 0 := by
+  sorry
+
+-- 4. Fixed-Point Annihilation: If Φ_x does nothing, M must contain a zero-weight edge.
+lemma Phi_fixed_zero : ∀ M ∈ PM (Finset.univ : Finset V),
+    Phi pi targetTransition x M = M →
+    W_pm G x M = 0 := by
+  sorry
+
+
+/-!
+================================================================================
+5. THE MASTER CANCELLATION THEOREM
+================================================================================
+-/
 
 /-- The Master Cancellation Theorem: Any graph satisfying the Parity-Locked Involution
     property is mathematically forced to be a monochromatic graph. -/
@@ -112,7 +193,7 @@ end MasterTheorem
 
 /-!
 ================================================================================
-3. GRAPH BUILDERS FOR 4k+2 AND 4k
+6. GRAPH BUILDERS FOR 4k+2 AND 4k
 ================================================================================
 We construct the specific adjacency matrices / weight functions for the two families.
 -/
@@ -245,7 +326,7 @@ def build4kGraph (k : ℕ) : VCGraph (ZMod (4 * k)) (ZMod 2) R where
 
 /-!
 ================================================================================
-4. VERIFICATION AND EXISTENCE THEOREMS
+7. VERIFICATION AND EXISTENCE THEOREMS
 ================================================================================
 -/
 
@@ -314,7 +395,7 @@ variable (R : Type*) [CommRing R] [Nontrivial R]
 
 /-!
 ================================================================================
-1. GRAPH ISOMORPHISM UTILITIES
+8. GRAPH ISOMORPHISM UTILITIES
 ================================================================================
 It obviously does not matter how we label V and C,
 but to convert an explicit construction on a specific V,C,
@@ -575,6 +656,7 @@ lemma mapGraph_has_multiedge {V' C' : Type*} [DecidableEq V'] [Fintype V'] [Deci
     rw [h_eval2]
     exact h_nz2'
 
+omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] [Nontrivial R] in
 lemma mapGraph_has_multicolor {V' C' : Type*} [DecidableEq V'] [Fintype V'] [DecidableEq C'] [Fintype C']
     (G : VCGraph V' C' R) (equivV : V ≃ V') (equivC : C ≃ C')
     (hG : ∃ u v, IsMulticolorEdge G u v) : ∃ u v, IsMulticolorEdge (mapGraph R G equivV equivC) u v := by
@@ -605,10 +687,11 @@ lemma mapGraph_has_multicolor {V' C' : Type*} [DecidableEq V'] [Fintype V'] [Dec
 
 /-!
 ================================================================================
-2. THE CAPSTONE EXISTENCE THEOREM
+9. THE CAPSTONE EXISTENCE THEOREM
 ================================================================================
 -/
 
+omit [DecidableEq C] in
 /-- For any even vertex set |V| ≥ 4 and any 2-color set, there exists a monochromatic
     graph that contains both multi-edges and multi-color edges. -/
 theorem exists_monochromatic_with_multiedges
