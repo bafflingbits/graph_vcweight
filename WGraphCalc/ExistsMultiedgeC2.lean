@@ -326,10 +326,203 @@ def mapGraph {V' C' : Type*} [DecidableEq V'] [Fintype V'] [DecidableEq C'] [Fin
   w := fun u v c d => G.w (equivV u) (equivV v) (equivC c) (equivC d)
   symm := fun u v c d => G.symm (equivV u) (equivV v) (equivC c) (equivC d)
 
+omit [DecidableEq C] [Fintype C] [Nontrivial R] in
 lemma mapGraph_isMonochromatic {V' C' : Type*} [DecidableEq V'] [Fintype V'] [DecidableEq C'] [Fintype C']
     (G : VCGraph V' C' R) (equivV : V ≃ V') (equivC : C ≃ C')
     (hG : IsMonochromaticGraph G) : IsMonochromaticGraph (mapGraph R G equivV equivC) := by
-  sorry
+
+  -- Unroll the definition of the monochromatic property
+  unfold IsMonochromaticGraph at hG ⊢
+  obtain ⟨hG_mono, hG_multi⟩ := hG
+
+  -- 1. Construct the edge bijection E : Sym2 V ≃ Sym2 V'
+  let E : Sym2 V ≃ Sym2 V' := Equiv.mk (Sym2.map equivV) (Sym2.map equivV.symm)
+    (fun e => by induction e using Sym2.inductionOn with | hf a b => simp)
+    (fun e => by induction e using Sym2.inductionOn with | hf a b => simp)
+
+  -- 2. Build local geometric helpers for E to avoid 'dsimp' failures on edge membership
+  have h_v_in_E : ∀ e v, v ∈ e ↔ equivV v ∈ E e := by
+    intro e v
+    induction e using Sym2.inductionOn with | hf a b =>
+    change v ∈ Sym2.mk (a, b) ↔ equivV v ∈ Sym2.mk (equivV a, equivV b)
+    simp only [Sym2.mem_iff]
+    constructor
+    · rintro (rfl | rfl)
+      · left; rfl
+      · right; rfl
+    · rintro h
+      rcases h with h | h
+      · left; exact equivV.injective h
+      · right; exact equivV.injective h
+
+  have h_v_in_E_symm : ∀ e' v', v' ∈ e' ↔ equivV.symm v' ∈ E.symm e' := by
+    intro e' v'
+    induction e' using Sym2.inductionOn with | hf a b =>
+    change v' ∈ Sym2.mk (a, b) ↔ equivV.symm v' ∈ Sym2.mk (equivV.symm a, equivV.symm b)
+    simp only [Sym2.mem_iff]
+    constructor
+    · rintro (rfl | rfl)
+      · left; rfl
+      · right; rfl
+    · rintro h
+      rcases h with h | h
+      · left; exact equivV.symm.injective h
+      · right; exact equivV.symm.injective h
+
+  have h_diag_E : ∀ e, (E e).IsDiag ↔ e.IsDiag := by
+    intro e
+    induction e using Sym2.inductionOn with | hf a b =>
+    change (Sym2.mk (equivV a, equivV b)).IsDiag ↔ (Sym2.mk (a, b)).IsDiag
+    simp only [Sym2.mk_isDiag_iff]
+    constructor
+    · intro h
+      exact equivV.injective h
+    · intro h; rw [h]
+
+  have h_diag_E_symm : ∀ e', (E.symm e').IsDiag ↔ e'.IsDiag := by
+    intro e'
+    induction e' using Sym2.inductionOn with | hf a b =>
+    change (Sym2.mk (equivV.symm a, equivV.symm b)).IsDiag ↔ (Sym2.mk (a, b)).IsDiag
+    simp only [Sym2.mk_isDiag_iff]
+    constructor
+    · intro h
+      exact equivV.symm.injective h
+    · intro h; rw [h]
+
+  -- 3. The Core Translation: Evaluate the full weight polynomial W(x) mapped across E
+  have W_eq : ∀ x : V → C, W (mapGraph R G equivV equivC) Finset.univ x = W G Finset.univ (fun v' => equivC (x (equivV.symm v'))) := by
+    intro x
+    let x' := fun v' => equivC (x (equivV.symm v'))
+    unfold W
+
+    -- Map the sum perfectly from PM V to PM V'
+    refine Finset.sum_bij (fun M _ => Finset.image E M) ?_ ?_ ?_ ?_
+
+    · -- Obligation 1: Domain Preservation (M maps to a valid matching M')
+      intro M hM
+      simp only [PM, mem_filter, mem_univ, true_and] at hM ⊢
+      unfold IsPerfectMatchingOn at hM ⊢
+      rcases hM with ⟨hM1, hM2, hM3⟩
+      refine ⟨?_, ?_, ?_⟩
+      · intro v' _
+        let v := equivV.symm v'
+        rcases hM1 v (mem_univ v) with ⟨e, ⟨heM, hev⟩, he_uniq⟩
+        use E e
+        refine ⟨⟨mem_image_of_mem E heM, ?_⟩, ?_⟩
+        · have h_eq : v' = equivV v := (equivV.apply_symm_apply v').symm
+          rw [h_eq]
+          exact (h_v_in_E e v).mp hev
+        · intro e' ⟨he'M, he'v'⟩
+          rcases mem_image.mp he'M with ⟨e_orig, he_origM, rfl⟩
+          have hev_orig : v ∈ e_orig := by
+            apply (h_v_in_E e_orig v).mpr
+            have h_eq : equivV v = v' := equivV.apply_symm_apply v'
+            rwa [h_eq]
+          have h_eq2 := he_uniq e_orig ⟨he_origM, hev_orig⟩
+          rw [h_eq2]
+      · intro e' he' v' hv'
+        exact mem_univ v'
+      · intro e' he' hdiag
+        rcases mem_image.mp he' with ⟨e, heM, rfl⟩
+        apply hM3 e heM
+        exact (h_diag_E e).mp hdiag
+
+    · -- Obligation 2: Injectivity (E forms an injective map of matchings)
+      intro M1 hM1 M2 hM2 heq
+
+      -- Evaluate the anonymous function application to expose the raw Finset equality
+      change Finset.image E M1 = Finset.image E M2 at heq
+
+      ext e
+      constructor
+      · intro he
+        have h_in : E e ∈ Finset.image E M2 := by rw [← heq]; exact mem_image_of_mem E he
+        rcases mem_image.mp h_in with ⟨e2, he2, he2eq⟩
+        rwa [E.injective he2eq] at he2
+      · intro he
+        have h_in : E e ∈ Finset.image E M1 := by rw [heq]; exact mem_image_of_mem E he
+        rcases mem_image.mp h_in with ⟨e1, he1, he1eq⟩
+        rwa [E.injective he1eq] at he1
+
+    · -- Obligation 3: Surjectivity (E spans every valid matching in V')
+      intro M' hM'
+      use Finset.image E.symm M'
+      refine ⟨?_, ?_⟩
+      · simp only [PM, mem_filter, mem_univ, true_and] at hM' ⊢
+        unfold IsPerfectMatchingOn at hM' ⊢
+        rcases hM' with ⟨hM1, hM2, hM3⟩
+        refine ⟨?_, ?_, ?_⟩
+        · intro v _
+          let v' := equivV v
+          rcases hM1 v' (mem_univ v') with ⟨e', ⟨he'M', he'v'⟩, he'_uniq⟩
+          use E.symm e'
+          refine ⟨⟨mem_image_of_mem E.symm he'M', ?_⟩, ?_⟩
+          · have h_eq : v = equivV.symm v' := (equivV.symm_apply_apply v).symm
+            rw [h_eq]
+            exact (h_v_in_E_symm e' v').mp he'v'
+          · intro e ⟨heM, hev⟩
+            rcases mem_image.mp heM with ⟨e'_orig, he'_origM, rfl⟩
+            have hev' : v' ∈ e'_orig := by
+              apply (h_v_in_E_symm e'_orig v').mpr
+              have h_eq : equivV.symm v' = v := equivV.symm_apply_apply v
+              rwa [h_eq]
+            have h_eq2 := he'_uniq e'_orig ⟨he'_origM, hev'⟩
+            rw [h_eq2]
+        · intro e he x hx
+          exact mem_univ x
+        · intro e he hdiag
+          rcases mem_image.mp he with ⟨e', he'M', rfl⟩
+          apply hM3 e' he'M'
+          exact (h_diag_E_symm e').mp hdiag
+      · -- Evaluate the anonymous function application to expose the nested images
+        change Finset.image E (Finset.image E.symm M') = M'
+        rw [Finset.image_image]
+        have h_id : E ∘ E.symm = id := funext E.apply_symm_apply
+        rw [h_id, Finset.image_id]
+
+    · -- Obligation 4: Value Equality (Products evaluate identically point-wise)
+      intro M hM
+      change ∏ e ∈ M, evalEdge (mapGraph R G equivV equivC) x e = ∏ e ∈ Finset.image E M, evalEdge G x' e
+      rw [Finset.prod_image]
+      · apply Finset.prod_congr rfl
+        intro e he
+        induction e using Sym2.inductionOn with | hf a b =>
+        -- Expose the base evalEdge structure and swap out evaluations
+        change G.w (equivV a) (equivV b) (equivC (x a)) (equivC (x b)) = G.w (equivV a) (equivV b) (x' (equivV a)) (x' (equivV b))
+        change G.w (equivV a) (equivV b) (equivC (x a)) (equivC (x b)) = G.w (equivV a) (equivV b) (equivC (x (equivV.symm (equivV a)))) (equivC (x (equivV.symm (equivV b))))
+        rw [equivV.symm_apply_apply, equivV.symm_apply_apply]
+      · intro a _ b _ hab
+        exact E.injective hab
+
+  -- 4. Apply our W(x) translation to finish the logical branches
+  constructor
+  · intro x hx_mono
+    let x' : V' → C' := fun v' => equivC (x (equivV.symm v'))
+    have hx'_mono : Monochrome x' := by
+      rcases hx_mono with ⟨c, hc⟩
+      use equivC c
+      intro v'
+      change equivC (x (equivV.symm v')) = equivC c
+      rw [hc (equivV.symm v')]
+    have h_W := hG_mono x' hx'_mono
+    rw [W_eq x]
+    exact h_W
+
+  · intro x hx_multi
+    let x' : V' → C' := fun v' => equivC (x (equivV.symm v'))
+    have hx'_multi : Multicolor x' := by
+      intro h_mono
+      apply hx_multi
+      rcases h_mono with ⟨c', hc'⟩
+      use equivC.symm c'
+      intro v
+      have h1 := hc' (equivV v)
+      change equivC (x (equivV.symm (equivV v))) = c' at h1
+      rw [equivV.symm_apply_apply] at h1
+      exact equivC.injective (by rw [h1, Equiv.apply_symm_apply])
+    have h_W := hG_multi x' hx'_multi
+    rw [W_eq x]
+    exact h_W
 
 lemma mapGraph_has_multiedge {V' C' : Type*} [DecidableEq V'] [Fintype V'] [DecidableEq C'] [Fintype C']
     (G : VCGraph V' C' R) (equivV : V ≃ V') (equivC : C ≃ C')
