@@ -215,21 +215,75 @@ lemma Phi_fixed_zero : ∀ M ∈ PM (Finset.univ : Finset V),
     W_pm G x M = 0 := by
   sorry
 
+-- 5. Helper lemma combining these properties
+/--
+If the coloring x is monochromatic, the only non-zero perfect matching
+is the canonical bridge matching, and its total weight evaluates to exactly 1.
+
+Proof Strategy:
+Show that any matching containing a non-bridge edge evaluates to 0.
+Then show the pure bridge matching evaluates to ∏ 1 = 1.
+-/
+lemma w_eq_one_of_monochrome (h_parity : ParityLockedInvolution G pi)
+    (x : V → C) (h_mono : Monochrome x) :
+    W G Finset.univ x = 1 := by
+  sorry
+
 /-!
 ================================================================================
-5. THE MASTER CANCELLATION THEOREM
+5. THE MAIN THEOREM: PARITY LOCKED -> MONOCHROMATIC
 ================================================================================
 -/
 
 /-- The Master Cancellation Theorem: Any graph satisfying the Parity-Locked Involution
     property is mathematically forced to be a monochromatic graph. -/
-theorem MasterCancellation (h_parity : ParityLockedInvolution G pi) :
+theorem parity_locked_monochromatic (h_parity : ParityLockedInvolution G pi) :
     IsMonochromaticGraph G := by
-  -- Proof Strategy:
-  -- 1. For Monochrome state `x`: Multi-edges are 0, only bridges survive (weight 1).
-  -- 2. For Multicolor state `x`: Apply `Finset.sum_involution` using the `Phi`
-  --    toggle on the target transition deterministically isolated by `x`.
-  sorry
+  -- Split the definition into its two core requirements
+  constructor
+
+  · -- Case 1: For Monochrome state `x`: W(x) = 1
+    intro x h_mono
+    exact w_eq_one_of_monochrome G pi h_parity x h_mono
+
+  · -- Case 2: For Multicolor state `x`: W(x) = 0
+    -- We apply `Finset.sum_involution` using our deterministic `Phi` toggle.
+    intro x h_multi
+    rw [W_eq_sum_W_pm]
+
+    -- Lean 4's sum_involution requires exactly 4 proof obligations in this strict order:
+    -- 1. Unconditional Cancellation, 2. Domain Preservation, 3. Fixed Point Zero, 4. Involution.
+    refine Finset.sum_involution (f := W_pm G x) (fun M _ => Phi G pi h_parity x M) ?_ ?_ ?_ ?_
+
+    · -- Obligation 1: Unconditional Parity Cancellation
+      -- We must prove W_pm M + W_pm (Phi M) = 0 for ALL matchings.
+      intro M hM
+      by_cases h_eq : Phi G pi h_parity x M = M
+      · have h_z := Phi_fixed_zero G pi h_parity x M hM h_eq
+
+        -- Evaluate the anonymous function so `rw` can see the raw `Phi`
+        change W_pm G x M + W_pm G x (Phi G pi h_parity x M) = 0
+
+        -- Substitute the fixed point, apply the zero weight, and compute 0 + 0 = 0
+        rw [h_eq, h_z, add_zero]
+
+      · -- If it's not a fixed point, they perfectly cancel
+        exact Phi_cancel G pi h_parity x M hM (Ne.symm h_eq)
+
+    · -- Obligation 2: Fixed Point Annihilation (Contrapositive)
+      -- Mathlib 4 expects: W_pm G x M ≠ 0 → Phi M ≠ M
+      intro M hM h_nz h_eq
+      -- If Phi M = M, then W_pm M = 0, which contradicts h_nz
+      apply h_nz
+      exact Phi_fixed_zero G pi h_parity x M hM h_eq
+
+    · -- Obligation 3: Domain Preservation
+      intro M hM
+      exact Phi_preserves_PM G pi h_parity x M hM
+
+    · -- Obligation 4: Strict Involution
+      intro M hM
+      exact Phi_involution G pi h_parity x M hM
 
 end MasterTheorem
 
@@ -386,13 +440,13 @@ lemma build4k_isParityLocked {R : Type*} [CommRing R] (k : ℕ) [NeZero k] :
 /-- Final Theorem: The 4k+2 graph is monochromatic. -/
 theorem build4k2_isMonochromatic {R : Type*} [CommRing R] (k : ℕ) [NeZero k] :
     IsMonochromaticGraph (build4k2Graph R k) :=
-  MasterCancellation (build4k2Graph R k) cycleInvolution (build4k2_isParityLocked k)
+  parity_locked_monochromatic (build4k2Graph R k) cycleInvolution (build4k2_isParityLocked k)
 
 /-- Final Theorem: The 4k graph is monochromatic.
     Requires k ≠ 0 so that ZMod (4*k) is finite. -/
 theorem build4k_isMonochromatic {R : Type*} [CommRing R] (k : ℕ) [NeZero k] :
     IsMonochromaticGraph (build4kGraph R k) :=
-  MasterCancellation (build4kGraph R k) cycleInvolution (build4k_isParityLocked k)
+  parity_locked_monochromatic (build4kGraph R k) cycleInvolution (build4k_isParityLocked k)
 
 end GraphBuilders
 
