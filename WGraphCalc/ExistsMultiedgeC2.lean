@@ -179,24 +179,32 @@ noncomputable def Phi (M : Finset (Sym2 V)) : Finset (Sym2 V) :=
 -- Add h_multi to ensure these lemmas are only evaluated in the Multicolor branch!
 variable (h_multi : Multicolor x)
 
-lemma Phi_preserves_PM (h_parity : ParityLockedInvolution G pi) (h_multi : Multicolor x)
-    : ∀ M ∈ PM (Finset.univ : Finset V),
+-- 1. Φ_x preserves the domain: Toggling a perfect matching yields a perfect matching.
+lemma Phi_preserves_PM (G : VCGraph V C R) (pi : V ≃ V) (h_parity : ParityLockedInvolution G pi) 
+    (x : V → C) (h_multi : Multicolor x) : 
+    ∀ M ∈ PM (Finset.univ : Finset V),
     Phi G pi x M ∈ PM (Finset.univ : Finset V) := by
   sorry
 
-lemma Phi_involution (h_parity : ParityLockedInvolution G pi) (h_multi : Multicolor x)
-    : ∀ M ∈ PM (Finset.univ : Finset V),
+-- 2. Φ_x is a strict involution: Applying it twice returns the original matching.
+lemma Phi_involution (G : VCGraph V C R) (pi : V ≃ V) (h_parity : ParityLockedInvolution G pi) 
+    (x : V → C) (h_multi : Multicolor x) : 
+    ∀ M ∈ PM (Finset.univ : Finset V),
     Phi G pi x (Phi G pi x M) = M := by
   sorry
 
-lemma Phi_cancel (h_parity : ParityLockedInvolution G pi) (h_multi : Multicolor x)
-    : ∀ M ∈ PM (Finset.univ : Finset V),
+-- 3. Parity Cancellation: If Φ_x modifies M, their amplitudes perfectly cancel.
+lemma Phi_cancel (G : VCGraph V C R) (pi : V ≃ V) (h_parity : ParityLockedInvolution G pi) 
+    (x : V → C) (h_multi : Multicolor x) : 
+    ∀ M ∈ PM (Finset.univ : Finset V),
     M ≠ Phi G pi x M →
     W_pm G x M + W_pm G x (Phi G pi x M) = 0 := by
   sorry
 
-lemma Phi_fixed_zero (h_parity : ParityLockedInvolution G pi) (h_multi : Multicolor x)
-    : ∀ M ∈ PM (Finset.univ : Finset V),
+-- 4. Fixed-Point Annihilation: If Φ_x does nothing, M must contain a zero-weight edge.
+lemma Phi_fixed_zero (G : VCGraph V C R) (pi : V ≃ V) (h_parity : ParityLockedInvolution G pi) 
+    (x : V → C) (h_multi : Multicolor x) : 
+    ∀ M ∈ PM (Finset.univ : Finset V),
     Phi G pi x M = M →
     W_pm G x M = 0 := by
   sorry
@@ -247,16 +255,16 @@ theorem parity_locked_monochromatic [Nonempty V] (h_parity : ParityLockedInvolut
 
     -- Lean 4's sum_involution requires exactly 4 proof obligations in this strict order:
     -- 1. Unconditional Cancellation, 2. Domain Preservation, 3. Fixed Point Zero, 4. Involution.
-    refine Finset.sum_involution (f := W_pm G x) (fun M _ => Phi G pi h_parity x M) ?_ ?_ ?_ ?_
+    refine Finset.sum_involution (f := W_pm G x) (fun M _ => Phi G pi x M) ?_ ?_ ?_ ?_
 
     · -- Obligation 1: Unconditional Parity Cancellation
       -- We must prove W_pm M + W_pm (Phi M) = 0 for ALL matchings.
       intro M hM
-      by_cases h_eq : Phi G pi h_parity x M = M
+      by_cases h_eq : Phi G pi x M = M
       · have h_z := Phi_fixed_zero G pi h_parity x h_multi M hM h_eq
 
         -- Evaluate the anonymous function so `rw` can see the raw `Phi`
-        change W_pm G x M + W_pm G x (Phi G pi h_parity x M) = 0
+        change W_pm G x M + W_pm G x (Phi G pi x M) = 0
 
         -- Substitute the fixed point, apply the zero weight, and compute 0 + 0 = 0
         rw [h_eq, h_z, add_zero]
@@ -277,7 +285,7 @@ theorem parity_locked_monochromatic [Nonempty V] (h_parity : ParityLockedInvolut
 
     · -- Obligation 4: Strict Involution
       intro M hM
-      exact Phi_involution G pi x h_parity h_multi M hM
+      exact Phi_involution G pi h_parity x h_multi M hM
 
 end MasterTheorem
 
