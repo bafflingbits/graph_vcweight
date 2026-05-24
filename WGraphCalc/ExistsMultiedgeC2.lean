@@ -113,69 +113,107 @@ def toggleCycle (pi : V ≃ V) (u v : V) (M : Finset (Sym2 V)) : Finset (Sym2 V)
 
 /-!
 ================================================================================
-3. THE DETERMINISTIC TARGET SELECTOR
+3. THE DETERMINISTIC TARGET SELECTORS
 ================================================================================
+Instead of passing an arbitrary transition rule, we use `Classical.choose` to
+deterministically isolate the 4-cycle strictly from the coloring `x`.
 -/
 
-/-- A deterministic function that scans the coloring `x` and returns the
-    specific `(u, v)` transition to target for the involution.
-    Returns `none` if the state is monochrome or completely invalid. -/
-def Phi (pi : V ≃ V) (targetTransition : (V → C) → Option (V × V))
-    (x : V → C) (M : Finset (Sym2 V)) : Finset (Sym2 V) :=
-  match targetTransition x with
-  | none => M
-  | some (u, v) => toggleCycle pi u v M
+section DeterministicTarget
 
+variable {G : VCGraph V C R} {pi : V ≃ V}
+
+-- Helper to safely extract the simple existence proof from the ExistsUnique (∃!)
+omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
+lemma degree_exists (h_parity : ParityLockedInvolution G pi) (v : V) (c d : C) (h_neq : c ≠ d) :
+    ∃ u, u ≠ pi v ∧ G.w v u c d ≠ 0 := by
+  obtain ⟨u, hu, _⟩ := h_parity.degree_restriction v c d h_neq
+  exact ⟨u, hu⟩
+
+omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
+/-- Extract the unique multi-edge target `u` guaranteed by the degree restriction. -/
+noncomputable def targetU (h_parity : ParityLockedInvolution G pi)
+    (v : V) (c d : C) (h_neq : c ≠ d) : V :=
+  Classical.choose (degree_exists h_parity v c d h_neq)
+
+omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
+/-- The mathematical properties of the extracted target `u`. -/
+lemma targetU_spec (h_parity : ParityLockedInvolution G pi) (v : V) (c d : C) (h_neq : c ≠ d) :
+    targetU h_parity v c d h_neq ≠ pi v ∧ G.w v (targetU h_parity v c d h_neq) c d ≠ 0 :=
+  Classical.choose_spec (degree_exists h_parity v c d h_neq)
+
+omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
+/-- A state is "active" if it contains at least one bi-colored bridge. -/
+def IsActiveState (pi : V ≃ V) (x : V → C) : Prop :=
+  ∃ v, x v ≠ x (pi v)
+
+omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
+/-- Deterministically extract a canonical vertex `v` belonging to a bi-colored bridge. -/
+noncomputable def targetV (pi : V ≃ V) (x : V → C) (h_active : IsActiveState pi x) : V :=
+  Classical.choose h_active
+
+omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
+lemma targetV_spec (pi : V ≃ V) (x : V → C) (h_active : IsActiveState pi x) :
+    x (targetV pi x h_active) ≠ x (pi (targetV pi x h_active)) :=
+  Classical.choose_spec h_active
+
+end DeterministicTarget
 
 /-!
 ================================================================================
-4. THE FOUR INVOLUTION LEMMAS
+4. THE DETERMINISTIC TOGGLE AND INVOLUTION LEMMAS
 ================================================================================
-To use `Finset.sum_involution`, we must prove these four properties about Φ_x.
 -/
 
-variable (G : VCGraph V C R)
+variable (G : VCGraph V C R) (pi : V ≃ V)
+variable (h_parity : ParityLockedInvolution G pi)
+variable (x : V → C)
 
 /-- The isolated product of edge weights for a single perfect matching. -/
-def W_pm (x : V → C) (M : Finset (Sym2 V)) : R :=
+def W_pm (M : Finset (Sym2 V)) : R :=
   ∏ e ∈ M, evalEdge G x e
 
 omit [DecidableEq C] [Fintype C] in
-/-- Verify that W is exactly the sum of W_pm. -/
-lemma W_eq_sum_W_pm (x : V → C) :
+lemma W_eq_sum_W_pm :
     W G Finset.univ x = ∑ M ∈ PM Finset.univ, W_pm G x M := by
   rfl
 
-variable (pi : V ≃ V)
-variable (targetTransition : (V → C) → Option (V × V))
-variable (x : V → C)
+open Classical in
+/-- The deterministic Involution toggle.
+    Uses Dependent If-Then-Else (dite) to safely pass the active proof to the extractors. -/
+noncomputable def Phi (M : Finset (Sym2 V)) : Finset (Sym2 V) :=
+  if h_active : IsActiveState pi x then
+    let v := targetV pi x h_active
+    let c := x v
+    let d := x (pi v)
+    let h_neq := targetV_spec pi x h_active
+    let u := targetU h_parity v c d h_neq
+    toggleCycle pi u v M
+  else
+    M
 
 -- 1. Φ_x preserves the domain: Toggling a perfect matching yields a perfect matching.
-lemma Phi_preserves_PM (h_parity : ParityLockedInvolution G pi) :
-    ∀ M ∈ PM (Finset.univ : Finset V),
-    Phi pi targetTransition x M ∈ PM (Finset.univ : Finset V) := by
+lemma Phi_preserves_PM : ∀ M ∈ PM (Finset.univ : Finset V),
+    Phi G pi h_parity x M ∈ PM (Finset.univ : Finset V) := by
   sorry
 
 -- 2. Φ_x is a strict involution: Applying it twice returns the original matching.
-lemma Phi_involution (h_parity : ParityLockedInvolution G pi) :
-    ∀ M ∈ PM (Finset.univ : Finset V),
-    Phi pi targetTransition x (Phi pi targetTransition x M) = M := by
+-- (This works natively because `x` doesn't change, meaning `Phi` computes the exact same u and v)
+lemma Phi_involution : ∀ M ∈ PM (Finset.univ : Finset V),
+    Phi G pi h_parity x (Phi G pi h_parity x M) = M := by
   sorry
 
 -- 3. Parity Cancellation: If Φ_x modifies M, their amplitudes perfectly cancel.
-lemma Phi_cancel (h_parity : ParityLockedInvolution G pi) :
-    ∀ M ∈ PM (Finset.univ : Finset V),
-    M ≠ Phi pi targetTransition x M →
-    W_pm G x M + W_pm G x (Phi pi targetTransition x M) = 0 := by
+lemma Phi_cancel : ∀ M ∈ PM (Finset.univ : Finset V),
+    M ≠ Phi G pi h_parity x M →
+    W_pm G x M + W_pm G x (Phi G pi h_parity x M) = 0 := by
   sorry
 
 -- 4. Fixed-Point Annihilation: If Φ_x does nothing, M must contain a zero-weight edge.
-lemma Phi_fixed_zero (h_parity : ParityLockedInvolution G pi) :
-    ∀ M ∈ PM (Finset.univ : Finset V),
-    Phi pi targetTransition x M = M →
+lemma Phi_fixed_zero : ∀ M ∈ PM (Finset.univ : Finset V),
+    Phi G pi h_parity x M = M →
     W_pm G x M = 0 := by
   sorry
-
 
 /-!
 ================================================================================
