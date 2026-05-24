@@ -115,62 +115,33 @@ def toggleCycle (pi : V ≃ V) (u v : V) (M : Finset (Sym2 V)) : Finset (Sym2 V)
 ================================================================================
 3. THE DETERMINISTIC TARGET SELECTORS
 ================================================================================
-
-HOW THE SELECTORS ISOLATE A 4-CYCLE WITHOUT LOOPS:
-In standard programming, we would use a `for` loop to scan the graph and break
-when we find a valid cycle. In Lean, we use `Classical.choose` (the Axiom of Choice)
-as a deterministic search engine. Because it is a strict mathematical function,
-feeding it the exact same coloring `x` guarantees it returns the exact same cycle.
-
-Step-by-step extraction:
-1. The Trigger (`IsActiveState`): Checks if the graph has at least two different colors.
-2. The Anchor (`targetV` & `targetW`): Extracts two specific vertices (`v`, `w`) with
-   different colors (`c`, `d`).
-3. The Lock-On (`targetU`): Uses the graph's `degree_restriction` axiom to find the
-   ONE unique multi-edge connected to `v` for the color transition `c -> d`.
-   This extracts the target vertex `u`.
-4. The Execution (`Phi`): With `v` and `u` isolated, `Phi` toggles the bridges and
-   multi-edges of this exact 4-cycle.
-
-Why this matters: Because the coloring `x` never changes during the toggle, applying
-`Phi` a second time causes `Classical.choose` to perfectly re-trace these exact 4 steps,
-guaranteeing the strict involution `Phi (Phi M) = M` required for the final theorem.
+We isolate a 4-cycle by searching the coloring `x` for a single active multi-edge.
 -/
 
 section DeterministicTarget
 
-variable {G : VCGraph V C R} {pi : V ≃ V}
+variable (G : VCGraph V C R) {pi : V ≃ V}
 
 omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
-lemma degree_exists (h_parity : ParityLockedInvolution G pi) (v : V) (c d : C) (h_neq : c ≠ d) :
-    ∃ u, u ≠ pi v ∧ G.w v u c d ≠ 0 := by
-  obtain ⟨u, hu, _⟩ := h_parity.degree_restriction v c d h_neq
-  exact ⟨u, hu⟩
-
-omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
-/-- Extract the unique multi-edge target `u` guaranteed by the degree restriction. -/
-noncomputable def targetU (h_parity : ParityLockedInvolution G pi)
-    (v : V) (c d : C) (h_neq : c ≠ d) : V :=
-  Classical.choose (degree_exists h_parity v c d h_neq)
-
-omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
-/-- A state is "active" if it contains at least two different colors. -/
+/-- A state is "active" if it contains at least one active (non-zero) multi-edge. -/
 def IsActiveState (x : V → C) : Prop :=
-  ∃ v w, x v ≠ x w
+  ∃ v u, x v ≠ x u ∧ G.w v u (x v) (x u) ≠ 0
 
 omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
-/-- Extract the first vertex `v`. -/
-noncomputable def targetV (x : V → C) (h_active : IsActiveState x) : V :=
+/-- Extract the active vertex `v`. -/
+noncomputable def targetV (x : V → C) (h_active : IsActiveState G x) : V :=
   Classical.choose h_active
 
 omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
-/-- Extract a vertex `w` that has a different color than `v`. -/
-noncomputable def targetW (x : V → C) (h_active : IsActiveState x) : V :=
+/-- Extract the active target `u` (the equivalent of v + 2). -/
+noncomputable def targetU (x : V → C) (h_active : IsActiveState G x) : V :=
   Classical.choose (Classical.choose_spec h_active)
 
 omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
-lemma target_neq (x : V → C) (h_active : IsActiveState x) :
-    x (targetV x h_active) ≠ x (targetW x h_active) :=
+/-- Properties of the extracted multi-edge. -/
+lemma target_active_spec (x : V → C) (h_active : IsActiveState G x) :
+    x (targetV G x h_active) ≠ x (targetU G x h_active) ∧ 
+    G.w (targetV G x h_active) (targetU G x h_active) (x (targetV G x h_active)) (x (targetU G x h_active)) ≠ 0 :=
   Classical.choose_spec (Classical.choose_spec h_active)
 
 end DeterministicTarget
@@ -198,37 +169,35 @@ open Classical in
 /-- The deterministic Involution toggle.
     Uses Dependent If-Then-Else (dite) to safely pass the active proof to the extractors. -/
 noncomputable def Phi (M : Finset (Sym2 V)) : Finset (Sym2 V) :=
-  if h_active : IsActiveState x then
-    let v := targetV x h_active
-    let w := targetW x h_active
-    let c := x v
-    let d := x w
-    let h_neq := target_neq x h_active
-    let u := targetU h_parity v c d h_neq
+  if h_active : IsActiveState G x then
+    let v := targetV G x h_active
+    let u := targetU G x h_active
     toggleCycle pi u v M
   else
     M
 
--- 1. Φ_x preserves the domain: Toggling a perfect matching yields a perfect matching.
-lemma Phi_preserves_PM (h_multi : Multicolor x) : ∀ M ∈ PM (Finset.univ : Finset V),
-    Phi G pi h_parity x M ∈ PM (Finset.univ : Finset V) := by
+-- Add h_multi to ensure these lemmas are only evaluated in the Multicolor branch!
+variable (h_multi : Multicolor x)
+
+lemma Phi_preserves_PM (h_parity : ParityLockedInvolution G pi) (h_multi : Multicolor x)
+    : ∀ M ∈ PM (Finset.univ : Finset V),
+    Phi G pi x M ∈ PM (Finset.univ : Finset V) := by
   sorry
 
--- 2. Φ_x is a strict involution: Applying it twice returns the original matching.
--- (This works natively because `x` doesn't change, meaning `Phi` computes the exact same u and v)
-lemma Phi_involution (h_multi : Multicolor x) : ∀ M ∈ PM (Finset.univ : Finset V),
-    Phi G pi h_parity x (Phi G pi h_parity x M) = M := by
+lemma Phi_involution (h_parity : ParityLockedInvolution G pi) (h_multi : Multicolor x)
+    : ∀ M ∈ PM (Finset.univ : Finset V),
+    Phi G pi x (Phi G pi x M) = M := by
   sorry
 
--- 3. Parity Cancellation: If Φ_x modifies M, their amplitudes perfectly cancel.
-lemma Phi_cancel (h_multi : Multicolor x) : ∀ M ∈ PM (Finset.univ : Finset V),
-    M ≠ Phi G pi h_parity x M →
-    W_pm G x M + W_pm G x (Phi G pi h_parity x M) = 0 := by
+lemma Phi_cancel (h_parity : ParityLockedInvolution G pi) (h_multi : Multicolor x)
+    : ∀ M ∈ PM (Finset.univ : Finset V),
+    M ≠ Phi G pi x M →
+    W_pm G x M + W_pm G x (Phi G pi x M) = 0 := by
   sorry
 
--- 4. Fixed-Point Annihilation: If Φ_x does nothing, M must contain a zero-weight edge.
-lemma Phi_fixed_zero (h_multi : Multicolor x) : ∀ M ∈ PM (Finset.univ : Finset V),
-    Phi G pi h_parity x M = M →
+lemma Phi_fixed_zero (h_parity : ParityLockedInvolution G pi) (h_multi : Multicolor x)
+    : ∀ M ∈ PM (Finset.univ : Finset V),
+    Phi G pi x M = M →
     W_pm G x M = 0 := by
   sorry
 
@@ -246,17 +215,13 @@ lemma w_eq_one_of_monochrome (h_parity : ParityLockedInvolution G pi)
     W G Finset.univ x = 1 := by
   sorry
 
-omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
-/-- If a coloring is Multicolor, it is an Active State. -/
-lemma active_of_multicolor [Nonempty V] {x : V → C} (h_multi : Multicolor x) :
-    IsActiveState x := by
-  unfold Multicolor Monochrome IsActiveState at *
-  push_neg at h_multi
-  -- Pick an arbitrary starting vertex
-  let v0 := Classical.choice ‹Nonempty V›
-  -- Since it's not monochrome, there must be some vertex that differs from v0
-  rcases h_multi (x v0) with ⟨w, hw⟩
-  exact ⟨w, v0, hw⟩
+/--
+If a coloring is Multicolor, there exists at least one active multi-edge.
+-/
+lemma active_of_multicolor (h_parity : ParityLockedInvolution G pi) {x : V → C} (h_multi : Multicolor x) : 
+    IsActiveState G x := by
+  sorry
+
 
 /-!
 ================================================================================
@@ -312,7 +277,7 @@ theorem parity_locked_monochromatic [Nonempty V] (h_parity : ParityLockedInvolut
 
     · -- Obligation 4: Strict Involution
       intro M hM
-      exact Phi_involution G pi h_parity x h_multi M hM
+      exact Phi_involution G pi x h_parity h_multi M hM
 
 end MasterTheorem
 
