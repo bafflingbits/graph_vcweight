@@ -115,8 +115,26 @@ def toggleCycle (pi : V ≃ V) (u v : V) (M : Finset (Sym2 V)) : Finset (Sym2 V)
 ================================================================================
 3. THE DETERMINISTIC TARGET SELECTORS
 ================================================================================
-Instead of passing an arbitrary transition rule, we use `Classical.choose` to
-deterministically isolate the 4-cycle strictly from the coloring `x`.
+
+HOW THE SELECTORS ISOLATE A 4-CYCLE WITHOUT LOOPS:
+In standard programming, we would use a `for` loop to scan the graph and break
+when we find a valid cycle. In Lean, we use `Classical.choose` (the Axiom of Choice)
+as a deterministic search engine. Because it is a strict mathematical function,
+feeding it the exact same coloring `x` guarantees it returns the exact same cycle.
+
+Step-by-step extraction:
+1. The Trigger (`IsActiveState`): Checks if the graph has at least two different colors.
+2. The Anchor (`targetV` & `targetW`): Extracts two specific vertices (`v`, `w`) with
+   different colors (`c`, `d`).
+3. The Lock-On (`targetU`): Uses the graph's `degree_restriction` axiom to find the
+   ONE unique multi-edge connected to `v` for the color transition `c -> d`.
+   This extracts the target vertex `u`.
+4. The Execution (`Phi`): With `v` and `u` isolated, `Phi` toggles the bridges and
+   multi-edges of this exact 4-cycle.
+
+Why this matters: Because the coloring `x` never changes during the toggle, applying
+`Phi` a second time causes `Classical.choose` to perfectly re-trace these exact 4 steps,
+guaranteeing the strict involution `Phi (Phi M) = M` required for the final theorem.
 -/
 
 section DeterministicTarget
@@ -192,24 +210,24 @@ noncomputable def Phi (M : Finset (Sym2 V)) : Finset (Sym2 V) :=
     M
 
 -- 1. Φ_x preserves the domain: Toggling a perfect matching yields a perfect matching.
-lemma Phi_preserves_PM : ∀ M ∈ PM (Finset.univ : Finset V),
+lemma Phi_preserves_PM (h_multi : Multicolor x) : ∀ M ∈ PM (Finset.univ : Finset V),
     Phi G pi h_parity x M ∈ PM (Finset.univ : Finset V) := by
   sorry
 
 -- 2. Φ_x is a strict involution: Applying it twice returns the original matching.
 -- (This works natively because `x` doesn't change, meaning `Phi` computes the exact same u and v)
-lemma Phi_involution : ∀ M ∈ PM (Finset.univ : Finset V),
+lemma Phi_involution (h_multi : Multicolor x) : ∀ M ∈ PM (Finset.univ : Finset V),
     Phi G pi h_parity x (Phi G pi h_parity x M) = M := by
   sorry
 
 -- 3. Parity Cancellation: If Φ_x modifies M, their amplitudes perfectly cancel.
-lemma Phi_cancel : ∀ M ∈ PM (Finset.univ : Finset V),
+lemma Phi_cancel (h_multi : Multicolor x) : ∀ M ∈ PM (Finset.univ : Finset V),
     M ≠ Phi G pi h_parity x M →
     W_pm G x M + W_pm G x (Phi G pi h_parity x M) = 0 := by
   sorry
 
 -- 4. Fixed-Point Annihilation: If Φ_x does nothing, M must contain a zero-weight edge.
-lemma Phi_fixed_zero : ∀ M ∈ PM (Finset.univ : Finset V),
+lemma Phi_fixed_zero (h_multi : Multicolor x) : ∀ M ∈ PM (Finset.univ : Finset V),
     Phi G pi h_parity x M = M →
     W_pm G x M = 0 := by
   sorry
@@ -270,7 +288,7 @@ theorem parity_locked_monochromatic [Nonempty V] (h_parity : ParityLockedInvolut
       -- We must prove W_pm M + W_pm (Phi M) = 0 for ALL matchings.
       intro M hM
       by_cases h_eq : Phi G pi h_parity x M = M
-      · have h_z := Phi_fixed_zero G pi h_parity x M hM h_eq
+      · have h_z := Phi_fixed_zero G pi h_parity x h_multi M hM h_eq
 
         -- Evaluate the anonymous function so `rw` can see the raw `Phi`
         change W_pm G x M + W_pm G x (Phi G pi h_parity x M) = 0
@@ -279,22 +297,22 @@ theorem parity_locked_monochromatic [Nonempty V] (h_parity : ParityLockedInvolut
         rw [h_eq, h_z, add_zero]
 
       · -- If it's not a fixed point, they perfectly cancel
-        exact Phi_cancel G pi h_parity x M hM (Ne.symm h_eq)
+        exact Phi_cancel G pi h_parity x h_multi M hM (Ne.symm h_eq)
 
     · -- Obligation 2: Fixed Point Annihilation (Contrapositive)
       -- Mathlib 4 expects: W_pm G x M ≠ 0 → Phi M ≠ M
       intro M hM h_nz h_eq
       -- If Phi M = M, then W_pm M = 0, which contradicts h_nz
       apply h_nz
-      exact Phi_fixed_zero G pi h_parity x M hM h_eq
+      exact Phi_fixed_zero G pi h_parity x h_multi M hM h_eq
 
     · -- Obligation 3: Domain Preservation
       intro M hM
-      exact Phi_preserves_PM G pi h_parity x M hM
+      exact Phi_preserves_PM G pi h_parity x h_multi M hM
 
     · -- Obligation 4: Strict Involution
       intro M hM
-      exact Phi_involution G pi h_parity x M hM
+      exact Phi_involution G pi h_parity x h_multi M hM
 
 end MasterTheorem
 
