@@ -151,23 +151,27 @@ variable (targetTransition : (V → C) → Option (V × V))
 variable (x : V → C)
 
 -- 1. Φ_x preserves the domain: Toggling a perfect matching yields a perfect matching.
-lemma Phi_preserves_PM : ∀ M ∈ PM (Finset.univ : Finset V),
+lemma Phi_preserves_PM (h_parity : ParityLockedInvolution G pi) :
+    ∀ M ∈ PM (Finset.univ : Finset V),
     Phi pi targetTransition x M ∈ PM (Finset.univ : Finset V) := by
   sorry
 
 -- 2. Φ_x is a strict involution: Applying it twice returns the original matching.
-lemma Phi_involution : ∀ M ∈ PM (Finset.univ : Finset V),
+lemma Phi_involution (h_parity : ParityLockedInvolution G pi) :
+    ∀ M ∈ PM (Finset.univ : Finset V),
     Phi pi targetTransition x (Phi pi targetTransition x M) = M := by
   sorry
 
 -- 3. Parity Cancellation: If Φ_x modifies M, their amplitudes perfectly cancel.
-lemma Phi_cancel : ∀ M ∈ PM (Finset.univ : Finset V),
+lemma Phi_cancel (h_parity : ParityLockedInvolution G pi) :
+    ∀ M ∈ PM (Finset.univ : Finset V),
     M ≠ Phi pi targetTransition x M →
     W_pm G x M + W_pm G x (Phi pi targetTransition x M) = 0 := by
   sorry
 
 -- 4. Fixed-Point Annihilation: If Φ_x does nothing, M must contain a zero-weight edge.
-lemma Phi_fixed_zero : ∀ M ∈ PM (Finset.univ : Finset V),
+lemma Phi_fixed_zero (h_parity : ParityLockedInvolution G pi) :
+    ∀ M ∈ PM (Finset.univ : Finset V),
     Phi pi targetTransition x M = M →
     W_pm G x M = 0 := by
   sorry
