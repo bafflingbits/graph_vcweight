@@ -316,8 +316,15 @@ variable (R : Type*) [CommRing R] [Nontrivial R]
 ================================================================================
 1. GRAPH ISOMORPHISM UTILITIES
 ================================================================================
-To state the theorem over an arbitrary finite type V and C, we must transfer
-the properties from our specific ZMod graph builders.
+It obviously does not matter how we label V and C,
+but to convert an explicit construction on a specific V,C,
+to an existence proof not referencing the details of the construction,
+we need to actually prove that how we label V and C does not effect the properties.
+
+NOTE: With a little more work this could be wrapped in a structure that
+mathlib understands to allow tactics to use the isomorphism for us.
+That would make additional construction -> existence statements flow easily.
+Something to consider for the future.
 -/
 
 /-- Helper to transfer a graph across bijections for V and C. -/
@@ -524,15 +531,77 @@ lemma mapGraph_isMonochromatic {V' C' : Type*} [DecidableEq V'] [Fintype V'] [De
     rw [W_eq x]
     exact h_W
 
+omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] [Nontrivial R] in
 lemma mapGraph_has_multiedge {V' C' : Type*} [DecidableEq V'] [Fintype V'] [DecidableEq C'] [Fintype C']
     (G : VCGraph V' C' R) (equivV : V ≃ V') (equivC : C ≃ C')
     (hG : ∃ u v, IsMultiedge G u v) : ∃ u v, IsMultiedge (mapGraph R G equivV equivC) u v := by
-  sorry
+
+  -- 1. Unpack the existential witnesses from the original graph G
+  rcases hG with ⟨u', v', a', b', c', d', h_neq', h_nz1', h_nz2'⟩
+
+  -- 2. Pass the witnesses backward through the equivalences to V and C
+  use equivV.symm u', equivV.symm v'
+  use equivC.symm a', equivC.symm b', equivC.symm c', equivC.symm d'
+
+  -- 3. Simplify the mapped weight evaluation for the first color pair
+  have h_eval1 : (mapGraph R G equivV equivC).w (equivV.symm u') (equivV.symm v') (equivC.symm a') (equivC.symm b') = G.w u' v' a' b' := by
+    change G.w (equivV (equivV.symm u')) (equivV (equivV.symm v')) (equivC (equivC.symm a')) (equivC (equivC.symm b')) = _
+    rw [equivV.apply_symm_apply, equivV.apply_symm_apply, equivC.apply_symm_apply, equivC.apply_symm_apply]
+
+  -- 4. Simplify the mapped weight evaluation for the second color pair
+  have h_eval2 : (mapGraph R G equivV equivC).w (equivV.symm u') (equivV.symm v') (equivC.symm c') (equivC.symm d') = G.w u' v' c' d' := by
+    change G.w (equivV (equivV.symm u')) (equivV (equivV.symm v')) (equivC (equivC.symm c')) (equivC (equivC.symm d')) = _
+    rw [equivV.apply_symm_apply, equivV.apply_symm_apply, equivC.apply_symm_apply, equivC.apply_symm_apply]
+
+  refine ⟨?_, ?_, ?_⟩
+  · -- 5. Prove that the mapped colors remain distinct by passing equality back through equivC
+    rcases h_neq' with h_ac | h_bd
+    · left
+      intro h_eq
+      have h_eq' : equivC (equivC.symm a') = equivC (equivC.symm c') := congrArg equivC h_eq
+      rw [equivC.apply_symm_apply, equivC.apply_symm_apply] at h_eq'
+      exact h_ac h_eq'
+    · right
+      intro h_eq
+      have h_eq' : equivC (equivC.symm b') = equivC (equivC.symm d') := congrArg equivC h_eq
+      rw [equivC.apply_symm_apply, equivC.apply_symm_apply] at h_eq'
+      exact h_bd h_eq'
+
+  · -- 6. The first weight is identically the non-zero weight from G
+    rw [h_eval1]
+    exact h_nz1'
+
+  · -- 7. The second weight is identically the non-zero weight from G
+    rw [h_eval2]
+    exact h_nz2'
 
 lemma mapGraph_has_multicolor {V' C' : Type*} [DecidableEq V'] [Fintype V'] [DecidableEq C'] [Fintype C']
     (G : VCGraph V' C' R) (equivV : V ≃ V') (equivC : C ≃ C')
     (hG : ∃ u v, IsMulticolorEdge G u v) : ∃ u v, IsMulticolorEdge (mapGraph R G equivV equivC) u v := by
-  sorry
+
+  -- 1. Unpack the existential witnesses from the original graph G
+  rcases hG with ⟨u', v', c', d', h_neq', h_nz'⟩
+
+  -- 2. Pass the witnesses backward through the equivalences to V and C
+  use equivV.symm u', equivV.symm v'
+  use equivC.symm c', equivC.symm d'
+
+  -- 3. Simplify the mapped weight evaluation
+  have h_eval : (mapGraph R G equivV equivC).w (equivV.symm u') (equivV.symm v') (equivC.symm c') (equivC.symm d') = G.w u' v' c' d' := by
+    change G.w (equivV (equivV.symm u')) (equivV (equivV.symm v')) (equivC (equivC.symm c')) (equivC (equivC.symm d')) = _
+    rw [equivV.apply_symm_apply, equivV.apply_symm_apply, equivC.apply_symm_apply, equivC.apply_symm_apply]
+
+  refine ⟨?_, ?_⟩
+  · -- 4. Prove that the mapped colors remain distinct by passing equality back through equivC
+    intro h_eq
+    have h_eq' : equivC (equivC.symm c') = equivC (equivC.symm d') := congrArg equivC h_eq
+    rw [equivC.apply_symm_apply, equivC.apply_symm_apply] at h_eq'
+    exact h_neq' h_eq'
+
+  · -- 5. The mapped weight is identically the non-zero weight from G
+    rw [h_eval]
+    exact h_nz'
+
 
 /-!
 ================================================================================
