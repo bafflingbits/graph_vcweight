@@ -11,12 +11,31 @@ and any even number of vertices. It achieves this by bypassing the extraction
 of geometric matchings, and instead defining a graph's weight function strictly
 over a Fintype bijection to `ZMod (2 * m)`.
 
-## Strategy
-1. Define the alternating `zmodCycleWeight` on `ZMod (2 * m)`.
-2. Map it back to `V` via an arbitrary bijection.
-3. Prove any zero-weight edge annihilates a perfect matching's amplitude.
-4. Topologically constrain the non-zero perfect matchings to exactly two states.
-5. Prove the graph evaluates to `1` for monochromes and `0` for multichromes.
+## Proof Strategy
+
+1. **The Topological Weight Function:** Define `zmodCycleWeight` on `ZMod (2 * m)`.
+   Edges strictly link $2k$ to $2k+1$ for Color 0, and $2k+1$ to $2k+2$ for Color 1.
+   All other geometric or color configurations evaluate to 0.
+
+2. **The Annihilation Lemma:** Establish that any perfect matching containing a
+   single 0-weight edge evaluates to a product amplitude of 0.
+
+3. **Topological Constraints (The Two Matchings):** Prove that to avoid a 0-weight
+   edge, a perfect matching mathematically *must* resolve to either the pure
+   `EvenMatching` or the pure `OddMatching`.
+
+4. **Evaluating the Perfect Matching Amplitude (`W`):**
+   * **Monochrome 0:** Prove that under the all-0 state, only `EvenMatching`
+     survives with non-zero weights, yielding an amplitude of 1.
+   * **Monochrome 1 (The Symmetry Trick):** Prove that evaluating Color 1 on the
+     graph is algebraically identical to rotating the graph by +1 position and
+     evaluating Color 0. By deferring to the Monochrome 0 proof with this shifted
+     equivalence, we trivially yield an amplitude of 1 without re-evaluating `OddMatching`.
+   * **Multicolor States:** Prove that any state with mixed colors forces *both* available perfect matchings to traverse at least one 0-weight edge, unconditionally
+     collapsing the total amplitude to 0.
+
+5. **Encapsulation:** Map the `ZMod (2*m)` graph back to an arbitrary vertex set `V`
+   and an arbitrary 2-element color set `C` via bijections to finalize the existence theorem.
 -/
 
 open Sym2 Finset
@@ -327,7 +346,7 @@ private lemma all_even_edges_of_zero_edge {m : ℕ} [NeZero (2 * m)]
     ∀ k : Fin m, s(equiv.symm ((2 * (k : ℕ) : ℕ) : ZMod (2 * m)),
         equiv.symm ((2 * (k : ℕ) + 1 : ℕ) : ZMod (2 * m))) ∈ M := by
   intro ⟨ k, hk ⟩ ; induction' k with k ih <;> simp_all +decide [ Nat.mul_succ ] ;
-  convert h_prop _ ( ih ( Nat.lt_of_succ_lt hk ) ) using 1 ; ring
+  convert h_prop _ ( ih ( Nat.lt_of_succ_lt hk ) ) using 1 ; ring_nf
 
 /-
 If edge {-1, 0} ∈ M, then all odd edges {2k+1, 2k+2} ∈ M.
@@ -346,7 +365,7 @@ private lemma all_odd_edges_of_neg_one_edge {m : ℕ} [NeZero (2 * m)]
   induction' k with k ih <;> simp_all +decide [ mul_add ];
   · convert h_prop ( -1 ) _ using 1 ; norm_num [ h_neg1 ];
     convert h_neg1 using 1 ; norm_num [ neg_add_cancel ];
-  · convert h_prop ( 2 * k + 1 ) ( by convert ih ( Nat.lt_of_succ_lt ‹_› ) using 1 ; ring ) using 1 ; ring
+  · convert h_prop ( 2 * k + 1 ) ( by convert ih ( Nat.lt_of_succ_lt ‹_› ) using 1 ; ring_nf ) using 1 ; ring_nf
 
 /-
 The core topological constraint: If a perfect matching contains NO zero-weight edges,
