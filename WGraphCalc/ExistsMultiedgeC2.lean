@@ -115,33 +115,36 @@ def toggleCycle (pi : V ≃ V) (u v : V) (M : Finset (Sym2 V)) : Finset (Sym2 V)
 ================================================================================
 3. THE DETERMINISTIC TARGET SELECTORS
 ================================================================================
-We isolate a 4-cycle by searching the coloring `x` for a single active multi-edge.
+We isolate a 4-cycle by searching the coloring `x` for a single active multi-edge
+anchored by perfectly monochrome bridges.
 -/
 
 section DeterministicTarget
 
-variable (G : VCGraph V C R) {pi : V ≃ V}
+variable (G : VCGraph V C R) (pi : V ≃ V)
 
 omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
-/-- A state is "active" if it contains at least one active (non-zero) multi-edge. -/
+/-- A state is "active" if it contains a perfectly formed cancelling 4-cycle. -/
 def IsActiveState (x : V → C) : Prop :=
-  ∃ v u, x v ≠ x u ∧ G.w v u (x v) (x u) ≠ 0
+  ∃ v u, x v = x (pi v) ∧ x u = x (pi u) ∧ x v ≠ x u ∧ G.w v u (x v) (x u) ≠ 0
 
 omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
 /-- Extract the active vertex `v`. -/
-noncomputable def targetV (x : V → C) (h_active : IsActiveState G x) : V :=
+noncomputable def targetV (x : V → C) (h_active : IsActiveState G pi x) : V :=
   Classical.choose h_active
 
 omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
-/-- Extract the active target `u` (the equivalent of v + 2). -/
-noncomputable def targetU (x : V → C) (h_active : IsActiveState G x) : V :=
+/-- Extract the active target `u`. -/
+noncomputable def targetU (x : V → C) (h_active : IsActiveState G pi x) : V :=
   Classical.choose (Classical.choose_spec h_active)
 
 omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
-/-- Properties of the extracted multi-edge. -/
-lemma target_active_spec (x : V → C) (h_active : IsActiveState G x) :
-    x (targetV G x h_active) ≠ x (targetU G x h_active) ∧
-    G.w (targetV G x h_active) (targetU G x h_active) (x (targetV G x h_active)) (x (targetU G x h_active)) ≠ 0 :=
+/-- Properties of the extracted 4-cycle. -/
+lemma target_active_spec (x : V → C) (h_active : IsActiveState G pi x) :
+    x (targetV G pi x h_active) = x (pi (targetV G pi x h_active)) ∧
+    x (targetU G pi x h_active) = x (pi (targetU G pi x h_active)) ∧
+    x (targetV G pi x h_active) ≠ x (targetU G pi x h_active) ∧
+    G.w (targetV G pi x h_active) (targetU G pi x h_active) (x (targetV G pi x h_active)) (x (targetU G pi x h_active)) ≠ 0 :=
   Classical.choose_spec (Classical.choose_spec h_active)
 
 end DeterministicTarget
@@ -166,17 +169,15 @@ lemma W_eq_sum_W_pm :
   rfl
 
 open Classical in
-/-- The deterministic Involution toggle.
-    Uses Dependent If-Then-Else (dite) to safely pass the active proof to the extractors. -/
+/-- The deterministic Involution toggle. -/
 noncomputable def Phi (M : Finset (Sym2 V)) : Finset (Sym2 V) :=
-  if h_active : IsActiveState G x then
-    let v := targetV G x h_active
-    let u := targetU G x h_active
+  if h_active : IsActiveState G pi x then
+    let v := targetV G pi x h_active
+    let u := targetU G pi x h_active
     toggleCycle pi u v M
   else
     M
 
--- Add h_multi to ensure these lemmas are only evaluated in the Multicolor branch!
 variable (h_multi : Multicolor x)
 
 -- 1. Φ_x preserves the domain: Toggling a perfect matching yields a perfect matching.
@@ -201,35 +202,13 @@ lemma Phi_cancel (G : VCGraph V C R) (pi : V ≃ V) (h_parity : ParityLockedInvo
     W_pm G x M + W_pm G x (Phi G pi x M) = 0 := by
   sorry
 
--- 4. Fixed-Point Annihilation: If Φ_x does nothing, M must contain a zero-weight edge.
-lemma Phi_fixed_zero (G : VCGraph V C R) (pi : V ≃ V) (h_parity : ParityLockedInvolution G pi)
-    (x : V → C) (h_multi : Multicolor x) :
+-- 4. Fixed-Point Annihilation (Local): If an active cycle exists but Φ_x does nothing, M has a zero-weight edge.
+lemma Phi_fixed_zero_of_active (G : VCGraph V C R) (pi : V ≃ V) (h_parity : ParityLockedInvolution G pi)
+    (x : V → C) (h_multi : Multicolor x) (h_act : IsActiveState G pi x) :
     ∀ M ∈ PM (Finset.univ : Finset V),
     Phi G pi x M = M →
     W_pm G x M = 0 := by
   sorry
-
--- 5. Helper lemma combining these properties
-/--
-If the coloring x is monochromatic, the only non-zero perfect matching
-is the canonical bridge matching, and its total weight evaluates to exactly 1.
-
-Proof Strategy:
-Show that any matching containing a non-bridge edge evaluates to 0.
-Then show the pure bridge matching evaluates to ∏ 1 = 1.
--/
-lemma w_eq_one_of_monochrome (h_parity : ParityLockedInvolution G pi)
-    (x : V → C) (h_mono : Monochrome x) :
-    W G Finset.univ x = 1 := by
-  sorry
-
-/--
-If a coloring is Multicolor, there exists at least one active multi-edge.
--/
-lemma active_of_multicolor (h_parity : ParityLockedInvolution G pi) {x : V → C} (h_multi : Multicolor x) :
-    IsActiveState G x := by
-  sorry
-
 
 /-!
 ================================================================================
@@ -237,47 +216,45 @@ lemma active_of_multicolor (h_parity : ParityLockedInvolution G pi) {x : V → C
 ================================================================================
 -/
 
-/-- The Master Cancellation Theorem: Any graph satisfying the Parity-Locked Involution
-    property is mathematically forced to be a monochromatic graph. -/
-theorem parity_locked_monochromatic [Nonempty V] (h_parity : ParityLockedInvolution G pi) :
+/-- The Generic Master Cancellation Theorem.
+    Accepts the local algebraic phase-locking property alongside two global
+    topological proofs to establish a Monochromatic Graph. -/
+theorem master_cancellation [Nonempty V] (h_parity : ParityLockedInvolution G pi)
+    (h_mono : ∀ x, Monochrome x → W G Finset.univ x = 1)
+    (h_topology : ∀ x M, Multicolor x → M ∈ PM (Finset.univ : Finset V) → ¬ IsActiveState G pi x → W_pm G x M = 0) :
     IsMonochromaticGraph G := by
-  -- Split the definition into its two core requirements
   constructor
+  · -- Case 1: Monochrome state
+    exact h_mono
 
-  · -- Case 1: For Monochrome state `x`: W(x) = 1
-    intro x h_mono
-    exact w_eq_one_of_monochrome G pi h_parity x h_mono
-
-  · -- Case 2: For Multicolor state `x`: W(x) = 0
-    -- We apply `Finset.sum_involution` using our deterministic `Phi` toggle.
+  · -- Case 2: Multicolor state
     intro x h_multi
     rw [W_eq_sum_W_pm]
 
-    -- Lean 4's sum_involution requires exactly 4 proof obligations in this strict order:
-    -- 1. Unconditional Cancellation, 2. Domain Preservation, 3. Fixed Point Zero, 4. Involution.
     refine Finset.sum_involution (f := W_pm G x) (fun M _ => Phi G pi x M) ?_ ?_ ?_ ?_
 
     · -- Obligation 1: Unconditional Parity Cancellation
-      -- We must prove W_pm M + W_pm (Phi M) = 0 for ALL matchings.
       intro M hM
       by_cases h_eq : Phi G pi x M = M
-      · have h_z := Phi_fixed_zero G pi h_parity x h_multi M hM h_eq
+      · -- If Phi M = M, we evaluate whether the failure to toggle was local or topological
+        by_cases h_act : IsActiveState G pi x
+        · have h_z := Phi_fixed_zero_of_active G pi h_parity x h_multi h_act M hM h_eq
+          change W_pm G x M + W_pm G x (Phi G pi x M) = 0
+          rw [h_eq, h_z, add_zero]
+        · have h_z := h_topology x M h_multi hM h_act
+          change W_pm G x M + W_pm G x (Phi G pi x M) = 0
+          rw [h_eq, h_z, add_zero]
 
-        -- Evaluate the anonymous function so `rw` can see the raw `Phi`
-        change W_pm G x M + W_pm G x (Phi G pi x M) = 0
-
-        -- Substitute the fixed point, apply the zero weight, and compute 0 + 0 = 0
-        rw [h_eq, h_z, add_zero]
-
-      · -- If it's not a fixed point, they perfectly cancel
+      · -- If Phi M ≠ M, they locally cancel
         exact Phi_cancel G pi h_parity x h_multi M hM (Ne.symm h_eq)
 
     · -- Obligation 2: Fixed Point Annihilation (Contrapositive)
-      -- Mathlib 4 expects: W_pm G x M ≠ 0 → Phi M ≠ M
       intro M hM h_nz h_eq
-      -- If Phi M = M, then W_pm M = 0, which contradicts h_nz
-      apply h_nz
-      exact Phi_fixed_zero G pi h_parity x h_multi M hM h_eq
+      by_cases h_act : IsActiveState G pi x
+      · apply h_nz
+        exact Phi_fixed_zero_of_active G pi h_parity x h_multi h_act M hM h_eq
+      · apply h_nz
+        exact h_topology x M h_multi hM h_act
 
     · -- Obligation 3: Domain Preservation
       intro M hM
@@ -504,34 +481,43 @@ def build4kGraph (k : ℕ) : VCGraph (ZMod (4 * k)) (ZMod 2) R where
 
     simp only [hc, h_br, h_c1, h_c2, h_even, h_odd]
 
-
 /-!
 ================================================================================
 7. VERIFICATION AND EXISTENCE THEOREMS
 ================================================================================
 -/
 
-/-- Prove that the 4k+2 construction satisfies the structural phase-lock rules. -/
-lemma build4k2_isParityLocked {R : Type*} [CommRing R] (k : ℕ) [NeZero k] :
-    ParityLockedInvolution (build4k2Graph R k) cycleInvolution := by
-  sorry
+section ConcreteTopology4k2
+variable {R : Type*} [CommRing R] (k : ℕ) [NeZero k]
 
-/-- Prove that the 4k construction satisfies the structural phase-lock rules.
-    Requires k ≠ 0 so that ZMod (4*k) is finite. -/
-lemma build4k_isParityLocked {R : Type*} [CommRing R] (k : ℕ) [NeZero k] :
-    ParityLockedInvolution (build4kGraph R k) cycleInvolution := by
-  sorry
+lemma build4k2_isParityLocked : ParityLockedInvolution (build4k2Graph R k) cycleInvolution := by sorry
+lemma build4k2_mono (x : _ → ZMod 2) (h : Monochrome x) : W (build4k2Graph R k) Finset.univ x = 1 := by sorry
+lemma build4k2_topology (x : _ → ZMod 2) (M : Finset (Sym2 _)) (h_multi : Multicolor x)
+    (hM : M ∈ PM (Finset.univ : Finset (ZMod (4 * k + 2)))) (h_not_act : ¬IsActiveState (build4k2Graph R k) cycleInvolution x) :
+    W_pm (build4k2Graph R k) x M = 0 := by sorry
 
 /-- Final Theorem: The 4k+2 graph is monochromatic. -/
-theorem build4k2_isMonochromatic {R : Type*} [CommRing R] (k : ℕ) [NeZero k] :
-    IsMonochromaticGraph (build4k2Graph R k) :=
-  parity_locked_monochromatic (build4k2Graph R k) cycleInvolution (build4k2_isParityLocked k)
+theorem build4k2_isMonochromatic : IsMonochromaticGraph (build4k2Graph R k) :=
+  master_cancellation (build4k2Graph R k) cycleInvolution
+    (build4k2_isParityLocked k) (build4k2_mono k) (build4k2_topology k)
 
-/-- Final Theorem: The 4k graph is monochromatic.
-    Requires k ≠ 0 so that ZMod (4*k) is finite. -/
-theorem build4k_isMonochromatic {R : Type*} [CommRing R] (k : ℕ) [NeZero k] :
-    IsMonochromaticGraph (build4kGraph R k) :=
-  parity_locked_monochromatic (build4kGraph R k) cycleInvolution (build4k_isParityLocked k)
+end ConcreteTopology4k2
+
+section ConcreteTopology4k
+variable {R : Type*} [CommRing R] (k : ℕ) [NeZero k]
+
+lemma build4k_isParityLocked : ParityLockedInvolution (build4kGraph R k) cycleInvolution := by sorry
+lemma build4k_mono (x : _ → ZMod 2) (h : Monochrome x) : W (build4kGraph R k) Finset.univ x = 1 := by sorry
+lemma build4k_topology (x : _ → ZMod 2) (M : Finset (Sym2 _)) (h_multi : Multicolor x)
+    (hM : M ∈ PM (Finset.univ : Finset (ZMod (4 * k)))) (h_not_act : ¬IsActiveState (build4kGraph R k) cycleInvolution x) :
+    W_pm (build4kGraph R k) x M = 0 := by sorry
+
+/-- Final Theorem: The 4k graph is monochromatic. -/
+theorem build4k_isMonochromatic : IsMonochromaticGraph (build4kGraph R k) :=
+  master_cancellation (build4kGraph R k) cycleInvolution
+    (build4k_isParityLocked k) (build4k_mono k) (build4k_topology k)
+
+end ConcreteTopology4k
 
 end GraphBuilders
 
