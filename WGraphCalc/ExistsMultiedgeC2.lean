@@ -140,7 +140,7 @@ noncomputable def targetU (x : V → C) (h_active : IsActiveState G x) : V :=
 omit [DecidableEq V] [Fintype V] [DecidableEq C] [Fintype C] in
 /-- Properties of the extracted multi-edge. -/
 lemma target_active_spec (x : V → C) (h_active : IsActiveState G x) :
-    x (targetV G x h_active) ≠ x (targetU G x h_active) ∧ 
+    x (targetV G x h_active) ≠ x (targetU G x h_active) ∧
     G.w (targetV G x h_active) (targetU G x h_active) (x (targetV G x h_active)) (x (targetU G x h_active)) ≠ 0 :=
   Classical.choose_spec (Classical.choose_spec h_active)
 
@@ -180,30 +180,30 @@ noncomputable def Phi (M : Finset (Sym2 V)) : Finset (Sym2 V) :=
 variable (h_multi : Multicolor x)
 
 -- 1. Φ_x preserves the domain: Toggling a perfect matching yields a perfect matching.
-lemma Phi_preserves_PM (G : VCGraph V C R) (pi : V ≃ V) (h_parity : ParityLockedInvolution G pi) 
-    (x : V → C) (h_multi : Multicolor x) : 
+lemma Phi_preserves_PM (G : VCGraph V C R) (pi : V ≃ V) (h_parity : ParityLockedInvolution G pi)
+    (x : V → C) (h_multi : Multicolor x) :
     ∀ M ∈ PM (Finset.univ : Finset V),
     Phi G pi x M ∈ PM (Finset.univ : Finset V) := by
   sorry
 
 -- 2. Φ_x is a strict involution: Applying it twice returns the original matching.
-lemma Phi_involution (G : VCGraph V C R) (pi : V ≃ V) (h_parity : ParityLockedInvolution G pi) 
-    (x : V → C) (h_multi : Multicolor x) : 
+lemma Phi_involution (G : VCGraph V C R) (pi : V ≃ V) (h_parity : ParityLockedInvolution G pi)
+    (x : V → C) (h_multi : Multicolor x) :
     ∀ M ∈ PM (Finset.univ : Finset V),
     Phi G pi x (Phi G pi x M) = M := by
   sorry
 
 -- 3. Parity Cancellation: If Φ_x modifies M, their amplitudes perfectly cancel.
-lemma Phi_cancel (G : VCGraph V C R) (pi : V ≃ V) (h_parity : ParityLockedInvolution G pi) 
-    (x : V → C) (h_multi : Multicolor x) : 
+lemma Phi_cancel (G : VCGraph V C R) (pi : V ≃ V) (h_parity : ParityLockedInvolution G pi)
+    (x : V → C) (h_multi : Multicolor x) :
     ∀ M ∈ PM (Finset.univ : Finset V),
     M ≠ Phi G pi x M →
     W_pm G x M + W_pm G x (Phi G pi x M) = 0 := by
   sorry
 
 -- 4. Fixed-Point Annihilation: If Φ_x does nothing, M must contain a zero-weight edge.
-lemma Phi_fixed_zero (G : VCGraph V C R) (pi : V ≃ V) (h_parity : ParityLockedInvolution G pi) 
-    (x : V → C) (h_multi : Multicolor x) : 
+lemma Phi_fixed_zero (G : VCGraph V C R) (pi : V ≃ V) (h_parity : ParityLockedInvolution G pi)
+    (x : V → C) (h_multi : Multicolor x) :
     ∀ M ∈ PM (Finset.univ : Finset V),
     Phi G pi x M = M →
     W_pm G x M = 0 := by
@@ -226,7 +226,7 @@ lemma w_eq_one_of_monochrome (h_parity : ParityLockedInvolution G pi)
 /--
 If a coloring is Multicolor, there exists at least one active multi-edge.
 -/
-lemma active_of_multicolor (h_parity : ParityLockedInvolution G pi) {x : V → C} (h_multi : Multicolor x) : 
+lemma active_of_multicolor (h_parity : ParityLockedInvolution G pi) {x : V → C} (h_multi : Multicolor x) :
     IsActiveState G x := by
   sorry
 
@@ -371,56 +371,139 @@ def cycleInvolution {m : ℕ} [NeZero m] : ZMod m ≃ ZMod m where
     · simp only [if_neg hm]
 
 /-- Graph Builder for |V| = 4k + 2.
-    Constructs the two disjoint cycles (one positive, one negative). -/
+    Constructs the two disjoint cycles (one positive, one negative).
+    Uses strict directional color-coding to satisfy the degree restriction axiom. -/
 def build4k2Graph (k : ℕ) : VCGraph (ZMod (4 * k + 2)) (ZMod 2) R where
   w := fun u v c d =>
+    -- Bridge edges: Monochromatic only
     if c = d ∧ ((u.val % 2 = 0 ∧ v = u + 1) ∨ (v.val % 2 = 0 ∧ u = v + 1)) then 1
-    else if c ≠ d ∧ ((u.val % 2 = 0 ∧ v = u + 2) ∨ (v.val % 2 = 0 ∧ u = v + 2)) then 1
-    else if c ≠ d ∧ ((u.val % 2 = 1 ∧ v = u + 2) ∨ (v.val % 2 = 1 ∧ u = v + 2)) then -1
+
+    -- Even Cycle (Positive): Strictly directed color activation (1 -> 0 forward, 0 -> 1 backward)
+    else if ((u.val % 2 = 0 ∧ v = u + 2 ∧ c = 1 ∧ d = 0) ∨
+             (v.val % 2 = 0 ∧ u = v + 2 ∧ c = 0 ∧ d = 1)) then 1
+
+    -- Odd Cycle (Negative): Strictly directed color activation (1 -> 0 forward, 0 -> 1 backward)
+    else if ((u.val % 2 = 1 ∧ v = u + 2 ∧ c = 1 ∧ d = 0) ∨
+             (v.val % 2 = 1 ∧ u = v + 2 ∧ c = 0 ∧ d = 1)) then -1
+
     else 0
+
   symm := by
     intro u v c d
-    dsimp
     have hc : c = d ↔ d = c := by constructor <;> rintro rfl <;> rfl
-    have hne : c ≠ d ↔ d ≠ c := ne_comm
     have h_br : ((u.val % 2 = 0 ∧ v = u + 1) ∨ (v.val % 2 = 0 ∧ u = v + 1)) ↔
                 ((v.val % 2 = 0 ∧ u = v + 1) ∨ (u.val % 2 = 0 ∧ v = u + 1)) := Or.comm
-    have h_mu : ((u.val % 2 = 0 ∧ v = u + 2) ∨ (v.val % 2 = 0 ∧ u = v + 2)) ↔
-                ((v.val % 2 = 0 ∧ u = v + 2) ∨ (u.val % 2 = 0 ∧ v = u + 2)) := Or.comm
-    have h_sh : ((u.val % 2 = 1 ∧ v = u + 2) ∨ (v.val % 2 = 1 ∧ u = v + 2)) ↔
-                ((v.val % 2 = 1 ∧ u = v + 2) ∨ (u.val % 2 = 1 ∧ v = u + 2)) := Or.comm
-    simp only [hc, h_br, h_mu, h_sh]
+
+    -- Symmetry proof for the directional even cycle
+    have h_even : ((u.val % 2 = 0 ∧ v = u + 2 ∧ c = 1 ∧ d = 0) ∨
+                   (v.val % 2 = 0 ∧ u = v + 2 ∧ c = 0 ∧ d = 1)) ↔
+                  ((v.val % 2 = 0 ∧ u = v + 2 ∧ d = 1 ∧ c = 0) ∨
+                   (u.val % 2 = 0 ∧ v = u + 2 ∧ d = 0 ∧ c = 1)) := by
+      constructor
+      · rintro (⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩)
+        · exact Or.inr ⟨h1, h2, h4, h3⟩
+        · exact Or.inl ⟨h1, h2, h4, h3⟩
+      · rintro (⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩)
+        · exact Or.inr ⟨h1, h2, h4, h3⟩
+        · exact Or.inl ⟨h1, h2, h4, h3⟩
+
+    -- Symmetry proof for the directional odd cycle
+    have h_odd : ((u.val % 2 = 1 ∧ v = u + 2 ∧ c = 1 ∧ d = 0) ∨
+                  (v.val % 2 = 1 ∧ u = v + 2 ∧ c = 0 ∧ d = 1)) ↔
+                 ((v.val % 2 = 1 ∧ u = v + 2 ∧ d = 1 ∧ c = 0) ∨
+                  (u.val % 2 = 1 ∧ v = u + 2 ∧ d = 0 ∧ c = 1)) := by
+      constructor
+      · rintro (⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩)
+        · exact Or.inr ⟨h1, h2, h4, h3⟩
+        · exact Or.inl ⟨h1, h2, h4, h3⟩
+      · rintro (⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩)
+        · exact Or.inr ⟨h1, h2, h4, h3⟩
+        · exact Or.inl ⟨h1, h2, h4, h3⟩
+
+    simp only [hc, h_br, h_even, h_odd]
 
 /-- Graph Builder for |V| = 4k.
-    Constructs the single contiguous, weaved cycle. -/
+    Constructs the single contiguous, directionally color-coded 4k-cycle. -/
 def build4kGraph (k : ℕ) : VCGraph (ZMod (4 * k)) (ZMod 2) R where
   w := fun u v c d =>
+    -- Bridge edges: Monochromatic only
     if c = d ∧ ((u.val % 2 = 0 ∧ v = u + 1) ∨ (v.val % 2 = 0 ∧ u = v + 1)) then 1
-    else if c ≠ d ∧ ((u = 0 ∧ v = 3) ∨ (v = 0 ∧ u = 3)) then 1
-    else if c ≠ d ∧ ((u = 1 ∧ v = 2) ∨ (v = 1 ∧ u = 2)) then -1
-    else if c ≠ d ∧ ((u.val % 2 = 0 ∧ v = u + 2 ∧ u ≠ 0 ∧ v ≠ 0) ∨
-                     (v.val % 2 = 0 ∧ u = v + 2 ∧ v ≠ 0 ∧ u ≠ 0)) then 1
-    else if c ≠ d ∧ ((u.val % 2 = 1 ∧ v = u + 2 ∧ u ≠ 1 ∧ v ≠ 1) ∨
-                     (v.val % 2 = 1 ∧ u = v + 2 ∧ v ≠ 1 ∧ u ≠ 1)) then -1
+
+    -- Cross-edge (0,3): Positive directional (1 -> 0 forward, 0 -> 1 backward)
+    else if ((u = 0 ∧ v = 3 ∧ c = 1 ∧ d = 0) ∨
+             (v = 0 ∧ u = 3 ∧ c = 0 ∧ d = 1)) then 1
+
+    -- Cross-edge (1,2): Negative directional (Shadow)
+    else if ((u = 1 ∧ v = 2 ∧ c = 1 ∧ d = 0) ∨
+             (v = 1 ∧ u = 2 ∧ c = 0 ∧ d = 1)) then -1
+
+    -- Even Path: Positive directional (excluding 0)
+    else if ((u.val % 2 = 0 ∧ v = u + 2 ∧ u ≠ 0 ∧ v ≠ 0 ∧ c = 1 ∧ d = 0) ∨
+             (v.val % 2 = 0 ∧ u = v + 2 ∧ v ≠ 0 ∧ u ≠ 0 ∧ c = 0 ∧ d = 1)) then 1
+
+    -- Odd Path: Negative directional (excluding 1)
+    else if ((u.val % 2 = 1 ∧ v = u + 2 ∧ u ≠ 1 ∧ v ≠ 1 ∧ c = 1 ∧ d = 0) ∨
+             (v.val % 2 = 1 ∧ u = v + 2 ∧ v ≠ 1 ∧ u ≠ 1 ∧ c = 0 ∧ d = 1)) then -1
+
     else 0
+
   symm := by
     intro u v c d
     dsimp
     have hc : c = d ↔ d = c := by constructor <;> rintro rfl <;> rfl
-    have hne : c ≠ d ↔ d ≠ c := ne_comm
     have h_br : ((u.val % 2 = 0 ∧ v = u + 1) ∨ (v.val % 2 = 0 ∧ u = v + 1)) ↔
                 ((v.val % 2 = 0 ∧ u = v + 1) ∨ (u.val % 2 = 0 ∧ v = u + 1)) := Or.comm
-    have h_c1 : ((u = 0 ∧ v = 3) ∨ (v = 0 ∧ u = 3)) ↔ ((v = 0 ∧ u = 3) ∨ (u = 0 ∧ v = 3)) := Or.comm
-    have h_c2 : ((u = 1 ∧ v = 2) ∨ (v = 1 ∧ u = 2)) ↔ ((v = 1 ∧ u = 2) ∨ (u = 1 ∧ v = 2)) := Or.comm
-    have h_p1 : ((u.val % 2 = 0 ∧ v = u + 2 ∧ u ≠ 0 ∧ v ≠ 0) ∨
-                 (v.val % 2 = 0 ∧ u = v + 2 ∧ v ≠ 0 ∧ u ≠ 0)) ↔
-                ((v.val % 2 = 0 ∧ u = v + 2 ∧ v ≠ 0 ∧ u ≠ 0) ∨
-                 (u.val % 2 = 0 ∧ v = u + 2 ∧ u ≠ 0 ∧ v ≠ 0)) := Or.comm
-    have h_p2 : ((u.val % 2 = 1 ∧ v = u + 2 ∧ u ≠ 1 ∧ v ≠ 1) ∨
-                 (v.val % 2 = 1 ∧ u = v + 2 ∧ v ≠ 1 ∧ u ≠ 1)) ↔
-                ((v.val % 2 = 1 ∧ u = v + 2 ∧ v ≠ 1 ∧ u ≠ 1) ∨
-                 (u.val % 2 = 1 ∧ v = u + 2 ∧ u ≠ 1 ∧ v ≠ 1)) := Or.comm
-    simp only [hc, h_br, h_c1, h_c2, h_p1, h_p2]
+
+    -- Symmetry proof for Cross-edge (0,3)
+    have h_c1 : ((u = 0 ∧ v = 3 ∧ c = 1 ∧ d = 0) ∨ (v = 0 ∧ u = 3 ∧ c = 0 ∧ d = 1)) ↔
+                ((v = 0 ∧ u = 3 ∧ d = 1 ∧ c = 0) ∨ (u = 0 ∧ v = 3 ∧ d = 0 ∧ c = 1)) := by
+      constructor
+      · rintro (⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩)
+        · exact Or.inr ⟨h1, h2, h4, h3⟩
+        · exact Or.inl ⟨h1, h2, h4, h3⟩
+      · rintro (⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩)
+        · exact Or.inr ⟨h1, h2, h4, h3⟩
+        · exact Or.inl ⟨h1, h2, h4, h3⟩
+
+    -- Symmetry proof for Cross-edge (1,2)
+    have h_c2 : ((u = 1 ∧ v = 2 ∧ c = 1 ∧ d = 0) ∨ (v = 1 ∧ u = 2 ∧ c = 0 ∧ d = 1)) ↔
+                ((v = 1 ∧ u = 2 ∧ d = 1 ∧ c = 0) ∨ (u = 1 ∧ v = 2 ∧ d = 0 ∧ c = 1)) := by
+      constructor
+      · rintro (⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩)
+        · exact Or.inr ⟨h1, h2, h4, h3⟩
+        · exact Or.inl ⟨h1, h2, h4, h3⟩
+      · rintro (⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩)
+        · exact Or.inr ⟨h1, h2, h4, h3⟩
+        · exact Or.inl ⟨h1, h2, h4, h3⟩
+
+    -- Symmetry proof for Even Path
+    have h_even : ((u.val % 2 = 0 ∧ v = u + 2 ∧ u ≠ 0 ∧ v ≠ 0 ∧ c = 1 ∧ d = 0) ∨
+                   (v.val % 2 = 0 ∧ u = v + 2 ∧ v ≠ 0 ∧ u ≠ 0 ∧ c = 0 ∧ d = 1)) ↔
+                  ((v.val % 2 = 0 ∧ u = v + 2 ∧ v ≠ 0 ∧ u ≠ 0 ∧ d = 1 ∧ c = 0) ∨
+                   (u.val % 2 = 0 ∧ v = u + 2 ∧ u ≠ 0 ∧ v ≠ 0 ∧ d = 0 ∧ c = 1)) := by
+      constructor
+      · rintro (⟨h1, h2, h3, h4, h5, h6⟩ | ⟨h1, h2, h3, h4, h5, h6⟩)
+        · exact Or.inr ⟨h1, h2, h3, h4, h6, h5⟩
+        · exact Or.inl ⟨h1, h2, h3, h4, h6, h5⟩
+      · rintro (⟨h1, h2, h3, h4, h5, h6⟩ | ⟨h1, h2, h3, h4, h5, h6⟩)
+        · exact Or.inr ⟨h1, h2, h3, h4, h6, h5⟩
+        · exact Or.inl ⟨h1, h2, h3, h4, h6, h5⟩
+
+    -- Symmetry proof for Odd Path
+    have h_odd : ((u.val % 2 = 1 ∧ v = u + 2 ∧ u ≠ 1 ∧ v ≠ 1 ∧ c = 1 ∧ d = 0) ∨
+                  (v.val % 2 = 1 ∧ u = v + 2 ∧ v ≠ 1 ∧ u ≠ 1 ∧ c = 0 ∧ d = 1)) ↔
+                 ((v.val % 2 = 1 ∧ u = v + 2 ∧ v ≠ 1 ∧ u ≠ 1 ∧ d = 1 ∧ c = 0) ∨
+                  (u.val % 2 = 1 ∧ v = u + 2 ∧ u ≠ 1 ∧ v ≠ 1 ∧ d = 0 ∧ c = 1)) := by
+      constructor
+      · rintro (⟨h1, h2, h3, h4, h5, h6⟩ | ⟨h1, h2, h3, h4, h5, h6⟩)
+        · exact Or.inr ⟨h1, h2, h3, h4, h6, h5⟩
+        · exact Or.inl ⟨h1, h2, h3, h4, h6, h5⟩
+      · rintro (⟨h1, h2, h3, h4, h5, h6⟩ | ⟨h1, h2, h3, h4, h5, h6⟩)
+        · exact Or.inr ⟨h1, h2, h3, h4, h6, h5⟩
+        · exact Or.inl ⟨h1, h2, h3, h4, h6, h5⟩
+
+    simp only [hc, h_br, h_c1, h_c2, h_even, h_odd]
+
 
 /-!
 ================================================================================
