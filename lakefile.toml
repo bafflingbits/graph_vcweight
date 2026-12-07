@@ -9,3 +9,10 @@ rev = "v4.28.0"
 [[lean_lib]]
 name = "VCWeight"
 roots = ["VCWeight"]
+
+[[lean_lib]]
+name = "GraphBase"
+
+[[lean_lib]]
+name = "SubgraphStarSyzygy"
+
