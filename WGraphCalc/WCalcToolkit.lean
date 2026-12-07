@@ -1,4 +1,5 @@
 import WGraphCalc.Basic
+import WGraphCalc.PerfectMatching
 
 /-!
 # W Calculation Toolkit

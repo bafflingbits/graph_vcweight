@@ -1,4 +1,5 @@
 import WGraphCalc.Basic
+import WGraphCalc.PerfectMatching
 
 /-!
 # Global Star Syzygies and Structural Rigidity
