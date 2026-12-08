@@ -355,94 +355,117 @@ Let the vertices be indexed by $\mathbb{Z}/n\mathbb{Z}$ (where $n = |V|$).
 Set the edge weights such that they strictly alternate between the two monochrome colors on a Hamiltonian cycle: $w(2m, 2m+1, a, a) = 1$ and $w(2m+1, 2m+2, b, b) = 1$, with all other weights set to zero. Because the graph consists of a single cycle of even length, it possesses exactly two perfect matchings. One matching consists entirely of $(a,a)$ edges and evaluates to $1$ exclusively for the uniform monochrome $a$ state. The other consists entirely of $(b,b)$ edges and evaluates to $1$ exclusively for the uniform monochrome $b$ state. Consequently, $W(x) = 1$ for both monochrome colorings, and because no additional perfect matchings exist, $W(x) = 0$ for all multi-color colorings.
 \end{proof}
 
-While this establishes baseline existence, trivial Hamiltonian cycles contain no multi-color matchings. The central question is whether graphs exist where multi-color perfect matchings have non-zero products that precisely cancel. In the following sections, we prove the existence of an infinite family of $|C|=2$ monochromatic graphs that achieve exactly this cancellation through structural phase-locking.
+While this establishes baseline existence, trivial Hamiltonian cycles contain no multi-color matchings. The central question is whether graphs exist where multi-color perfect matchings have non-zero products that precisely cancel. In the following sections, we prove the existence of an infinite family of $|C|=2$ monochromatic graphs that achieve exactly this cancellation.
 
-\subsection{The Involution Framework and the Monochrome Bridge Property}
+\subsection{Multicolored Ladders: Cancellation on 4-Cycles}
 
-To prove the existence of large monochromatic graphs for $|C|=2$, we establish a generalized cancellation framework based on a fixed-point-free involution $\pi$. Rather than forcing all graphs to conform to a single global topology, we define a set of local algebraic rules, combined with a single global topological requirement. 
+The graphs we construct are \emph{ladders}. The vertices are grouped into rungs arranged around a ring. Each rung is a multi-edge carrying the monochrome edges of both colors, and the multicolor edges run between adjacent rungs. With two colors $C = \{a, b\}$, every multicolor edge can be drawn as an arrow from its \emph{tail}, the endpoint that must be colored $a$, to its \emph{head}, the endpoint that must be colored $b$. Two global features make the construction work. First, the arrows are \emph{consistently oriented}: they always point from a rung to the next rung around the ring. Second, the graph has a \emph{mirror symmetry} exchanging the two sides of the ladder, and mirror-image multicolor edges carry weights of opposite sign.
 
-\begin{definition}[Parity-Locked Involution]
-Let $G = (V, C, w)$ be a graph with a fixed-point-free involution $\pi: V \to V$. The graph satisfies the \emph{Parity-Locked Involution} properties if:
+\begin{definition}[Multicolored Ladder]
+\label{def:ladder}
+Let $C = \{a,b\}$ and $K \ge 2$. A \emph{multicolored ladder} with $K$ rungs is a graph $G=(V,C,w)$ with the following structure.
 \begin{enumerate}
-    \item \textbf{Bridges:} The edge $(v, \pi(v))$ is a bridge edge with monochrome weight $1$ ($w(v, \pi(v), c, c) = 1$ for all $c \in C$), and zero for multi-color assignments. All other monochrome weights in the graph evaluate to zero.
-    \item \textbf{Multi-Edges:} Edges not of the form $(v, \pi(v))$ evaluate to non-zero strictly for multi-color assignments ($c \neq d$).
-    \item \textbf{Transition Uniqueness:} For any vertex $v$ and any pair of distinct colors $c \neq d$, there is exactly one active multi-color edge incident to $v$ evaluating to a non-zero weight.
-    \item \textbf{Shadow Symmetry \& Parity Cancellation:} If $e = (u,v)$ is a multi-color edge, its shadow under the involution $\pi(e) = (\pi(u), \pi(v))$ is also a multi-color edge. Their weights, evaluated at their respective active transition colors, perfectly cancel the bridges:
-    \[ w(u,v,c,d) \cdot w(\pi(u),\pi(v),c,d) = -1 \]
+    \item \textbf{Rungs:} $V$ is partitioned into rungs $R_m = \{\ell_m, r_m\}$, $m \in \mathbb{Z}/K\mathbb{Z}$. The \emph{mirror} of a vertex, written $\bar v$, is the other vertex of its rung ($\bar\ell_m = r_m$, $\bar r_m = \ell_m$).
+    \item \textbf{Arrows:} There is a bijection $\sigma : V \to V$ with $\sigma(R_m) = R_{m+1}$ for all $m$, which commutes with the mirror, $\sigma(\bar v) = \overline{\sigma(v)}$, and satisfies $\sigma(\sigma(v)) \neq v$. The arrow $v \to \sigma(v)$ is the multicolor edge with tail $v$ and head $\sigma(v)$.
+    \item \textbf{Weights:} For each rung, $w(\ell_m, r_m, c, c) = 1$ for both $c \in C$. For each arrow, $w(v, \sigma(v), a, b) = \varepsilon(v)$ with signs satisfying
+    \[ \varepsilon(v)\,\varepsilon(\bar v) = -1. \]
+    All other weights are zero, apart from those forced by the symmetry $w(u,v,c,d) = w(v,u,d,c)$.
 \end{enumerate}
 \end{definition}
 
-While these local rules guarantee the \emph{existence} of cancelling cycles, they do not mathematically guarantee that a coloring will activate them. If disconnected components exist, it is possible to color them out-of-phase, bypassing the multi-edges entirely and leaving un-cancelled bridges. To prevent this, the graph topology must enforce phase-locking.
+So $|V| = 2K$. Every vertex is the tail of exactly one arrow and the head of exactly one arrow. The two arrows leaving rung $R_m$ are mirror images of each other and both land in rung $R_{m+1}$. The condition $\sigma(\sigma(v)) \ne v$ only matters for $K=2$. It ensures that two arrows never join the same pair of vertices.
 
-\begin{definition}[The Monochrome Bridge Property]
-A graph $G$ possesses the \emph{Monochrome Bridge Property} if, for any vertex coloring $x$, any perfect matching $M$ that evaluates to a non-zero product $\left( \prod_{e \in M} w(e) \neq 0 \right)$ strictly requires that $x(v) = x(\pi(v))$ for all $v \in V$.
-\end{definition}
+Fix a coloring $x$. Call an edge \emph{active} if its weight under $x$ is non-zero, and let $H_x$ be the \emph{active graph} formed by the active edges. A perfect matching with a non-zero product uses only active edges. Hence $W(x)$ is the sum, over the perfect matchings of $H_x$, of their products. If $H_x$ is a disjoint union of components, its perfect matchings are exactly the unions of perfect matchings of the components. Therefore
+\begin{equation}
+\label{eq:component_product}
+W(x) = \prod_{\text{components } H \text{ of } H_x} W(H, x).
+\end{equation}
+We call $x$ \emph{rung-aligned} if $x(\ell_m) = x(r_m)$ for every rung.
 
-\begin{theorem}[Master Cancellation Theorem]
-\label{thm:master_cancellation}
-Let $G$ be a graph satisfying the Parity-Locked Involution rules and the Monochrome Bridge Property. For any vertex coloring $x$, the perfect matching amplitude evaluates to $W(x) = 1$ if $x$ is uniform monochrome, and $W(x) = 0$ if $x$ is multi-color. Thus, $G$ is a monochromatic graph.
+\begin{lemma}[Active Edges]
+\label{lem:active_edges}
+Let $x$ be a coloring of a multicolored ladder. The rung $R_m$ is active exactly when $x(\ell_m) = x(r_m)$. The arrow $v \to \sigma(v)$ is active exactly when $x(v) = a$ and $x(\sigma(v)) = b$. Consequently, every vertex has at most one active arrow: a vertex colored $a$ can only use the arrow it is the tail of, and a vertex colored $b$ can only use the arrow it is the head of.
+\end{lemma}
+\begin{proof}
+Immediate from the weights in Definition \ref{def:ladder}.
+\end{proof}
+
+\begin{lemma}[Rung-Aligned Colorings]
+\label{lem:rung_aligned}
+Let $x$ be a rung-aligned coloring of a multicolored ladder. If no arrow is active, then $W(x) = 1$. If some arrow is active, then $W(x) = 0$.
+\end{lemma}
+\begin{proof}
+Every rung is active. Suppose the arrow $v \to \sigma(v)$ is active, so $x(v) = a$ and $x(\sigma(v)) = b$. Since $x$ is rung-aligned, $x(\bar v) = a$ and $x(\overline{\sigma(v)}) = b$. The mirror arrow $\bar v \to \sigma(\bar v) = \overline{\sigma(v)}$ is therefore active too. By Lemma \ref{lem:active_edges}, each of the four vertices $v, \bar v, \sigma(v), \overline{\sigma(v)}$ has exactly one active rung and at most one active arrow. So these four vertices form a component of $H_x$, namely the 4-cycle
+\[ v \;\text{---}\; \sigma(v) \;\text{---}\; \overline{\sigma(v)} \;\text{---}\; \bar v \;\text{---}\; v, \]
+consisting of two rungs and two mirror-image arrows. It has exactly two perfect matchings. The two rungs contribute $1 \cdot 1 = 1$, and the two arrows contribute $\varepsilon(v)\,\varepsilon(\bar v) = -1$. The component therefore has weight $1 + (-1) = 0$.
+
+Every vertex not on an active arrow forms, together with its mirror, a component consisting of a single rung, of weight $1$. By \eqref{eq:component_product}, $W(x)$ is $1$ if no arrow is active and $0$ otherwise.
+\end{proof}
+
+\begin{lemma}[Color Boundary]
+\label{lem:boundary}
+If $x$ is rung-aligned but not monochrome, then some arrow is active.
+\end{lemma}
+\begin{proof}
+Let $c_m$ be the common color of rung $R_m$. The colors $c_m$ are not all equal, and the rungs form a ring. Hence there is an $m$ with $c_m = a$ and $c_{m+1} = b$. Because the arrows are consistently oriented, the arrows leaving $R_m$ have their tails in $R_m$ (colored $a$) and their heads in $R_{m+1}$ (colored $b$). They are therefore active.
+\end{proof}
+
+\begin{remark}
+Lemma \ref{lem:boundary} is where the ring structure and the consistent orientation are essential. For example, two disjoint ladders still satisfy every local property above. But coloring one ladder entirely $a$ and the other entirely $b$ produces a rung-aligned multicolor coloring with no active arrow, and hence $W(x) = 1$.
+\end{remark}
+
+\begin{lemma}[Rung Propagation]
+\label{lem:propagation}
+Let $M$ be a perfect matching with a non-zero product under the coloring $x$. If $M$ contains a rung, then $x$ is rung-aligned.
+\end{lemma}
+\begin{proof}
+Every edge of $M$ is active. Say that $M$ is \emph{blocked at $m$} if $M$ contains neither arrow from $R_m$ to $R_{m+1}$. If $M$ contains the rung $R_m$, it is blocked at $m$, and $R_m$ is aligned because the rung is active.
+
+Suppose $M$ is blocked at $m$. The arrows entering $R_{m+1}$ all come from $R_m$, so the two vertices of $R_{m+1}$ must be matched either by the rung $R_{m+1}$ or by the two arrows leaving $R_{m+1}$. We consider both cases.
+\begin{enumerate}
+    \item \textbf{$M$ contains the rung $R_{m+1}$.} The rung is active, so $R_{m+1}$ is aligned and $M$ is blocked at $m+1$.
+    \item \textbf{$M$ contains both arrows leaving $R_{m+1}$.} Both vertices of $R_{m+1}$ are tails of active arrows, so both are colored $a$. Both vertices of $R_{m+2}$ are heads of active arrows, so both are colored $b$. Thus $R_{m+1}$ and $R_{m+2}$ are aligned. Moreover, the vertices of $R_{m+2}$ are already matched backwards, so $M$ is blocked at $m+2$.
+\end{enumerate}
+In both cases the next one or two rungs are aligned, and $M$ is again blocked at the last of them. Continuing around the ring, every rung is aligned.
+\end{proof}
+
+\begin{theorem}[Ladder Cancellation]
+\label{thm:ladder_cancellation}
+Let $G$ be a multicolored ladder in which every perfect matching with a non-zero product contains at least one rung, or more generally forces $x$ to be rung-aligned. Then $G$ is a monochromatic graph. Moreover, every rung-aligned multicolor coloring has a perfect matching with a non-zero product (all rungs), so the vanishing of $W(x)$ for these colorings is a genuine cancellation.
 \end{theorem}
 \begin{proof}
-For the uniform monochrome states, all multi-color edges evaluate to zero. The only non-zero perfect matching is the full set of bridge edges, yielding $W(x) = 1^{|V|/2} = 1$.
+For a monochrome coloring, $x$ is rung-aligned and no arrow is active, because an arrow needs both colors. So $W(x) = 1$ by Lemma \ref{lem:rung_aligned}.
 
-Now, let $x$ be a multi-color state. We evaluate $W(x)$ by analyzing the active subgraph:
-\begin{enumerate}
-    \item \textbf{Phase-Locking:} By the Monochrome Bridge Property, any non-zero perfect matching requires $x(v) = x(\pi(v))$ globally.
-    \item \textbf{Cycle Isolation:} Because $x$ is a multi-color state, yet locally monochrome across all bridges, there must exist at least one color boundary between some $u$ and $v$ in the graph. 
-    \item \textbf{Uniqueness and Cancellation:} By Transition Uniqueness, this specific color boundary activates exactly one multi-color edge $e = (u,v)$. Because the bridges are monochrome, $x(\pi(u)) = x(u)$ and $x(\pi(v)) = x(v)$. This ensures the shadow edge $\pi(e)$ experiences the exact same color transition, activating it as well. 
-\end{enumerate}
-This completely isolates a 4-cycle component $\{u, v, \pi(v), \pi(u)\}$. For this isolated 4-cycle, there are exactly two perfect matchings: the two bridges (yielding $1 \times 1 = 1$), and the multi-edge/shadow pair. By Parity Cancellation, the edge/shadow pair yields $-1$. Summing these gives the 4-cycle an amplitude of $1 + (-1) = 0$. Because every valid matching in the active subgraph can be toggled in this manner, the global amplitude strictly cancels to $W(x) = 0$.
+Now let $x$ be a multicolor coloring. If no perfect matching has a non-zero product, then $W(x) = 0$. Otherwise, by hypothesis (and Lemma \ref{lem:propagation} in the case of a matching containing a rung), $x$ is rung-aligned. By Lemma \ref{lem:boundary} some arrow is active, so $W(x) = 0$ by Lemma \ref{lem:rung_aligned}.
+
+Finally, for a rung-aligned coloring, all rungs are active and form a perfect matching with product $1$. A rung-aligned multicolor coloring exists as soon as $K \ge 2$.
 \end{proof}
 
 \subsection{Constructing the Infinite Families}
 
-With Theorem \ref{thm:master_cancellation} established, proving the existence of infinite families of monochromatic graphs reduces to constructing topologies that satisfy both the local involution rules and the global Monochrome Bridge Property. 
+It remains to construct ladders in which every non-zero perfect matching forces rung alignment. In both families we index the vertices by $\mathbb{Z}/n\mathbb{Z}$ with $n = |V| = 2K$, and use the rungs $R_m = \{\ell_m, r_m\} = \{2m, 2m+1\}$. Left tails carry weight $+1$ and right tails carry weight $-1$, i.e.\ $\varepsilon(\ell_m) = 1$ and $\varepsilon(r_m) = -1$. This satisfies $\varepsilon(v)\varepsilon(\bar v) = -1$.
 
 \begin{lemma}[Existence for $|V| = 4k + 2$]
-For a vertex set $|V| = 4k + 2$ indexed by $\mathbb{Z}/n\mathbb{Z}$ with $n=|V|$, and a color set $C = \{a, b\}$, define the involution $\pi(2m) = 2m+1$. Set the bridge edge weights $w(2m,2m+1,c,c)=1$ for all $c \in C$, and zero for all other colorings. All other monochrome edge weights are zero. We construct the multi-color edges as two disjoint, directionally color-coded cycles. For the even vertices, we set the forward $a \to b$ transition weight to $1$: $w(2m, 2m+2, a, b) = 1$. For the odd vertices, we construct the shadow cycle with a weight of $-1$: $w(2m+1, 2m+3, a, b) = -1$. All other multicolor edge weights are zero. This construction is a monochromatic graph.
+\label{lem:exists_4k2}
+Let $k \ge 1$, $n = 4k+2$ and $K = 2k+1$. Take the \emph{straight ladder} $\sigma(\ell_m) = \ell_{m+1}$, $\sigma(r_m) = r_{m+1}$. That is, $w(2m, 2m+1, c, c) = 1$ for $c \in C$, $w(2m, 2m+2, a, b) = 1$ and $w(2m+1, 2m+3, a, b) = -1$, with all other weights zero (up to symmetry). This graph is monochromatic.
 \end{lemma}
 \begin{proof}
-The edge weights and directional color-coding strictly satisfy the local Parity-Locked Involution rules. We must prove it satisfies the Monochrome Bridge Property. 
-
-Assume for contradiction there exists a non-zero matching $M$ where some vertex pair is not monochrome ($x(2j) \neq x(2j+1)$). Now we analyze the topological choices available to the non-zero weight edges in $M$.
-
-The multi-edges in this construction are partitioned into two disjoint subgraphs: an even-vertex cycle and an odd-vertex cycle. Because both cycles have a length of $2k+1$, they contain an odd number of vertices. An odd-sized component cannot be completely covered by internal edges; therefore, $M$ is mathematically forced to include at least one bridge edge to successfully cover all vertices. Let this bridge be at index $m$, i.e., $(2m, 2m+1) \in M$. For the product of $M$ to be non-zero, this bridge must be monochromatic, establishing a phase-locked anchor: $x(2m) = x(2m+1)$.
-
-We proceed by induction along the directional paths to show this anchor forces the entire graph into a phase-locked state. Because $M$ contains the bridge $(2m, 2m+1)$, the vertices $2m$ and $2m+1$ are covered. Consequently, the outgoing multi-edges $(2m, 2m+2)$ and $(2m+1, 2m+3)$ cannot belong to $M$.
-
-Now consider the adjacent vertex pair at $m+1$, specifically $2m+2$ and $2m+3$. Because their incoming multi-edges from $m$ are blocked by the previous matching, $M$ has exactly two valid topological choices to cover them:
-\begin{enumerate}
-    \item \textbf{Bridge:} $M$ matches them together via the bridge $(2m+2, 2m+3)$. For its weight to be non-zero, it strictly requires $x(2m+2) = x(2m+3)$, propagating the phase-lock to step $m+1$.
-    \item \textbf{Parallel Multi-Edges:} $M$ matches them forward using both outgoing multi-edges $(2m+2, 2m+4)$ and $(2m+3, 2m+5)$. For these weights to be non-zero, both edges must satisfy the strict directional color requirement $a \to b$. This inherently forces $x(2m+2) = a$ and $x(2m+3) = a$, propagating the phase-lock to step $m+1$, while simultaneously establishing $x(2m+4) = x(2m+5) = b$ for step $m+2$.
-\end{enumerate}
-
-By finite induction around the ring, the structural constraints of the perfect matching strictly dictate that every vertex pair is mathematically forced to satisfy $x(2j) = x(2j+1)$ to yield a non-zero product. Thus, an out-of-phase perfect matching is structurally impossible, the Monochrome Bridge Property holds, and by Theorem \ref{thm:master_cancellation}, the graph is monochromatic.
+This is a multicolored ladder. The condition $\sigma(\sigma(v)) \neq v$ holds since $K \ge 3$. The arrows form two disjoint cycles, one through the left vertices $\ell_m$ and one through the right vertices $r_m$, each of odd length $K = 2k+1$. A perfect matching with no rung would have to match the $K$ left vertices among themselves, which is impossible for an odd number of vertices. So every perfect matching contains a rung, and the result follows from Theorem \ref{thm:ladder_cancellation}.
 \end{proof}
-
 
 \begin{lemma}[Existence for $|V| = 4k$]
-For a vertex set $|V| = 4k$ indexed by $\mathbb{Z}/n\mathbb{Z}$ with $n=|V|$, and $C = \{a, b\}$, define $\pi(2m) = 2m+1$. Set the bridge edge weights $w(2m,2m+1,c,c)=1$ for all $c \in C$, and zero for all other colorings. All other monochrome edge weights are zero. We weave the multi-color edges into a single, contiguous $4k$-cycle. We define the forward $a \to b$ transition across the $m=0$ boundary using a cross-edge and its shadow: $w(0, 3, a, b) = 1$ and $w(1, 2, a, b) = -1$. For the remaining parallel paths ($1 \le m < 2k$), we apply the standard directional color-coding: $w(2m, 2m+2, a, b) = 1$ and $w(2m+1, 2m+3, a, b) = -1$. All other multicolor edge weights are zero. This construction is a monochromatic graph.
+\label{lem:exists_4k}
+Let $k \ge 1$, $n = 4k$ and $K = 2k$. Take the \emph{twisted ladder}, which is straight except that the arrows leaving $R_0$ cross over: $\sigma(\ell_0) = r_1$ and $\sigma(r_0) = \ell_1$. That is, $w(2m, 2m+1, c, c) = 1$ for $c \in C$, $w(0, 3, a, b) = 1$ and $w(1, 2, a, b) = -1$, and $w(2m, 2m+2, a, b) = 1$ and $w(2m+1, 2m+3, a, b) = -1$ for $1 \le m < K$, with all other weights zero (up to symmetry). This graph is monochromatic.
 \end{lemma}
 \begin{proof}
-The construction satisfies the local Parity-Locked Involution rules. We must prove it satisfies the Monochrome Bridge Property. 
+This is a multicolored ladder. For $K \ge 3$ the condition $\sigma(\sigma(v)) \ne v$ is automatic. For $K = 2$ it follows from $\sigma(\sigma(v)) = \bar v$, shown below. The twist makes the arrows form a single Hamiltonian cycle of length $4k$:
+\[ \ell_0 \to r_1 \to r_2 \to \dots \to r_{K-1} \to r_0 \to \ell_1 \to \ell_2 \to \dots \to \ell_{K-1} \to \ell_0. \]
+Each trip once around the ring passes the crossing exactly once, so $\sigma^K(v) = \bar v$ for every $v$. In other words, each vertex's mirror lies $K = 2k$ steps further along the cycle.
 
-Assume there exists a perfect matching $M$ evaluating to a non-zero product. If $M$ utilizes any bridge edge, that bridge acts as a phase-locked anchor. The identical directional requirements ($a \to b$) of the parallel multi-edges will strictly propagate this anchor around the graph, forcing all remaining bridges to align, exactly as demonstrated in the $4k+2$ case. 
-
-We must therefore address the unique topological vulnerability of the $4k$ construction: because the multi-edges form a single, contiguous $4k$-cycle of even length, it is structurally possible for $M$ to consist \emph{entirely} of multi-edges, bypassing the bridges completely. 
-
-Assume $M$ is a pure multi-edge matching evaluating to a non-zero product. Every edge in $M$ must satisfy the strict directional color requirement $a \to b$. Because the remaining unselected edges of the $4k$-cycle connect the head ($b$) of one matching edge to the tail ($a$) of the next, this mathematically forces the entire $4k$-cycle to be colored in a strictly alternating $a, b, a, b, \dots$ sequence along its continuous path.
-
-We trace this alternating sequence through the specific geometry of the weave to determine its effect on the bridge pairs $\{2m, 2m+1\}$. The cycle is routed as follows:
-\[ 0 \to 3 \to 5 \to \dots \to (4k-1) \to 1 \to 2 \to 4 \to \dots \to (4k-2) \to 0 \]
-
-Let the alternating color sequence begin with $x(0) = a$. The path immediately crosses to the odd vertices at $3$ ($x(3)=b$), and traverses the odd sub-path $3 \to 5 \to \dots \to 1$. Including the cross-edge $0 \to 3$, the sequence of vertices from $0$ to $1$ contains exactly $2k$ edges. Because $2k$ is an even number, the strictly alternating color sequence returns to the original parity, guaranteeing $x(1) = a$. Thus, $x(0) = x(1)$, and the bridge $(0,1)$ is monochrome.
-
-From vertex $1$ (color $a$), the cycle crosses to the even vertices via $1 \to 2$ (forcing $x(2)=b$). Because we already established $x(3)=b$ from the first step of the cycle, we find $x(2) = x(3)$, rendering the bridge $(2,3)$ monochrome.
-
-This topological parity holds universally across the weave: the distance along the cycle between any vertex $2m$ and its bridge partner $2m+1$ is strictly an even number of steps. Thus, an alternating color sequence mathematically assigns the exact same color to both endpoints of every bridge. 
-
-Consequently, even if $M$ utilizes no bridge edges whatsoever, the activation of the multi-edge cycle inherently forces $x(2m) = x(2m+1)$ globally. An out-of-phase perfect matching is impossible. The Monochrome Bridge Property holds unconditionally, and by Theorem \ref{thm:master_cancellation}, the graph is monochromatic.
+Let $M$ be a perfect matching with a non-zero product. If $M$ contains a rung, Lemma \ref{lem:propagation} shows that $x$ is rung-aligned. Otherwise $M$ consists only of arrows. Every vertex lies on exactly two arrows of the cycle, its incoming and its outgoing one, and exactly one of them is in $M$. So $M$ takes every other edge of the cycle. Each arrow of $M$ is active, so its tail is colored $a$ and its head is colored $b$. Consequently the colors alternate $a, b, a, b, \dots$ along the cycle, and $x(\sigma^j(v))$ depends only on the parity of $j$. Since $\bar v = \sigma^{2k}(v)$ is an even number of steps from $v$, we get $x(\bar v) = x(v)$, so $x$ is rung-aligned. The result follows from Theorem \ref{thm:ladder_cancellation}.
 \end{proof}
+
+Together, Lemmas \ref{lem:exists_4k2} and \ref{lem:exists_4k} give, for every even $|V| \ge 4$, a monochromatic graph with $|C| = 2$ in which multicolor colorings have non-zero perfect matchings that cancel exactly.
 
 
 \section{Pinned Pure Monomials in the Subgraph-Star Syzygy}
