@@ -52,9 +52,9 @@ To construct syzygies, we aim to collapse selected subsets of $u$-columns. We ac
     \item \textbf{Global Anchor Variables:} $z_c$ for every color $c \in C$.
     \item \textbf{Local Choice Variables:} For each non-anchor vertex $v \in V \setminus \{s\}$ and every unordered pair of distinct colors $\{a, b\} \subset C$, we introduce a formal commutative variable $\Lambda_{v, \{a,b\}}$. To handle directionality algebraically, we define an oriented evaluation $\lambda_{v, a \to b}$ such that:
     \[
-    \lambda_{v, a \to b} = \begin{cases} 
+    \lambda_{v, a \to b} = \begin{cases}
       \Lambda_{v, \{a,b\}} & \text{if } a \prec b \\
-     -\Lambda_{v, \{a,b\}} & \text{if } b \prec a 
+     -\Lambda_{v, \{a,b\}} & \text{if } b \prec a
    \end{cases}
     \]
     under some arbitrary strict total order on $C$. This trivially enforces the anti-symmetry condition $\lambda_{v, a \to b} = -\lambda_{v, b \to a}$.
@@ -174,26 +174,26 @@ f_{N \setminus D}(\mathrm{all}\  c) = 0 \quad \text{for every } c \in C.
 \begin{proof}
 By expanding the identity $\sum_c f_{N \setminus D}(\mathrm{all}\  c) = 0$, every algebraic monomial formed by the unordered choice variables $\Lambda$ must have a coefficient of zero. We evaluate the monomials based on the color pairs they select across the neighbors.
 
-\textbf{1. The Isolation of Mixed Monomials:} 
-By Lemma \ref{lem:no_degree_one}, $|N \setminus D| \ge 2$. We select two distinct vertices, $v_1$ and $v_2$. A \emph{mixed monomial} selects at least two distinct target colors across the neighborhood. Let the chosen unordered variables be $\Lambda_{v_1, \{a, b\}}$ and $\Lambda_{v_2, \{a, c\}}$ (with $b \neq c$). 
+\textbf{1. The Isolation of Mixed Monomials:}
+By Lemma \ref{lem:no_degree_one}, $|N \setminus D| \ge 2$. We select two distinct vertices, $v_1$ and $v_2$. A \emph{mixed monomial} selects at least two distinct target colors across the neighborhood. Let the chosen unordered variables be $\Lambda_{v_1, \{a, b\}}$ and $\Lambda_{v_2, \{a, c\}}$ (with $b \neq c$).
 
-To determine which polynomials $f(\mathrm{all}\  d)$ in the sum could possibly produce this specific monomial, we observe the constraints of the $\lambda$ variables. A polynomial for color $d$ only generates variables of the form $\Lambda_{v, \{d, y\}}$. Therefore, to generate both $\Lambda_{v_1, \{a, b\}}$ and $\Lambda_{v_2, \{a, c\}}$, the anchor color $d$ must simultaneously exist in the set $\{a,b\}$ and the set $\{a,c\}$. Since $b \neq c$, their intersection is exactly $\{a\}$. 
+To determine which polynomials $f(\mathrm{all}\  d)$ in the sum could possibly produce this specific monomial, we observe the constraints of the $\lambda$ variables. A polynomial for color $d$ only generates variables of the form $\Lambda_{v, \{d, y\}}$. Therefore, to generate both $\Lambda_{v_1, \{a, b\}}$ and $\Lambda_{v_2, \{a, c\}}$, the anchor color $d$ must simultaneously exist in the set $\{a,b\}$ and the set $\{a,c\}$. Since $b \neq c$, their intersection is exactly $\{a\}$.
 
 Thus, $d=a$ is the \emph{only} color capable of producing this mixed monomial. Because the monomial is unique to $f(\mathrm{all}\  a)$, it cannot be cross-cancelled by any other color in the syzygy. Its isolated algebraic coefficient must therefore evaluate to zero: $P_{v_1, b} P_{v_2, c} \prod \dots = 0$.
 
-\textbf{2. The Cross-Contamination of Pure Monomials:} 
-A \emph{pure monomial} for anchor $a$ selects the exact same unordered pair, say $\{a, b\}$, for every vertex $v \in N \setminus D$. 
+\textbf{2. The Cross-Contamination of Pure Monomials:}
+A \emph{pure monomial} for anchor $a$ selects the exact same unordered pair, say $\{a, b\}$, for every vertex $v \in N \setminus D$.
 Assume for contradiction that its coefficient is non-zero: $\prod P_{v,b} \neq 0$. Because we operate in an integral domain, this strictly requires $P_{v,b} \neq 0$ for all $v$.
 
 Now, consider a mixed monomial that differs from this pure monomial at exactly one vertex $v_1$, selecting $\{a, c\}$ instead of $\{a, b\}$. By our previous deduction, its coefficient must be zero:
 \[
 P_{v_1, c} \prod_{v \neq v_1} P_{v,b} = 0
 \]
-Because our assumption guarantees that the right-hand product $\prod_{v \neq v_1} P_{v,b}$ is non-zero, the zero-divisor property mathematically forces the left side to collapse: $P_{v_1, c} = 0$. 
+Because our assumption guarantees that the right-hand product $\prod_{v \neq v_1} P_{v,b}$ is non-zero, the zero-divisor property mathematically forces the left side to collapse: $P_{v_1, c} = 0$.
 
-This deduction holds for any choice of $v_1 \in N \setminus D$ and any alternate color $c \notin \{a, b\}$. Thus, $P_{v,c} = 0$ globally. By definition, $P_{v,c} = 0$ implies $w(s,v,m,c) = 0$ for all possible matching colors $m$. This restricts the anchor $s$ from possessing any non-zero edges terminating in color $c$. 
+This deduction holds for any choice of $v_1 \in N \setminus D$ and any alternate color $c \notin \{a, b\}$. Thus, $P_{v,c} = 0$ globally. By definition, $P_{v,c} = 0$ implies $w(s,v,m,c) = 0$ for all possible matching colors $m$. This restricts the anchor $s$ from possessing any non-zero edges terminating in color $c$.
 
-However, Lemma \ref{lem:nonzero_incident} dictates that for color $c$, the anchor $s$ \emph{must} be incident to at least one edge with a non-zero monochrome weight $w(s,v,c,c) \neq 0$. The forced collapse $w(s,v,m,c)=0$ mathematically forbids this edge from existing, destroying the graph's ability to support a perfect matching of color $c$ and violating the monochromatic definition. 
+However, Lemma \ref{lem:nonzero_incident} dictates that for color $c$, the anchor $s$ \emph{must} be incident to at least one edge with a non-zero monochrome weight $w(s,v,c,c) \neq 0$. The forced collapse $w(s,v,m,c)=0$ mathematically forbids this edge from existing, destroying the graph's ability to support a perfect matching of color $c$ and violating the monochromatic definition.
 
 Thus, our initial assumption is false. Pure monomials must also independently evaluate to zero. Since all component monomials (mixed and pure) vanish independently without cross-cancellation, the entire polynomial $f_{N \setminus D}(\mathrm{all}\  c) = 0$.
 \end{proof}
@@ -237,7 +237,7 @@ For any vertex $u \in V$, the maximum number of available distinct neighbors is 
 Let $G$ be a graph satisfying the constraints of Theorem \ref{thm:rigidity} (a 1-factorization of $K_{|V|}$ with bi-pure edges). If $|V| > 4$, there exists a multi-color state $x$ with a non-zero amplitude, $W(x) \neq 0$.
 \end{lemma}
 \begin{proof}
-Since $|V| > 4$ and must be even, we strictly have $|V| \ge 6$. The 1-factorization partitions the edges of the complete graph into exactly $|V|-1 \ge 5$ independent perfect matchings, each corresponding to a distinct monochrome color class. 
+Since $|V| > 4$ and must be even, we strictly have $|V| \ge 6$. The 1-factorization partitions the edges of the complete graph into exactly $|V|-1 \ge 5$ independent perfect matchings, each corresponding to a distinct monochrome color class.
 
 Select three of these disjoint monochromatic perfect matchings, $M_1, M_2, M_3$. A well-known theorem in graph theory states that any cubic graph formed by the union of 3 disjoint perfect matchings on $|V| \ge 6$ vertices contains at least a fourth perfect matching $M_{\text{mix}}$ formed strictly from a subset of their edges, such that $M_{\text{mix}}$ is distinct from $M_1, M_2,$ and $M_3$.
 
@@ -311,7 +311,7 @@ We dynamically partition the configurations based on the location of the anchor 
 Because $t \notin U$, it acts structurally as a star vertex. If we fix $U$, $M_U$, $M_V$, and all internal choices except those on $t$ and $s$, the sum over $x(s)$, $x(t)$, $d_t$, and $y(t)$ is exactly the expression resolved in the Subset Column Collapse (Theorem \ref{thm:subset_collapse}). These configurations collapse to identically zero.
 
 \medskip\noindent\textbf{Case 2: $t \in U$ (The Alternating Path).} \\
-We superimpose the matchings $M_U \cup M_V$ on the non-anchor vertices. Because $t$ is matched in $M_U$ but excluded from $M_V$, it has exactly degree 1. The connected component containing $t$ must be an alternating path $P$. 
+We superimpose the matchings $M_U \cup M_V$ on the non-anchor vertices. Because $t$ is matched in $M_U$ but excluded from $M_V$, it has exactly degree 1. The connected component containing $t$ must be an alternating path $P$.
 Vertices in $U \setminus \{t\}$ have degree 2 (one edge in $M_U$, one in $M_V$). Vertices in $N \setminus U$ have exactly degree 1 (in $M_V$, excluded from $M_U$).
 Thus, the path $P$ must terminate at exactly one star vertex $v \in N \setminus U$. Because $P$ starts with an $M_U$ edge at $t$ and ends with an $M_V$ edge at $v$, it contains an even number of edges and an \emph{odd} number of vertices.
 
@@ -321,14 +321,14 @@ We define an involution $\Phi(\tau) = \tau'$ to construct a mirror configuration
     \item \textbf{Anchor Swap:} Map the global anchor color $x'(s) = d_v$. (Note: $s \notin V(P)$).
     \item \textbf{Structural Shift:} Shift the subset $U' = (U \setminus \{t\}) \cup \{v\}$ and set the new target to $t' = v$.
     \item \textbf{Edge Swap:} Swap affiliations strictly along the path: $M_U' = M_U \oplus E(P)$ and $M_V' = M_V \oplus E(P)$.
-    \item \textbf{Star Choice Assignment:} To complete the configuration, assign the internal star choices for the new star vertex $t'$ as $d_t' = c$ and $y'(t) = x(t)$. 
+    \item \textbf{Star Choice Assignment:} To complete the configuration, assign the internal star choices for the new star vertex $t'$ as $d_t' = c$ and $y'(t) = x(t)$.
 \end{enumerate}
-Applying $\Phi$ twice perfectly restores the original configuration, establishing a fixed-point-free bijection. 
+Applying $\Phi$ twice perfectly restores the original configuration, establishing a fixed-point-free bijection.
 
-To prove cancellation, we evaluate the algebraic term generated by $\Phi(\tau)$. 
+To prove cancellation, we evaluate the algebraic term generated by $\Phi(\tau)$.
 \begin{itemize}[leftmargin=2em]
     \item \textbf{Weights:} The edges of $P$ transpose between $M_U$ and $M_V$. An edge $\{u_1, u_2\}$ moving from $M_V$ (evaluated at $x$) to $M_U'$ evaluates at the alternative colors $y'(u_1)$ and $y'(u_2)$. Since $y'(u) = x(u)$, the weight evaluation is perfectly preserved. The anchor edge mapping from $t$ to $v$ evaluates to $w(s, v, x'(s), x'(v)) = w(s, v, d_v, y(v))$, precisely matching the old star edge weight. The new star edge weight at $t$ matches the old anchor edge.
-    \item \textbf{Variables:} The formal $z$-monomial changes from $z_c z_{d_v}$ to $z_{d_v} z_c$, preserving the coefficient. For the local $\lambda$ variables, every vertex in $P$ possesses exactly one $\lambda$ variable in $\tau$. In $\tau'$, the selected variable at each vertex $u \in V(P)$ changes from $\lambda_{u, x(u) \to y(u)}$ to $\lambda_{u, x'(u) \to y'(u)} = \lambda_{u, y(u) \to x(u)}$. 
+    \item \textbf{Variables:} The formal $z$-monomial changes from $z_c z_{d_v}$ to $z_{d_v} z_c$, preserving the coefficient. For the local $\lambda$ variables, every vertex in $P$ possesses exactly one $\lambda$ variable in $\tau$. In $\tau'$, the selected variable at each vertex $u \in V(P)$ changes from $\lambda_{u, x(u) \to y(u)}$ to $\lambda_{u, x'(u) \to y'(u)} = \lambda_{u, y(u) \to x(u)}$.
     Because $\lambda$ is anti-symmetric ($\lambda_{u, y \to x} = - \lambda_{u, x \to y}$), every vertex on the path contributes a minus sign. Since the path contains an \emph{odd} number of vertices, the total algebraic product is multiplied by exactly $(-1)^{\text{odd}} = -1$.
 \end{itemize}
 Because the algebraic terms generated by $\tau$ and $\Phi(\tau)$ are identical in variables and weights but strictly opposite in sign, they annihilate each other. The overarching summation evaluates identically to zero.
@@ -341,9 +341,9 @@ Note that if $|U|=|V|-2$, in $f_{2k}(x)$ the `star' is just a single edge and so
 
 While Theorem \ref{thm:separation} and its corollaries severely restrict the existence of monochromatic graphs for $|C| > 2$, the algebraic separation fails when $|C| = 2$. To determine if monochromatic graphs can exist in this bi-color domain for large vertex sets, we first consider the algebraic constraints.
 
-If we view the monochromatic requirements as a system of polynomial constraints where the independent edge weights are variables, a naive counting heuristic suggests the system quickly becomes over-constrained. For a graph with $|V|$ vertices and $|C|=2$, there are $\binom{|V|}{2}$ choices of vertex pairs and $|C|^2=4$ choices of coloring, yielding $2|V|(|V|-1)$ as the total number of edge weight variables. The definition of a monochromatic graph imposes a constraint on every possible vertex coloring $x \in C^V$, establishing $2^{|V|}$ independent constraints. 
+If we view the monochromatic requirements as a system of polynomial constraints where the independent edge weights are variables, a naive counting heuristic suggests the system quickly becomes over-constrained. For a graph with $|V|$ vertices and $|C|=2$, there are $\binom{|V|}{2}$ choices of vertex pairs and $|C|^2=4$ choices of coloring, yielding $2|V|(|V|-1)$ as the total number of edge weight variables. The definition of a monochromatic graph imposes a constraint on every possible vertex coloring $x \in C^V$, establishing $2^{|V|}$ independent constraints.
 
-For $|V|=6$, there are $60$ available variables but $64$ constraints, which already appears over-constrained even for this small graph size. As $|V|$ increases, the exponential growth of the constraint space $2^{|V|}$ rapidly eclipses the quadratic growth of the variable space. This initial disparity makes the existence of large monochromatic graphs appear highly improbable. 
+For $|V|=6$, there are $60$ available variables but $64$ constraints, which already appears over-constrained even for this small graph size. As $|V|$ increases, the exponential growth of the constraint space $2^{|V|}$ rapidly eclipses the quadratic growth of the variable space. This initial disparity makes the existence of large monochromatic graphs appear highly improbable.
 
 However, we can demonstrate that this naive counting ignores the topological dependence of the perfect matchings.
 
