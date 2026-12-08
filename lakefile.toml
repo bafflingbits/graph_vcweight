@@ -1,4 +1,4 @@
-name = "RequestProject"
+name = "WGraphCalc"
 defaultTargets = ["WGraphCalc"]
 
 [[require]]
@@ -8,4 +8,4 @@ rev = "v4.28.0"
 
 [[lean_lib]]
 name = "WGraphCalc"
-globs = ["WGraphCalc.+"]
+globs = ["WGraphCalc.*"]
