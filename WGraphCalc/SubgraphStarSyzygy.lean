@@ -1,5 +1,7 @@
 
 
+import Mathlib.Data.Fintype.List
+import Mathlib.Algebra.BigOperators.Finsupp.Basic
 import WGraphCalc.Basic
 import WGraphCalc.PerfectMatching
 import WGraphCalc.StarSyzygy

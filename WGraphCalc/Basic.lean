@@ -1,4 +1,7 @@
-import Mathlib
+import Mathlib.Algebra.Ring.Defs
+import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+import Mathlib.Data.Fintype.Powerset
+import Mathlib.Data.Finset.Sym
 
 /-!
 # Basic VCGraph Object Definitions and Properties

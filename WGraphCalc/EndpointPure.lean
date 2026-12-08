@@ -2,9 +2,10 @@
   Formalization of statements from the section "Endpoint-Pure Edges and
   Structural Rigidity" of nsyz_pass2a.tex
 -/
+import Mathlib.Tactic.Cases
+import Mathlib.Tactic.IntervalCases
 import WGraphCalc.AlgebraicSeparation
 import WGraphCalc.CubicMatching
-import Mathlib
 
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false

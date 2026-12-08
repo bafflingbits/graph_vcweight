@@ -1,3 +1,6 @@
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.List.GetD
+import Mathlib.Tactic.Cases
 import WGraphCalc.Basic
 import WGraphCalc.PerfectMatching
 

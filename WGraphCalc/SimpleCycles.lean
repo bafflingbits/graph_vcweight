@@ -1,4 +1,5 @@
-import Mathlib
+import Mathlib.Data.ZMod.Basic
+import Mathlib.GroupTheory.Perm.Cycle.Factors
 import WGraphCalc.PerfectMatching
 
 /-!

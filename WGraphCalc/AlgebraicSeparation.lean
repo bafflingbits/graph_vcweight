@@ -6,6 +6,7 @@
     implemented with S infinite, and internally uses MvPolynomial.
     Aristotle also supplied three algebra helpers for use with this.
 -/
+import Mathlib.Algebra.MvPolynomial.Funext
 import WGraphCalc.StarSyzygy
 
 open Classical

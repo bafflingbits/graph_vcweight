@@ -1,4 +1,4 @@
-import Mathlib
+import Mathlib.Tactic.LinearCombination
 import WGraphCalc.Basic
 import WGraphCalc.ExistsC2
 

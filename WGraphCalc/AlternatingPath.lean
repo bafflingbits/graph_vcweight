@@ -1,4 +1,9 @@
 
+import Mathlib.Tactic.Cases
+import Mathlib.Data.Sym.Card
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Linarith
 import WGraphCalc.Basic
 import WGraphCalc.PerfectMatching
 

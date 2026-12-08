@@ -1,4 +1,6 @@
-import Mathlib
+import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Replace
 import WGraphCalc.Basic
 
 /-!

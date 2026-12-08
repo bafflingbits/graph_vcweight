@@ -1,4 +1,6 @@
-import Mathlib
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.Logic.Equiv.Fin.Basic
+import Mathlib.Tactic.Ring
 import WGraphCalc.Basic
 
 /-!
