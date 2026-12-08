@@ -1,0 +1,831 @@
+\documentclass[11pt, letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath, amssymb, amsthm, mathtools}
+\usepackage{geometry}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+\geometry{margin=1in}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{Global Star Syzygies and Structural Rigidity in Monochromatic Graphs}
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We present a generalized algebraic framework for analyzing vertex coloring weight polynomials in multi-color graphs. By introducing formal undirected choice variables, we construct an extended local $R$-edge that selectively collapses subsets of the anchor expansion columns. By restricting this collapse to non-empty edges, we derive a conditional global syzygy. For monochromatic graphs with more than two colors ($|C| > 2$) and $|V| \ge 4$, we prove that this identity algebraically separates by color, forcing every vertex to possess distinct, non-empty, endpoint-pure edges for every color. We conclude by showing that any monochromatic graph with exactly $|C| = |V| - 1$ colors is isomorphic to a 1-factorization of a simple complete graph, and subsequently prove that for $|V| > 4$, the existence of such monochromatic graphs is forbidden.
+\end{abstract}
+
+\section{Introduction and Notation}
+
+Let $G = (V, C, w)$ be an undirected, loopless multigraph where $V$ is a finite even set of vertices and $C$ is a finite set of colors. In this framework, colors are associated specifically with the endpoints of each edge. Formally, an edge connecting distinct vertices $u, v \in V$ is parameterized by a pair of colors $a, b \in C$ assigned to the endpoints at $u$ and $v$, respectively. The graph is fully specified by its complex-valued weight function $w: V \times V \times C \times C \to \mathbb{C}$. Due to undirected symmetry, the weight function is invariant under simultaneous exchange of vertices and colors: $w(u, v, a, b) = w(v, u, b, a)$. Because the graph is loopless, $w(v, v, a, b) = 0$ for all $v \in V$.
+
+\begin{definition}[Vertex Coloring and Perfect Matching Amplitude]
+A vertex coloring is an assignment $x \in C^V$. For any coloring $x$, the perfect matching amplitude $W(x)$ is the sum over all perfect matchings of the product of their corresponding edge weights:
+\[
+W(x) = \sum_{M \in \mathrm{PM}(V)} \prod_{\{u,v\} \in M} w(u,v,x(u),x(v))
+\]
+\end{definition}
+
+Fix an anchor vertex $s \in V$. The amplitude $W(x)$ naturally admits an edge-subgraph expansion on $s$:
+\[
+W(x) = \sum_{u \neq s} w(s,u,x(s),x(u)) \, W(V \setminus \{s,u\}, x)
+\]
+We refer to the summand indexed by a target vertex $u$ as the \emph{$u$-column}.
+
+\section{The Extended $R$-Edge}
+
+To construct syzygies, we aim to collapse selected subsets of $u$-columns. We achieve this by defining an algebraically extended edge weight using two sets of formal commutative variables:
+
+\begin{enumerate}
+    \item \textbf{Global Anchor Variables:} $z_c$ for every color $c \in C$.
+    \item \textbf{Local Choice Variables:} For each non-anchor vertex $v \in V \setminus \{s\}$ and every unordered pair of distinct colors $\{a, b\} \subset C$, we introduce a formal commutative variable $\Lambda_{v, \{a,b\}}$. To handle directionality algebraically, we define an oriented evaluation $\lambda_{v, a \to b}$ such that:
+    \[
+    \lambda_{v, a \to b} = \begin{cases} 
+      \Lambda_{v, \{a,b\}} & \text{if } a \prec b \\
+     -\Lambda_{v, \{a,b\}} & \text{if } b \prec a 
+   \end{cases}
+    \]
+    under some arbitrary strict total order on $C$. This trivially enforces the anti-symmetry condition $\lambda_{v, a \to b} = -\lambda_{v, b \to a}$.
+\end{enumerate}
+
+\begin{definition}[Extended $R$-edge]
+For a non-anchor vertex $v$ and a coloring $x$, the extended local $R$-edge evaluates alternative color choices at $v$ against a superposition of anchor states:
+\[
+R_v(x) = \sum_{d \in C} z_d \sum_{y \neq x(v)} \lambda_{v, x(v) \to y} \, w(s, v, d, y)
+\]
+\end{definition}
+
+\section{Subset Column Collapse and Conditional Syzygies}
+
+Let $N = V \setminus \{s\}$ denote the complete set of neighbors of the anchor $s$.
+
+\begin{definition}[Subset Test Function]
+For any subset $U \subseteq N$, we define the subset test function:
+\[
+f_U(x) = z_{x(s)} \prod_{v \in U} R_v(x)
+\]
+\end{definition}
+
+\begin{theorem}[Subset Column Collapse]
+\label{thm:subset_collapse}
+For any subset $U \subseteq N$, expanding $W(x)$ on $s$ and summing over the unconstrained color space collapses all expansion columns terminating inside $U$:
+\[
+\sum_{x \in C^V} f_U(x) W(x) = \sum_{x \in C^V} f_U(x) \sum_{v \in N \setminus U} w(s,v,x(s),x(v)) W(V \setminus \{s,v\}, x)
+\]
+\end{theorem}
+
+\begin{proof}
+Focus on the sum over a specific column $u \in U$. Let $K$ encapsulate the product of $R_v(x)$ for fixed vertices $v \in U \setminus \{u\}$ and the sub-graph $W(V \setminus \{s,u\}, x)$. Summing over all possible anchor colors $c = x(s)$ and column colors $i = x(u)$, the contribution of column $u$ is:
+\[
+\text{Col}_u = K \sum_{c \in C} \sum_{i \in C} z_c \, R_u(c, i) \, w(s, u, c, i)
+\]
+Substituting the definition of $R_u$:
+\[
+\text{Col}_u = K \sum_{c \in C} \sum_{d \in C} z_c z_d \sum_{i \in C} \sum_{y \neq i} \lambda_{u, i \to y} \, w(s, u, d, y) \, w(s, u, c, i)
+\]
+We analyze the algebraic coefficients of the formal monomials $z_c z_d$:
+
+\medskip\noindent\textbf{Case 1: Pure Terms ($c = d$)} \\
+Grouping the inner sum by the undirected pairs $\{i, y\}$ yields:
+\[
+\lambda_{u, i \to y} \, w(s, u, c, y) \, w(s, u, c, i) + \lambda_{u, y \to i} \, w(s, u, c, i) \, w(s, u, c, y)
+\]
+Because the algebraic product $w(s, u, c, y) \, w(s, u, c, i)$ is symmetric, combined with the anti-symmetry of $\lambda_{u, i \to y} = -\lambda_{u, y \to i}$, this sum evaluates to zero.
+
+\medskip\noindent\textbf{Case 2: Cross Terms ($c \neq d$)} \\
+To extract the coefficient for the mixed monomial $z_c z_d$, we isolate the terms where the anchor colors are $c$ and $d$. By swapping the dummy indices $i$ and $y$ on the $d$-anchor sum to align with the $c$-anchor sum, the coefficient aggregates:
+\[
+\sum_{i \neq y} \Big( \lambda_{u, i \to y} + \lambda_{u, y \to i} \Big) w(s, u, d, y) \, w(s, u, c, i) = 0
+\]
+Because the $u$-column evaluates to zero for every $u \in U$, the total sum isolates the remaining un-collapsed columns $v \in N \setminus U$.
+\end{proof}
+
+\begin{corollary}[Global Star Syzygy]
+By choosing $U = N$, the set $N \setminus U$ is empty, collapsing all columns to yield $\sum_{x} f_N(x) W(x) = 0$.
+\end{corollary}
+
+To establish tighter constraints, we define a conditional relation that ignores fully zero-weight edges.
+
+\begin{definition}[Disconnected Vertices]
+For a given graph $G$ and anchor $s$, let $D = \{v \in N \mid w(s,v,a,b) = 0 \text{ for all } a,b \in C\}$ be the set of disconnected vertices.
+\end{definition}
+
+\begin{corollary}[Conditional Graph Syzygy]
+\label{cor:conditional_syzygy}
+Let $U = N \setminus D$ be the set of vertices connected to $s$ by at least one non-zero edge weight. Then:
+\[
+\sum_{x \in C^V} f_{N \setminus D}(x) W(x) = 0
+\]
+\end{corollary}
+\begin{proof}
+By Theorem \ref{thm:subset_collapse}, collapsing the columns in $U = N \setminus D$ yields the sum of columns for $v \in D$. However, for any $v \in D$, all edge weights connecting $s$ and $v$ are zero. Thus, the $v$-column of $W(x)$ is zero.
+\end{proof}
+
+\section{Monochromatic Graphs and Algebraic Separation}
+
+\begin{definition}
+A graph $(V,C,w)$ is \emph{monochromatic} if $W(x) = 1$ when $x$ is a monochrome coloring, and $W(x) = 0$ otherwise.
+\end{definition}
+
+\begin{lemma}[Non-Zero Incident Monochrome Edge]
+\label{lem:nonzero_incident}
+In a monochromatic graph, for all $u \in V$ and $c \in C$, there exists a $v \in V$ such that $w(u,v,c,c) \neq 0$.
+\end{lemma}
+\begin{proof}
+Because $W(c,c,\dots,c) = 1$, there must exist at least one perfect matching $M$ of entirely color $c$ edges whose product of weights is non-zero. Vertex $u$ must be incident to exactly one edge $(u,v) \in M$. Since the product of the matching is non-zero, $w(u,v,c,c)$ must be non-zero.
+\end{proof}
+
+\begin{lemma}[Impossibility of a Single Non-Empty Neighbor]
+\label{lem:no_degree_one}
+In a monochromatic graph with $|C| > 1$ and $|V| \ge 4$, no vertex can have exactly one non-empty neighbor (i.e., $|N \setminus D| \ge 2$).
+\end{lemma}
+\begin{proof}
+Assume for contradiction that an anchor vertex $s$ has exactly one non-empty neighbor, $v$. Because $(s,v)$ is the only available edge, every perfect matching on the graph must contain the edge $(s,v)$. Thus, for any coloring $x$, the perfect matching amplitude factors: $W(x) = w(s,v,x(s),x(v)) \, W(V \setminus \{s,v\}, x)$. For any monochrome color $c \in C$, we have $W(c,\dots,c) = w(s,v,c,c) W(V \setminus \{s,v\}, c,\dots,c) = 1$. This requires both components to be non-zero. For an alternate color $d$, $W(d,\dots,d) = 1$ forces the corresponding subgraph amplitude to be non-zero. Now, construct a bi-color state $x$ where $x(s) = x(v) = c$, and $x(u) = d$ for all $u \in V \setminus \{s,v\}$. The amplitude evaluates to $W(x) = w(s,v,c,c) W(V \setminus \{s,v\}, d,\dots,d) \neq 0$. Because the graph must have an even number of vertices and $|V| \ge 4$, the remaining subset contains at least two vertices. Generating a non-zero amplitude for this multi-color state violates the definition of a monochromatic graph. Thus, $|N \setminus D| \ge 2$.
+\end{proof}
+
+For a monochromatic graph, the conditional syzygy reduces to the sum of boundary monochrome states. Let $f_{N \setminus D}(\mathrm{all}\  c)$ denote the evaluation of the subset test function on the uniform monochromatic coloring where $x(v) = c$ for all $v \in V$. Let
+\[
+P_{v,d} = \sum_{m \in C} z_m w(s, v, m, d).
+\]
+The evaluation of a monochrome state $c$ expands to:
+\[
+f_{N \setminus D}(\mathrm{all}\  c) = z_c \prod_{v \in N \setminus D} \left( \sum_{y \neq c} \lambda_{v, c \to y} P_{v,y} \right)
+\]
+
+\begin{theorem}[Algebraic Separation]
+\label{thm:separation}
+For a monochromatic graph where $|C| > 2$ and $|V| \ge 4$, the conditional syzygy separates by color:
+\[
+f_{N \setminus D}(\mathrm{all}\  c) = 0 \quad \text{for every } c \in C.
+\]
+\end{theorem}
+\begin{proof}
+By expanding the identity $\sum_c f_{N \setminus D}(\mathrm{all}\  c) = 0$, every algebraic monomial formed by the unordered choice variables $\Lambda$ must have a coefficient of zero. We evaluate the monomials based on the color pairs they select across the neighbors.
+
+\textbf{1. The Isolation of Mixed Monomials:} 
+By Lemma \ref{lem:no_degree_one}, $|N \setminus D| \ge 2$. We select two distinct vertices, $v_1$ and $v_2$. A \emph{mixed monomial} selects at least two distinct target colors across the neighborhood. Let the chosen unordered variables be $\Lambda_{v_1, \{a, b\}}$ and $\Lambda_{v_2, \{a, c\}}$ (with $b \neq c$). 
+
+To determine which polynomials $f(\mathrm{all}\  d)$ in the sum could possibly produce this specific monomial, we observe the constraints of the $\lambda$ variables. A polynomial for color $d$ only generates variables of the form $\Lambda_{v, \{d, y\}}$. Therefore, to generate both $\Lambda_{v_1, \{a, b\}}$ and $\Lambda_{v_2, \{a, c\}}$, the anchor color $d$ must simultaneously exist in the set $\{a,b\}$ and the set $\{a,c\}$. Since $b \neq c$, their intersection is exactly $\{a\}$. 
+
+Thus, $d=a$ is the \emph{only} color capable of producing this mixed monomial. Because the monomial is unique to $f(\mathrm{all}\  a)$, it cannot be cross-cancelled by any other color in the syzygy. Its isolated algebraic coefficient must therefore evaluate to zero: $P_{v_1, b} P_{v_2, c} \prod \dots = 0$.
+
+\textbf{2. The Cross-Contamination of Pure Monomials:} 
+A \emph{pure monomial} for anchor $a$ selects the exact same unordered pair, say $\{a, b\}$, for every vertex $v \in N \setminus D$. 
+Assume for contradiction that its coefficient is non-zero: $\prod P_{v,b} \neq 0$. Because we operate in an integral domain, this strictly requires $P_{v,b} \neq 0$ for all $v$.
+
+Now, consider a mixed monomial that differs from this pure monomial at exactly one vertex $v_1$, selecting $\{a, c\}$ instead of $\{a, b\}$. By our previous deduction, its coefficient must be zero:
+\[
+P_{v_1, c} \prod_{v \neq v_1} P_{v,b} = 0
+\]
+Because our assumption guarantees that the right-hand product $\prod_{v \neq v_1} P_{v,b}$ is non-zero, the zero-divisor property mathematically forces the left side to collapse: $P_{v_1, c} = 0$. 
+
+This deduction holds for any choice of $v_1 \in N \setminus D$ and any alternate color $c \notin \{a, b\}$. Thus, $P_{v,c} = 0$ globally. By definition, $P_{v,c} = 0$ implies $w(s,v,m,c) = 0$ for all possible matching colors $m$. This restricts the anchor $s$ from possessing any non-zero edges terminating in color $c$. 
+
+However, Lemma \ref{lem:nonzero_incident} dictates that for color $c$, the anchor $s$ \emph{must} be incident to at least one edge with a non-zero monochrome weight $w(s,v,c,c) \neq 0$. The forced collapse $w(s,v,m,c)=0$ mathematically forbids this edge from existing, destroying the graph's ability to support a perfect matching of color $c$ and violating the monochromatic definition. 
+
+Thus, our initial assumption is false. Pure monomials must also independently evaluate to zero. Since all component monomials (mixed and pure) vanish independently without cross-cancellation, the entire polynomial $f_{N \setminus D}(\mathrm{all}\  c) = 0$.
+\end{proof}
+
+\begin{remark}[The Collapse at $|C|=2$]
+If $|C|=2$, every vertex has exactly one alternative choice. No mixed monomials can exist to force a contradiction, allowing the pure monomials to cross-cancel. Thus, the algebraic separation fails.
+\end{remark}
+
+\section{Endpoint-Pure Edges and Structural Rigidity}
+
+\begin{theorem}[Endpoint-Pure Edge Existence]
+\label{thm:endpoint_pure_exists}
+In a monochromatic graph with $|C| > 2$ and $|V| \ge 4$, for every $u \in V$ and $c \in C$, there exists a neighbor $v \in V$ such that:
+\begin{enumerate}
+    \item $w(u,v,a,b) = 0$ for all $a \in C$ and $b \neq c$ \quad (The edge is endpoint-pure at $v$ for $c$).
+    \item There exists $a \in C$ such that $w(u,v,a,c) \neq 0$ \quad (The edge is non-empty).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Let $s=u$. By Theorem \ref{thm:separation}, $f_{N \setminus D}(\mathrm{all}\  c) = 0$. Assume for contradiction that for every neighbor $v \in N \setminus D$, there exists an alternate color $d_v \neq c$ such that $P_{v, d_v} \neq 0$. The formal monomial $\prod_{v \in N \setminus D} \lambda_{v, c \to d_v}$ has the coefficient $z_c \prod_{v} P_{v, d_v} \neq 0$, violating the syzygy. Thus, there must exist at least one neighbor $v \in N \setminus D$ where $P_{v, y} = 0$ for \emph{all} $y \neq c$. This implies $w(u,v,a,y)=0$ for all $a \in C$ and $y \neq c$, satisfying condition (1). Because $v \in N \setminus D$, the vertex $v$ is not fully disconnected; there must exist some $a, b \in C$ where $w(u,v,a,b) \neq 0$. Since $w=0$ for all $b \neq c$, the non-zero weight must correspond to $b=c$. Thus, $\exists a \in C$ such that $w(u,v,a,c) \neq 0$, satisfying condition (2).
+\end{proof}
+
+\begin{corollary}[Distinct Non-Empty Endpoint-Pure Neighbors]
+\label{cor:distinct_neighbors}
+For each vertex $u \in V$, there exists a set of distinct neighbor vertices $\{k_c\}_{c \in C} \subseteq V$ where the edge $(u, k_c)$ is non-empty and endpoint-pure for color $c$.
+\end{corollary}
+\begin{proof}
+Theorem \ref{thm:endpoint_pure_exists} guarantees the existence of a non-empty, endpoint-pure neighbor $k_c$ for each color $c$. Assume $k_c = k_d = v$ for distinct colors $c \neq d$. Because $v$ is pure for $c$, $w(u,v,a,b)=0$ for all $b \neq c$. Because $v$ is pure for $d$, $w(u,v,a,b)=0$ for all $b \neq d$. Consequently, $w(u,v,a,b)=0$ for all $b \in C$. This means the edge is completely empty, contradicting the requirement that $k_c$ is non-empty. Thus, the vertices $k_c$ must be distinct.
+\end{proof}
+
+\begin{theorem}[Rigidity for $|C| = |V| - 1$]
+\label{thm:rigidity}
+Let $G$ be a monochromatic graph with $|V| \ge 4$ and $|C| = |V| - 1$. Then $G$ has no multi-edges and no multi-color edges. The non-zero edges form a simple coloring of the ordinary complete graph $K_{|V|}$, where each color class is an independent perfect matching. In graph-theoretic terms, the non-zero edges constitute a 1-factorization of $K_{|V|}$ into exactly $|V|-1$ monochromatic 1-factors.
+\end{theorem}
+\begin{proof}
+For any vertex $u \in V$, the maximum number of available distinct neighbors is $|N| = |V| - 1$. By Corollary \ref{cor:distinct_neighbors}, $u$ must possess exactly $|C|$ distinct neighbors $k_c$, each assigned as a non-empty, endpoint-pure edge for a unique color $c$. Because $|C| = |V| - 1 = |N|$, these distinct neighbors $k_c$ must consume the entire available neighborhood $N$. Therefore, \emph{every} incident edge $(u,v)$ is non-empty and endpoint-pure for exactly one color $c$. By viewing this specific edge $(u,v)$ from the opposite endpoint $v$, the same pigeonhole logic dictates that the edge must also be assigned as $v$'s pure edge for some color $d$ on the far side. To see why $d$ must equal $c$, we invoke Lemma \ref{lem:nonzero_incident}: the vertex $u$ must have at least one incident edge supporting a non-zero monochrome weight $w(u, k, c, c) \neq 0$. Because every other neighbor of $u$ is assigned to be pure for some color other than $c$ at their respective endpoints, they cannot support the $(c,c)$ endpoint pairing required for a monochrome edge. Thus, the edge $(u,v)$ is the \emph{only} candidate in the neighborhood capable of holding this required non-zero $(c,c)$ weight. Because $w(u,v,c,c)$ must be non-zero, and the cross-purity constraints limit any non-zero weight on this edge to the form $w(u,v,d,c)$, it forces $d=c$. Thus, every edge is bi-pure for a single color $c$. Only the single monochrome entry $w(u,v,c,c)$ can be non-zero on any given edge. Consequently, there are no multi-color edges and no multi-edges.
+\end{proof}
+
+\begin{lemma}[Un-cancelled Multi-Color States in $|V| > 4$]
+\label{lem:uncancelled_mix}
+Let $G$ be a graph satisfying the constraints of Theorem \ref{thm:rigidity} (a 1-factorization of $K_{|V|}$ with bi-pure edges). If $|V| > 4$, there exists a multi-color state $x$ with a non-zero amplitude, $W(x) \neq 0$.
+\end{lemma}
+\begin{proof}
+Since $|V| > 4$ and must be even, we strictly have $|V| \ge 6$. The 1-factorization partitions the edges of the complete graph into exactly $|V|-1 \ge 5$ independent perfect matchings, each corresponding to a distinct monochrome color class. 
+
+Select three of these disjoint monochromatic perfect matchings, $M_1, M_2, M_3$. A well-known theorem in graph theory states that any cubic graph formed by the union of 3 disjoint perfect matchings on $|V| \ge 6$ vertices contains at least a fourth perfect matching $M_{\text{mix}}$ formed strictly from a subset of their edges, such that $M_{\text{mix}}$ is distinct from $M_1, M_2,$ and $M_3$.
+
+Construct a vertex state $x$ by assigning colors according to the edges of $M_{\text{mix}}$: if an edge $(u,v) \in M_{\text{mix}}$ belongs to the color class $c$ in the 1-factorization, set $x(u) = x(v) = c$. Because $M_{\text{mix}}$ is a valid matching drawn from the edges of $M_1 \cup M_2 \cup M_3$, but does not entirely match any single one of them, the induced coloring $x$ necessarily uses edges from multiple distinct color classes. Thus, $x$ is a multi-color state.
+
+We evaluate the amplitude of this state:
+\[
+W(x) = \sum_{M \in \mathrm{PM}(V)} \prod_{\{u,v\} \in M} w(u,v,x(u),x(v))
+\]
+Consider the contribution of the specific matching $M_{\text{mix}}$. Every edge $(u,v) \in M_{\text{mix}}$ is evaluated at the colors $(c,c)$, where $c$ is its assigned pure color class. By Theorem \ref{thm:rigidity}, this specific monochrome weight is non-zero. Thus, the product of weights for $M_{\text{mix}}$ evaluates to a non-zero value.
+
+Now consider any other matching $M' \neq M_{\text{mix}}$. For $M'$ to contribute a non-zero product, every edge $e' \in M'$ must evaluate to a non-zero weight under the coloring $x$. Theorem \ref{thm:rigidity} establishes that every edge is bi-pure, meaning it evaluates to zero for any color assignment other than its own pure color. Therefore, for $e'$ to be non-zero, it must exactly align with the pure colors assigned by $x$. Since $x$ was constructed identically to the edges of $M_{\text{mix}}$, and the rigid graph supports exactly one non-zero edge of color $c$ per vertex, $M'$ must be identical to $M_{\text{mix}}$ to avoid traversing a zero-weight edge.
+
+Thus, any $M' \neq M_{\text{mix}}$ must contain at least one edge evaluating to zero. Since $M_{\text{mix}}$ provides a non-zero term and every other matching contributes exactly zero, no algebraic cancellation is possible. Therefore, $W(x) \neq 0$. Because $x$ is a multi-color state, this violates the monochromatic property.
+\end{proof}
+
+\begin{corollary}[Non-existence for $|C| \ge |V| - 1$ and $|V| > 4$]
+No monochromatic graph exists for $|V| > 4$ and $|C| \ge |V| - 1$.
+\end{corollary}
+\begin{proof}
+We divide this into two bounds:
+\begin{itemize}
+    \item \textbf{Case 1 ($|C| > |V| - 1$):} By Corollary \ref{cor:distinct_neighbors}, every vertex must possess a distinct, non-empty, endpoint-pure neighbor for every color $c \in C$. A vertex has exactly $|V| - 1$ available neighbors. If $|C| > |V| - 1$, this mathematically requires more distinct neighbors than exist in the graph, making the structure impossible by the pigeonhole principle.
+    \item \textbf{Case 2 ($|C| = |V| - 1$):} By Theorem \ref{thm:rigidity}, the graph must resolve into a 1-factorization of $K_{|V|}$ where each edge is bi-pure. However, by Lemma \ref{lem:uncancelled_mix}, for $|V| > 4$, the combinatorial existence of cross-color perfect matchings generates un-cancellable multi-color amplitudes. This violates the definition of a monochromatic graph.
+\end{itemize}
+Thus, the entire domain $|C| \ge |V| - 1$ is forbidden for monochromatic graphs larger than 4 vertices.
+\end{proof}
+
+\section{The Subgraph-Star Syzygy}
+
+The Star Syzygy is a special case of a larger class of syzygies where the edge weight products in the syzygy are from a perfect matching on a subgraph $U \subset N$ of size $2k$, and a star on the complement of $U$ anchored on $s$. To construct these syzygies, we first define an algebraically extended edge weight for the internal edges of the subgraph, mirroring the structure of the $R_v$ star edges.
+
+\begin{definition}[Extended $T$-Edge]
+For any two non-anchor vertices $u, v \in N$, we define the extended $T$-edge which evaluates all alternative color choices across the edge:
+\[
+T_{u,v}(x) = \sum_{a \neq x(u)} \sum_{b \neq x(v)} \lambda_{u, x(u) \to a} \lambda_{v, x(v) \to b} \, w(u,v,a,b)
+\]
+\end{definition}
+
+\begin{definition}[Extended Subgraph Amplitude]
+For any subset $U \subset N$ of even size, the extended subgraph amplitude $W^T(U, x)$ is the sum over all perfect matchings on $U$ of the product of their $T$-edges:
+\[
+W^T(U, x) = \sum_{M \in \mathrm{PM}(U)} \prod_{\{u,v\} \in M} T_{u,v}(x)
+\]
+\end{definition}
+
+\begin{theorem}[Subgraph-Star Syzygy]
+\label{thm:subgraph_star} For a vertex $s \in V$, let $N = V \setminus \{ s \}$ be the neighbors of $s$. For $|V| \ge 4$, $|C| \ge 2$, and an even integer $2k \ge 0$, define the polynomial generator:
+\[
+f_{2k}(x) = z_{x(s)} \sum_{\substack{U \subset N \\ |U|=2k}} W^T(U, x) \prod_{v \in N \setminus U} R_v(x)
+\]
+Then the summation over the unconstrained color space identically vanishes:
+\[
+\sum_{x \in C^V} f_{2k}(x) W(x) = 0
+\]
+\end{theorem}
+
+\begin{proof}
+Expand $W(x)$ using the edge-subgraph expansion on $s$. The expanded summation generates a massive polynomial over the formal variables $z$ and $\lambda$. Every algebraic term is uniquely generated by a configuration $\tau = (x, U, M_U, t, M_V, \mathcal{A})$, where:
+\begin{itemize}[leftmargin=2em]
+    \item $x \in C^V$ is the global vertex coloring, establishing the anchor choice $x(s)$.
+    \item $U \subset N$ is the chosen $2k$-size subgraph, and $M_U$ is a perfect matching on $U$.
+    \item $t \in N$ is the target vertex of the anchor $s$ from the $W(x)$ expansion.
+    \item $M_V$ is a perfect matching on $N \setminus \{t\}$ from the $W(x)$ expansion.
+    \item $\mathcal{A}$ is the set of internal dummy index choices made by the $T$-edges and $R$-edges. Specifically, for every vertex $u \in U$, the $T$-edges select an alternative color $y(u) \neq x(u)$. For every star vertex $v \in N \setminus U$, the $R$-edge selects an anchor color $d_v \in C$ and an alternative target color $y(v) \neq x(v)$.
+\end{itemize}
+
+We dynamically partition the configurations based on the location of the anchor target $t$:
+
+\medskip\noindent\textbf{Case 1: $t \notin U$ (The Star Target).} \\
+Because $t \notin U$, it acts structurally as a star vertex. If we fix $U$, $M_U$, $M_V$, and all internal choices except those on $t$ and $s$, the sum over $x(s)$, $x(t)$, $d_t$, and $y(t)$ is exactly the expression resolved in the Subset Column Collapse (Theorem \ref{thm:subset_collapse}). These configurations collapse to identically zero.
+
+\medskip\noindent\textbf{Case 2: $t \in U$ (The Alternating Path).} \\
+We superimpose the matchings $M_U \cup M_V$ on the non-anchor vertices. Because $t$ is matched in $M_U$ but excluded from $M_V$, it has exactly degree 1. The connected component containing $t$ must be an alternating path $P$. 
+Vertices in $U \setminus \{t\}$ have degree 2 (one edge in $M_U$, one in $M_V$). Vertices in $N \setminus U$ have exactly degree 1 (in $M_V$, excluded from $M_U$).
+Thus, the path $P$ must terminate at exactly one star vertex $v \in N \setminus U$. Because $P$ starts with an $M_U$ edge at $t$ and ends with an $M_V$ edge at $v$, it contains an even number of edges and an \emph{odd} number of vertices.
+
+We define an involution $\Phi(\tau) = \tau'$ to construct a mirror configuration:
+\begin{enumerate}
+    \item \textbf{Color Conjugation:} For all vertices $u \in V(P)$, swap the primary color and the alternative choice: $x'(u) = y(u)$. The new alternative choices become $y'(u) = x(u)$. For all vertices outside $P$, colors are unchanged.
+    \item \textbf{Anchor Swap:} Map the global anchor color $x'(s) = d_v$. (Note: $s \notin V(P)$).
+    \item \textbf{Structural Shift:} Shift the subset $U' = (U \setminus \{t\}) \cup \{v\}$ and set the new target to $t' = v$.
+    \item \textbf{Edge Swap:} Swap affiliations strictly along the path: $M_U' = M_U \oplus E(P)$ and $M_V' = M_V \oplus E(P)$.
+    \item \textbf{Star Choice Assignment:} To complete the configuration, assign the internal star choices for the new star vertex $t'$ as $d_t' = c$ and $y'(t) = x(t)$. 
+\end{enumerate}
+Applying $\Phi$ twice perfectly restores the original configuration, establishing a fixed-point-free bijection. 
+
+To prove cancellation, we evaluate the algebraic term generated by $\Phi(\tau)$. 
+\begin{itemize}[leftmargin=2em]
+    \item \textbf{Weights:} The edges of $P$ transpose between $M_U$ and $M_V$. An edge $\{u_1, u_2\}$ moving from $M_V$ (evaluated at $x$) to $M_U'$ evaluates at the alternative colors $y'(u_1)$ and $y'(u_2)$. Since $y'(u) = x(u)$, the weight evaluation is perfectly preserved. The anchor edge mapping from $t$ to $v$ evaluates to $w(s, v, x'(s), x'(v)) = w(s, v, d_v, y(v))$, precisely matching the old star edge weight. The new star edge weight at $t$ matches the old anchor edge.
+    \item \textbf{Variables:} The formal $z$-monomial changes from $z_c z_{d_v}$ to $z_{d_v} z_c$, preserving the coefficient. For the local $\lambda$ variables, every vertex in $P$ possesses exactly one $\lambda$ variable in $\tau$. In $\tau'$, the selected variable at each vertex $u \in V(P)$ changes from $\lambda_{u, x(u) \to y(u)}$ to $\lambda_{u, x'(u) \to y'(u)} = \lambda_{u, y(u) \to x(u)}$. 
+    Because $\lambda$ is anti-symmetric ($\lambda_{u, y \to x} = - \lambda_{u, x \to y}$), every vertex on the path contributes a minus sign. Since the path contains an \emph{odd} number of vertices, the total algebraic product is multiplied by exactly $(-1)^{\text{odd}} = -1$.
+\end{itemize}
+Because the algebraic terms generated by $\tau$ and $\Phi(\tau)$ are identical in variables and weights but strictly opposite in sign, they annihilate each other. The overarching summation evaluates identically to zero.
+\end{proof}
+
+Note that if $|U|=|V|-2$, in $f_{2k}(x)$ the `star' is just a single edge and so the sum of subgraph-star products has the same structure of an edge-subgraph expansion. Therefore the edge-weight products will just be $W(x')$ for some coloring $x'$, and the syzygy breaks down into trivial relations like $W(x) W(x')\ -\ W(x') W(x) = 0$. So the meaningful content of the subgraph-star syzygy is limited to $0 \leq 2k \leq |V| - 4$. Thus a subgraph-star syzygy with a non-trivial `subgraph' component only occurs in $|V| \geq 6$.
+
+
+\section{Existence of Non-Trivial $|C| = 2$ Monochromatic Graphs}
+
+While Theorem \ref{thm:separation} and its corollaries severely restrict the existence of monochromatic graphs for $|C| > 2$, the algebraic separation fails when $|C| = 2$. To determine if monochromatic graphs can exist in this bi-color domain for large vertex sets, we first consider the algebraic constraints.
+
+If we view the monochromatic requirements as a system of polynomial constraints where the independent edge weights are variables, a naive counting heuristic suggests the system quickly becomes over-constrained. For a graph with $|V|$ vertices and $|C|=2$, there are $\binom{|V|}{2}$ choices of vertex pairs and $|C|^2=4$ choices of coloring, yielding $2|V|(|V|-1)$ as the total number of edge weight variables. The definition of a monochromatic graph imposes a constraint on every possible vertex coloring $x \in C^V$, establishing $2^{|V|}$ independent constraints. 
+
+For $|V|=6$, there are $60$ available variables but $64$ constraints, which already appears over-constrained even for this small graph size. As $|V|$ increases, the exponential growth of the constraint space $2^{|V|}$ rapidly eclipses the quadratic growth of the variable space. This initial disparity makes the existence of large monochromatic graphs appear highly improbable. 
+
+However, we can demonstrate that this naive counting ignores the topological dependence of the perfect matchings.
+
+\begin{lemma}[Existence of Trivial $|C|=2$ Monochromatic Graphs]
+For any even $|V| \ge 4$ and $|C|=2$, a monochromatic graph exists.
+\end{lemma}
+\begin{proof}
+Let the vertices be indexed by $\mathbb{Z}/n\mathbb{Z}$ (where $n = |V|$).
+Set the edge weights such that they strictly alternate between the two monochrome colors on a Hamiltonian cycle: $w(2m, 2m+1, a, a) = 1$ and $w(2m+1, 2m+2, b, b) = 1$, with all other weights set to zero. Because the graph consists of a single cycle of even length, it possesses exactly two perfect matchings. One matching consists entirely of $(a,a)$ edges and evaluates to $1$ exclusively for the uniform monochrome $a$ state. The other consists entirely of $(b,b)$ edges and evaluates to $1$ exclusively for the uniform monochrome $b$ state. Consequently, $W(x) = 1$ for both monochrome colorings, and because no additional perfect matchings exist, $W(x) = 0$ for all multi-color colorings.
+\end{proof}
+
+While this establishes baseline existence, trivial Hamiltonian cycles contain no multi-color matchings. The central question is whether graphs exist where multi-color perfect matchings have non-zero products that precisely cancel. In the following sections, we prove the existence of an infinite family of $|C|=2$ monochromatic graphs that achieve exactly this cancellation through structural phase-locking.
+
+\subsection{The Involution Framework and the Monochrome Bridge Property}
+
+To prove the existence of large monochromatic graphs for $|C|=2$, we establish a generalized cancellation framework based on a fixed-point-free involution $\pi$. Rather than forcing all graphs to conform to a single global topology, we define a set of local algebraic rules, combined with a single global topological requirement. 
+
+\begin{definition}[Parity-Locked Involution]
+Let $G = (V, C, w)$ be a graph with a fixed-point-free involution $\pi: V \to V$. The graph satisfies the \emph{Parity-Locked Involution} properties if:
+\begin{enumerate}
+    \item \textbf{Bridges:} The edge $(v, \pi(v))$ is a bridge edge with monochrome weight $1$ ($w(v, \pi(v), c, c) = 1$ for all $c \in C$), and zero for multi-color assignments. All other monochrome weights in the graph evaluate to zero.
+    \item \textbf{Multi-Edges:} Edges not of the form $(v, \pi(v))$ evaluate to non-zero strictly for multi-color assignments ($c \neq d$).
+    \item \textbf{Transition Uniqueness:} For any vertex $v$ and any pair of distinct colors $c \neq d$, there is exactly one active multi-color edge incident to $v$ evaluating to a non-zero weight.
+    \item \textbf{Shadow Symmetry \& Parity Cancellation:} If $e = (u,v)$ is a multi-color edge, its shadow under the involution $\pi(e) = (\pi(u), \pi(v))$ is also a multi-color edge. Their weights, evaluated at their respective active transition colors, perfectly cancel the bridges:
+    \[ w(u,v,c,d) \cdot w(\pi(u),\pi(v),c,d) = -1 \]
+\end{enumerate}
+\end{definition}
+
+While these local rules guarantee the \emph{existence} of cancelling cycles, they do not mathematically guarantee that a coloring will activate them. If disconnected components exist, it is possible to color them out-of-phase, bypassing the multi-edges entirely and leaving un-cancelled bridges. To prevent this, the graph topology must enforce phase-locking.
+
+\begin{definition}[The Monochrome Bridge Property]
+A graph $G$ possesses the \emph{Monochrome Bridge Property} if, for any vertex coloring $x$, any perfect matching $M$ that evaluates to a non-zero product $\left( \prod_{e \in M} w(e) \neq 0 \right)$ strictly requires that $x(v) = x(\pi(v))$ for all $v \in V$.
+\end{definition}
+
+\begin{theorem}[Master Cancellation Theorem]
+\label{thm:master_cancellation}
+Let $G$ be a graph satisfying the Parity-Locked Involution rules and the Monochrome Bridge Property. For any vertex coloring $x$, the perfect matching amplitude evaluates to $W(x) = 1$ if $x$ is uniform monochrome, and $W(x) = 0$ if $x$ is multi-color. Thus, $G$ is a monochromatic graph.
+\end{theorem}
+\begin{proof}
+For the uniform monochrome states, all multi-color edges evaluate to zero. The only non-zero perfect matching is the full set of bridge edges, yielding $W(x) = 1^{|V|/2} = 1$.
+
+Now, let $x$ be a multi-color state. We evaluate $W(x)$ by analyzing the active subgraph:
+\begin{enumerate}
+    \item \textbf{Phase-Locking:} By the Monochrome Bridge Property, any non-zero perfect matching requires $x(v) = x(\pi(v))$ globally.
+    \item \textbf{Cycle Isolation:} Because $x$ is a multi-color state, yet locally monochrome across all bridges, there must exist at least one color boundary between some $u$ and $v$ in the graph. 
+    \item \textbf{Uniqueness and Cancellation:} By Transition Uniqueness, this specific color boundary activates exactly one multi-color edge $e = (u,v)$. Because the bridges are monochrome, $x(\pi(u)) = x(u)$ and $x(\pi(v)) = x(v)$. This ensures the shadow edge $\pi(e)$ experiences the exact same color transition, activating it as well. 
+\end{enumerate}
+This completely isolates a 4-cycle component $\{u, v, \pi(v), \pi(u)\}$. For this isolated 4-cycle, there are exactly two perfect matchings: the two bridges (yielding $1 \times 1 = 1$), and the multi-edge/shadow pair. By Parity Cancellation, the edge/shadow pair yields $-1$. Summing these gives the 4-cycle an amplitude of $1 + (-1) = 0$. Because every valid matching in the active subgraph can be toggled in this manner, the global amplitude strictly cancels to $W(x) = 0$.
+\end{proof}
+
+\subsection{Constructing the Infinite Families}
+
+With Theorem \ref{thm:master_cancellation} established, proving the existence of infinite families of monochromatic graphs reduces to constructing topologies that satisfy both the local involution rules and the global Monochrome Bridge Property. 
+
+\begin{lemma}[Existence for $|V| = 4k + 2$]
+For a vertex set $|V| = 4k + 2$ indexed by $\mathbb{Z}/n\mathbb{Z}$ with $n=|V|$, and a color set $C = \{a, b\}$, define the involution $\pi(2m) = 2m+1$. Set the bridge edge weights $w(2m,2m+1,c,c)=1$ for all $c \in C$, and zero for all other colorings. All other monochrome edge weights are zero. We construct the multi-color edges as two disjoint, directionally color-coded cycles. For the even vertices, we set the forward $a \to b$ transition weight to $1$: $w(2m, 2m+2, a, b) = 1$. For the odd vertices, we construct the shadow cycle with a weight of $-1$: $w(2m+1, 2m+3, a, b) = -1$. All other multicolor edge weights are zero. This construction is a monochromatic graph.
+\end{lemma}
+\begin{proof}
+The edge weights and directional color-coding strictly satisfy the local Parity-Locked Involution rules. We must prove it satisfies the Monochrome Bridge Property. 
+
+Assume for contradiction there exists a non-zero matching $M$ where some vertex pair is not monochrome ($x(2j) \neq x(2j+1)$). Now we analyze the topological choices available to the non-zero weight edges in $M$.
+
+The multi-edges in this construction are partitioned into two disjoint subgraphs: an even-vertex cycle and an odd-vertex cycle. Because both cycles have a length of $2k+1$, they contain an odd number of vertices. An odd-sized component cannot be completely covered by internal edges; therefore, $M$ is mathematically forced to include at least one bridge edge to successfully cover all vertices. Let this bridge be at index $m$, i.e., $(2m, 2m+1) \in M$. For the product of $M$ to be non-zero, this bridge must be monochromatic, establishing a phase-locked anchor: $x(2m) = x(2m+1)$.
+
+We proceed by induction along the directional paths to show this anchor forces the entire graph into a phase-locked state. Because $M$ contains the bridge $(2m, 2m+1)$, the vertices $2m$ and $2m+1$ are covered. Consequently, the outgoing multi-edges $(2m, 2m+2)$ and $(2m+1, 2m+3)$ cannot belong to $M$.
+
+Now consider the adjacent vertex pair at $m+1$, specifically $2m+2$ and $2m+3$. Because their incoming multi-edges from $m$ are blocked by the previous matching, $M$ has exactly two valid topological choices to cover them:
+\begin{enumerate}
+    \item \textbf{Bridge:} $M$ matches them together via the bridge $(2m+2, 2m+3)$. For its weight to be non-zero, it strictly requires $x(2m+2) = x(2m+3)$, propagating the phase-lock to step $m+1$.
+    \item \textbf{Parallel Multi-Edges:} $M$ matches them forward using both outgoing multi-edges $(2m+2, 2m+4)$ and $(2m+3, 2m+5)$. For these weights to be non-zero, both edges must satisfy the strict directional color requirement $a \to b$. This inherently forces $x(2m+2) = a$ and $x(2m+3) = a$, propagating the phase-lock to step $m+1$, while simultaneously establishing $x(2m+4) = x(2m+5) = b$ for step $m+2$.
+\end{enumerate}
+
+By finite induction around the ring, the structural constraints of the perfect matching strictly dictate that every vertex pair is mathematically forced to satisfy $x(2j) = x(2j+1)$ to yield a non-zero product. Thus, an out-of-phase perfect matching is structurally impossible, the Monochrome Bridge Property holds, and by Theorem \ref{thm:master_cancellation}, the graph is monochromatic.
+\end{proof}
+
+
+\begin{lemma}[Existence for $|V| = 4k$]
+For a vertex set $|V| = 4k$ indexed by $\mathbb{Z}/n\mathbb{Z}$ with $n=|V|$, and $C = \{a, b\}$, define $\pi(2m) = 2m+1$. Set the bridge edge weights $w(2m,2m+1,c,c)=1$ for all $c \in C$, and zero for all other colorings. All other monochrome edge weights are zero. We weave the multi-color edges into a single, contiguous $4k$-cycle. We define the forward $a \to b$ transition across the $m=0$ boundary using a cross-edge and its shadow: $w(0, 3, a, b) = 1$ and $w(1, 2, a, b) = -1$. For the remaining parallel paths ($1 \le m < 2k$), we apply the standard directional color-coding: $w(2m, 2m+2, a, b) = 1$ and $w(2m+1, 2m+3, a, b) = -1$. All other multicolor edge weights are zero. This construction is a monochromatic graph.
+\end{lemma}
+\begin{proof}
+The construction satisfies the local Parity-Locked Involution rules. We must prove it satisfies the Monochrome Bridge Property. 
+
+Assume there exists a perfect matching $M$ evaluating to a non-zero product. If $M$ utilizes any bridge edge, that bridge acts as a phase-locked anchor. The identical directional requirements ($a \to b$) of the parallel multi-edges will strictly propagate this anchor around the graph, forcing all remaining bridges to align, exactly as demonstrated in the $4k+2$ case. 
+
+We must therefore address the unique topological vulnerability of the $4k$ construction: because the multi-edges form a single, contiguous $4k$-cycle of even length, it is structurally possible for $M$ to consist \emph{entirely} of multi-edges, bypassing the bridges completely. 
+
+Assume $M$ is a pure multi-edge matching evaluating to a non-zero product. Every edge in $M$ must satisfy the strict directional color requirement $a \to b$. Because the remaining unselected edges of the $4k$-cycle connect the head ($b$) of one matching edge to the tail ($a$) of the next, this mathematically forces the entire $4k$-cycle to be colored in a strictly alternating $a, b, a, b, \dots$ sequence along its continuous path.
+
+We trace this alternating sequence through the specific geometry of the weave to determine its effect on the bridge pairs $\{2m, 2m+1\}$. The cycle is routed as follows:
+\[ 0 \to 3 \to 5 \to \dots \to (4k-1) \to 1 \to 2 \to 4 \to \dots \to (4k-2) \to 0 \]
+
+Let the alternating color sequence begin with $x(0) = a$. The path immediately crosses to the odd vertices at $3$ ($x(3)=b$), and traverses the odd sub-path $3 \to 5 \to \dots \to 1$. Including the cross-edge $0 \to 3$, the sequence of vertices from $0$ to $1$ contains exactly $2k$ edges. Because $2k$ is an even number, the strictly alternating color sequence returns to the original parity, guaranteeing $x(1) = a$. Thus, $x(0) = x(1)$, and the bridge $(0,1)$ is monochrome.
+
+From vertex $1$ (color $a$), the cycle crosses to the even vertices via $1 \to 2$ (forcing $x(2)=b$). Because we already established $x(3)=b$ from the first step of the cycle, we find $x(2) = x(3)$, rendering the bridge $(2,3)$ monochrome.
+
+This topological parity holds universally across the weave: the distance along the cycle between any vertex $2m$ and its bridge partner $2m+1$ is strictly an even number of steps. Thus, an alternating color sequence mathematically assigns the exact same color to both endpoints of every bridge. 
+
+Consequently, even if $M$ utilizes no bridge edges whatsoever, the activation of the multi-edge cycle inherently forces $x(2m) = x(2m+1)$ globally. An out-of-phase perfect matching is impossible. The Monochrome Bridge Property holds unconditionally, and by Theorem \ref{thm:master_cancellation}, the graph is monochromatic.
+\end{proof}
+
+
+\section{Pinned Pure Monomials in the Subgraph-Star Syzygy}
+
+A general form of algebraic separation occurs for the $k$ subgraph-star syzygy in monochromatic graphs in the special case where endpoint-pure vertices force the pure coefficient to be supported on a single subgraph.
+
+Throughout this section let $C=\{a,b,c\}$. Fix an anchor vertex $s$, and write $N=V \setminus \{s\}.$ For $v\in N$ and $d\in C$, recall the star polynomial
+\[
+P_{v,d} = \sum_{m \in C} z_m w(s, v, m, d).
+\]
+
+For a color $d\in C$, define
+\[
+K_d =
+\{v \in N \ | \ P_{v,m}=0 \text{ for every } m\neq d \}.
+\]
+Thus $v\in K_d$ means that the edge from the anchor to $v$ is
+endpoint-pure for color $d$ at the $v$ endpoint.
+
+For $d\in C$, let $F_d = f_{2k}(\mathrm{all}\ d)$. Since the graph is monochromatic, the generalized subgraph-star
+syzygy gives
+\[
+F_a + F_b + F_c=0.
+\]
+
+\subsection{Coefficient notation}
+
+Let $d\in C$. In the expansion of $F_d$, every non-anchor vertex
+$v \in N$ chooses a target color in $C \setminus \{d\}$. For a target assignment
+\[
+y : N \to C \setminus \{d\},
+\]
+write
+\[
+\Lambda_{v,y} = \prod_{v\in N}\lambda_{v,d\to y(v)}.
+\]
+The coefficient of this directed monomial in $F_d$ is
+\[
+C_d(y)
+=
+z_d
+\sum_{\substack{U\subseteq N,\ |U|=2k}}
+W_{y}(U)
+\prod_{t \in N \setminus U} P_{t,y(t)},
+\]
+where
+\[
+W_{y}(U)
+=
+\sum_{M\in \mathrm{PM}(U)}
+\prod_{\{u,v\}\in M} w(u,v,y_u,y_v).
+\]
+In particular, if $y$ is the constant assignment $m$ on $N$,
+then
+\[
+W_{y}(U)=W(U,\mathrm{all}\ m),
+\]
+the ordinary all-$m$ perfect matching amplitude on the induced
+subgraph $U$.
+
+\begin{definition}[Pure $Q$-coefficients]
+For distinct colors $d,m\in C$, define
+\[
+Q_{d\to m}(z) = C_d(m^N).
+\]
+It is useful to factor this as
+\[
+Q_{d\to m}(z)=z_d A_m(z),
+\]
+where
+\[
+A_m(z)
+=
+\sum_{\substack{U\subseteq N,\ |U|=2k}}
+W(U,\mathrm{all}\ m)
+\prod_{t\in N\setminus U}P_{t,m}.
+\]
+Notice that $A_m$ depends only on the target color $m$, not on the
+source color $d$.
+\end{definition}
+
+\subsection{Relations among the pure $Q$-coefficients}
+
+\begin{lemma}[Same-target relation]
+For distinct colors $d,d',m\in C$,
+\[
+z_{d'} Q_{d\to m}(z) = z_d Q_{d'\to m}(z).
+\]
+\end{lemma}
+
+\begin{proof}
+Both coefficients have the same target factor $A_m(z)$:
+\[
+Q_{d\to m}(z)=z_d A_m(z),
+\qquad
+Q_{d'\to m}(z)=z_{d'} A_m(z).
+\]
+Multiplying the first equation by $z_{d'}$ and the second by $z_d$
+gives the claim.
+\end{proof}
+
+\begin{lemma}[Pure-pair relation]
+For distinct colors $d,m\in C$,
+\[
+Q_{d\to m}(z) - Q_{m\to d}(z)=0.
+\]
+Consequently,
+\[
+Q_{d\to m}(z)\neq 0
+\qquad\Longleftrightarrow\qquad
+Q_{m\to d}(z)\neq 0.
+\]
+\end{lemma}
+
+\begin{proof}
+Consider the pure undirected choice monomial
+\[
+\prod_{v\in N}\Lambda_{v,{d,m}}.
+\]
+This monomial can appear only in $F_d$ and $F_m$. It cannot appear in
+$F_u$ for the third color $u$, because every local choice variable in
+$F_u$ must contain the color $u$.
+
+Choose the directed representative
+\[
+\prod_{v\in N}\lambda_{v,d\to m}.
+\]
+The contribution from $F_d$ is $Q_{d\to m}(z)$. The contribution from
+$F_m$ is $Q_{m\to d}(z)$, but each local factor satisfies
+\[
+\lambda_{v,d\to m}=-\lambda_{v,m\to d}.
+\]
+Since $|N|=|V|-1$ is odd, the directed product changes by the sign
+$-1$. Therefore the coefficient of the pure undirected monomial in
+\[
+F_a+F_b+F_c
+\]
+is
+\[
+Q_{d\to m}(z)-Q_{m\to d}(z).
+\]
+The syzygy gives $F_a+F_b+F_c=0$, so this coefficient must vanish.
+\end{proof}
+
+\begin{corollary}[Propagation of nonvanishing]
+If one pure coefficient $Q_{r\to t}(z)$ is nonzero, then every
+directed pure coefficient $Q_{p\to q}(z)$ with $p\neq q$ is nonzero.
+\end{corollary}
+
+\begin{proof}
+The pure-pair relation propagates nonvanishing across reversal:
+\[
+Q_{r\to t}\neq 0
+\quad\Longrightarrow\quad
+Q_{t\to r}\neq 0.
+\]
+The same-target relation propagates non-vanishing among all sources with
+the same target. Alternating these two relations reaches every directed pair of distinct colors.
+\end{proof}
+
+\subsection{Pinned-subgraph separation}
+
+We now prove the separation result in the case where endpoint-pure
+vertices pin one of the pure $Q$-coefficients to a single subgraph.
+
+\begin{theorem}[Pinned-subgraph algebraic separation]
+\label{thm:pinned_subgraph_separation}
+Assume
+\[
+|K_a\cup K_c|=2k.
+\]
+Set
+\[
+U_0:=K_a\cup K_c,
+\qquad
+S:=N\setminus U_0.
+\]
+Assume also that the star set over-pins at least one of the two
+opposite target colors:
+\[
+|K_a|+|S|>2k
+\qquad\text{or}\qquad
+|K_c|+|S|>2k.
+\]
+Then the $k$ subgraph-star syzygy separates algebraically:
+\[
+F_a=F_b=F_c=0.
+\]
+\end{theorem}
+
+\begin{proof}
+Mixed monomials are isolated exactly as in the $k=0$ separation
+argument. Indeed, if a monomial in $F_r$ uses two distinct target
+colors across the vertices of $N$, then the intersection of the
+unordered color pairs appearing in its local choice variables contains
+only $r$. Hence no $F_t$ with $t\neq r$ can produce the same monomial.
+Therefore every mixed coefficient vanishes individually.
+
+It remains to show that the pure coefficients vanish. By the
+nonvanishing propagation corollary, it is enough to prove
+\[
+Q_{a\to b}(z)=0.
+\]
+Assume, for contradiction, that
+\[
+Q_{a\to b}(z)\neq 0.
+\]
+
+Since every vertex in $K_a$ is endpoint-pure for $a$, we have
+\[
+P_{v,b}=0
+\qquad(v\in K_a).
+\]
+Since every vertex in $K_c$ is endpoint-pure for $c$, we also have
+\[
+P_{v,b}=0
+\qquad(v\in K_c).
+\]
+Thus every vertex of
+\[
+U_0=K_a\cup K_c
+\]
+has zero $b$-star factor. In the expansion
+\[
+Q_{a\to b}(z)
+=
+z_a
+\sum_{\substack{U\subseteq N\ |U|=2k}}
+W(U,\mathrm{all}\ b)
+\prod_{q\in N\setminus U}P_{q,b},
+\]
+any nonzero summand must place every vertex of $U_0$ inside the
+subgraph $U$. But $|U_0|=2k$, so the only possible surviving summand
+has
+\[
+U=U_0.
+\]
+Therefore
+\[
+Q_{a\to b}(z)
+=
+z_a,W(U_0,\mathrm{all}\ b)
+\prod_{p\in S}P_{p,b}.
+\]
+By assumption this product is nonzero. Since we are working in an
+integral domain, this implies
+\[
+W(U_0,\mathrm{all}\ b)\neq 0,
+\qquad
+P_{p,b}\neq 0
+\quad(p\in S).
+\]
+
+We next use mixed monomials to force the other star factors on $S$ to
+vanish. Fix $p\in S$. In $F_a$, consider the target assignment
+\[
+y_p=c,
+\qquad
+y_q=b\quad(q\neq p).
+\]
+This monomial is mixed, so its coefficient must vanish. Because
+$p\notin U_0$, the endpoint-pure zeroes
+\[
+P_{v,b}=0
+\qquad(v\in U_0)
+\]
+are still present. Hence the same pinning argument forces the subgraph
+to be $U_0$, and the mixed coefficient is
+\[
+0
+=
+z_a,W(U_0,\mathrm{all}\ b),
+P_{p,c}
+\prod_{q\in S\setminus{p}}P_{q,b}.
+\]
+All factors except possibly $P_{p,c}$ are nonzero. Thus
+\[
+P_{p,c}=0
+\qquad(p\in S).
+\]
+
+By the same-target relation,
+\[
+Q_{a\to b}(z)\neq 0
+\quad\Longrightarrow\quad
+Q_{c\to b}(z)\neq 0.
+\]
+Now repeat the same mixed-monomial argument in $F_c$, changing one
+star vertex from target $b$ to target $a$. For each $p\in S$, the
+coefficient of the mixed assignment
+\[
+y_p=a,
+\qquad
+y_q=b\quad(q\neq p)
+\]
+again remains pinned to $U_0$, so
+\[
+0
+=
+z_c,W(U_0,\mathrm{all}\ b),
+P_{p,a}
+\prod_{q\in S\setminus{p}}P_{q,b}.
+\]
+Therefore
+\[
+P_{p,a}=0
+\qquad(p\in S).
+\]
+
+We have proved
+\[
+P_{p,a}=P_{p,c}=0,
+\qquad
+P_{p,b}\neq 0
+\qquad(p\in S).
+\]
+Thus every star vertex in $S$ has been forced to be endpoint-pure for
+the target color $b$.
+
+Now suppose first that
+\[
+|K_a|+|S|>2k.
+\]
+For every vertex $v\in K_a$, endpoint-purity gives $P_{v,c}=0$.
+For every vertex $p\in S$, the mixed-coefficient argument gives
+$P_{p,c}=0$. Hence every nonzero summand in
+\[
+A_c(z)
+=
+\sum_{\substack{U\subseteq N\ |U|=2k}}
+W(U,\mathrm{all}\ c)
+\prod_{q\in N\setminus U}P_{q,c}
+\]
+would have to place all vertices of $K_a\cup S$ inside the subgraph
+$U$. But
+\[
+|K_a\cup S|=|K_a|+|S|>2k,
+\]
+which is impossible. Therefore
+\[
+A_c(z)=0.
+\]
+This contradicts the nonvanishing propagation corollary, which says
+that $Q_{a\to b}\neq 0$ forces every pure coefficient, and in
+particular every coefficient with target $c$, to be nonzero.
+
+The second case is identical. If
+\[
+|K_c|+|S|>2k,
+\]
+then every nonzero summand of $A_a(z)$ would have to place all vertices
+of $K_c\cup S$ inside the $2k$-subgraph, because $P_{v,a}=0$ for
+$v\in K_c$ and $P_{p,a}=0$ for $p\in S$. This is impossible by the
+same cardinality count, so $A_a(z)=0$, again contradicting
+nonvanishing propagation.
+
+Both cases contradict the assumption $Q_{a\to b}(z)\neq 0$. Hence
+\[
+Q_{a\to b}(z)=0.
+\]
+By the nonvanishing propagation corollary, no pure coefficient can be
+nonzero. Therefore all pure coefficients vanish.
+
+The mixed coefficients vanish individually, and the pure coefficients
+also vanish. Hence every coefficient of each $F_r$ is zero, so
+\[
+F_a=F_b=F_c=0.
+\]
+This proves algebraic separation for the $k$ subgraph-star syzygy.
+\end{proof}
+
+\begin{remark}[The role of the star set]
+The condition $|K_a\cup K_c|=2k$ is the pinning condition: it makes
+the pure $a\to b$ coefficient collapse to the single subgraph
+$U_0=K_a\cup K_c$. The additional inequality
+\[
+|K_a|+|S|>2k
+\qquad\text{or}\qquad
+|K_c|+|S|>2k
+\]
+is the over-pinning condition. It is what turns the mixed-monomial
+zeroes on the star vertices into a contradiction for one of the other
+pure target amplitudes.
+\end{remark}
+
+\end{document}
